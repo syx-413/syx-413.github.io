@@ -15,6 +15,7 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css">
 <!-- Favicon -->
 
 <style>
@@ -79,13 +80,37 @@
       return theme === "dark" ? "暗色" : "亮色";
     }
 
-    function getThemeSymbol(theme) {
-      return theme === "dark" ? "夜间" : "日间";
-    }
-
     function getOppositeTheme(theme) {
       return theme === "dark" ? "light" : "dark";
     }
+
+    const styleKey = "rsnotablog-style";
+    const root = document.documentElement;
+    function applyStyle(style, persist) {
+      root.dataset.style = style === "lines" ? "lines" : "moss";
+      if (persist) {
+        try { localStorage.setItem(styleKey, root.dataset.style); } catch (_) {}
+        const url = new URL(location.href);
+        if (url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+          try { history.replaceState(null, "", url); } catch (_) {}
+        }
+      }
+      const button = document.querySelector("[data-style-toggle]");
+      if (button) {
+        const lines = root.dataset.style === "lines";
+        button.title = lines ? "切换到苔藓绿" : "切换到线条风";
+        button.setAttribute("aria-label", button.title);
+        button.setAttribute("aria-pressed", String(lines));
+        button.querySelector("span").textContent = lines ? "苔藓" : "线条";
+      }
+    }
+
+    let style = new URL(location.href).searchParams.get("style");
+    if (!style) {
+      try { style = localStorage.getItem(styleKey); } catch (_) {}
+    }
+    applyStyle(style, false);
 
     function syncThemeLinks(theme) {
       document.querySelectorAll("a[href]").forEach(function (link) {
@@ -95,8 +120,13 @@
         }
 
         try {
-          var url = new URL(href, window.location.href);
+          var url = new URL(href, document.baseURI);
+          if (!url.pathname.endsWith(".html")) return;
+          if (url.protocol !== location.protocol || url.host !== location.host) return;
           url.searchParams.set("theme", theme);
+          if (location.protocol === "file:" || location.search.includes("style=")) {
+            url.searchParams.set("style", root.dataset.style);
+          }
           link.setAttribute("href", url.pathname + url.search + url.hash);
         } catch (_) {}
       });
@@ -118,8 +148,6 @@
     function syncThemeControls(theme) {
       var buttons = document.querySelectorAll("[data-theme-toggle]");
       buttons.forEach(function (button) {
-        var icon = button.querySelector("[data-theme-icon]");
-        var label = button.querySelector("[data-theme-label]");
         var currentThemeLabel = getThemeLabel(theme);
         var nextThemeLabel = getThemeLabel(getOppositeTheme(theme));
 
@@ -127,8 +155,6 @@
         button.setAttribute("title", "当前主题：" + currentThemeLabel + "。点击切换到" + nextThemeLabel);
         button.setAttribute("data-theme-current", theme);
 
-        if (icon) icon.textContent = getThemeSymbol(theme);
-        if (label) label.textContent = currentThemeLabel;
       });
     }
 
@@ -148,7 +174,7 @@
 
       var meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute("content", theme === "dark" ? "#101418" : "#fbfaf7");
+        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
       }
 
       if (shouldPersist) {
@@ -163,12 +189,22 @@
 
     window.__applyTheme = applyTheme;
     window.__toggleTheme = function () {
-      applyTheme(getResolvedTheme() === "dark" ? "light" : "dark", true);
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
     };
 
     applyTheme(getResolvedTheme(), false);
 
     document.addEventListener("DOMContentLoaded", function () {
+      applyStyle(root.dataset.style, false);
+      const styleButton = document.querySelector("[data-style-toggle]");
+      if (styleButton) styleButton.addEventListener("click", () => {
+        applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
+        applyTheme(root.dataset.theme, false);
+        window.dispatchEvent(new Event("resize"));
+      });
+      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
+        syncThemeLinks(root.dataset.theme);
+      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -261,204 +297,206 @@
     <meta property="og:description" content="嵌入式调试接口详解：JTAG、ST-LINK、DAP-Link 与 CMSIS-DAP 在嵌入式开发中，调试接口是连接开发主机与目标微控制器的关键桥梁。本文将深入介绍四种常见的调试接口技术，帮助开发者更好地理解和选择适合自己项目的调试工具。 JTAG：经典的边界扫描测试接口 JTAG（Joint T...">
   
   
-  <style>
-    .DateTagBar {
-      margin-top: 1.0rem;
-    }
-  </style>
 </head>
 
 <body>
-  <nav class="Navbar">
-  <a href="..&#x2F;../index.html">
-    <div class="Navbar__Btn">
-      
+  <nav class="Navbar" aria-label="主导航">
+  <div class="Navbar__Inner">
+    <a class="Navbar__Home" href="..&#x2F;../index.html">
+      <svg width="36" height="26" viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         
-          <span class="inline-img-icon">🥥</span>&nbsp;
+        <path transform="translate(0 0)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
         
+        <path transform="translate(0 4)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 8)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 12)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+      </svg>
+      首页
+    </a>
+    <button type="button" class="Navbar__Menu" aria-expanded="false" aria-controls="nav-links" aria-label="栏目菜单">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
+    </button>
+    <div class="Navbar__Links" id="nav-links">
       
-      <span>Home</span>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">杂项</a>
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">About</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">OneDrive Vercel  立即上手</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">blog mark</a>
+      
+      
+      
+      
+      
+      
     </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">😷</span>&nbsp;
-        
-      
-      <span>杂项</span>
+    <div class="Navbar__Tools">
+      <a href="..&#x2F;../index.html#article-search" aria-label="搜索全部文章" title="搜索全部文章">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      </a>
+      <button type="button" data-style-toggle aria-label="切换到线条风">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 12 3 21 8 12 13Z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg>
+        <span>线条</span>
+      </button>
+      <button type="button" data-theme-toggle aria-label="切换明暗主题">
+        <svg class="Navbar__Moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></svg>
+        <svg class="Navbar__Sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+      </button>
     </div>
-  </a>
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🎶</span>&nbsp;
-        
-      
-      <span>Note</span>
-    </div>
-  </a>
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🤓</span>&nbsp;
-        
-      
-      <span>About</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">☁️</span>&nbsp;
-        
-      
-      <span>OneDrive Vercel  立即上手</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🥅</span>&nbsp;
-        
-      
-      <span>blog mark</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  <div class="Navbar__Spacer"></div>
-  <button class="Navbar__Btn Navbar__ThemeToggle" type="button" data-theme-toggle>
-    <span class="Navbar__ThemeToggleIcon" data-theme-icon>日间</span>
-    <span data-theme-label>亮色</span>
-  </button>
+  </div>
 </nav>
+<script>
+  (() => {
+    const nav = document.querySelector('.Navbar');
+    const menu = nav.querySelector('.Navbar__Menu');
+    const links = nav.querySelector('.Navbar__Links');
+    const path = location.pathname.replace(/\/$/, '/index.html');
+    for (const link of nav.querySelectorAll('.Navbar__Home, .Navbar__Links a')) {
+      if (new URL(link.href).pathname === path) link.setAttribute('aria-current', 'page');
+    }
+    function close() {
+      menu.setAttribute('aria-expanded', 'false');
+    }
+    menu.addEventListener('click', () => {
+      menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        close();
+        menu.focus();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!menu.contains(event.target)) close();
+    });
+    nav.addEventListener('focusout', event => {
+      if (!nav.contains(event.relatedTarget)) close();
+    });
+    // Long Notion page names can require a menu even on a wide screen.
+    function fit() {
+      nav.classList.remove('is-compact');
+      nav.classList.toggle('is-compact', links.scrollWidth > links.clientWidth + 1);
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    document.fonts.ready.then(fit);
+  })();
+</script>
 
-  <header class="Header">
+  <header class="Header PostHead">
+  
+  <h1>
     
-    <div class="Header__Spacer Header__Spacer--NoCover">
-    </div>
+    通用嵌入式debug方式
+  </h1>
+  
+  <div class="PostHead__Meta ArticleItem__Tags">
     
-    <h1 class="Header__Title">通用嵌入式debug方式</h1>
+      <time datetime="2025-07-30T20:27:00+08:00">2025-07-30</time>
     
-      <div class="DateTagBar">
-        
-          <span class="DateTagBar__Item DateTagBar__Date">Posted on 2025-07-30T20:27:00+08:00</span>
-        
-        
-      </div>
     
-  </header>
+  </div>
+  
+</header>
+
   <main class="PageRoot">
     <p class="Paragraph "><strong>嵌入式调试接口详解：JTAG、ST-LINK、DAP-Link 与 CMSIS-DAP</strong></p><p class="Paragraph ">在嵌入式开发中，调试接口是连接开发主机与目标微控制器的关键桥梁。本文将深入介绍四种常见的调试接口技术，帮助开发者更好地理解和选择适合自己项目的调试工具。</p><h2 id="heading-25ffc3f52a88805187d8d6de12aa4e9d" class="Heading Heading--2 "><a class="Anchor" href="#heading-25ffc3f52a88805187d8d6de12aa4e9d" aria-label="Anchor">#</a><span class="SemanticString">JTAG：经典的边界扫描测试接口</span></h2><p class="Paragraph ">JTAG（Joint Test Action Group）最初是为了解决复杂电路板的测试问题而开发的IEEE 1149.1标准。随着时间推移，它已经成为嵌入式系统调试的重要工具。</p><p class="Paragraph ">JTAG接口通常包含以下信号线：</p><ul class="BulletedListWrapper">
 <li class="BulletedList ">TCK（Test Clock）：测试时钟</li><li class="BulletedList ">TMS（Test Mode Select）：测试模式选择</li><li class="BulletedList ">TDI（Test Data In）：测试数据输入</li><li class="BulletedList ">TDO（Test Data Out）：测试数据输出</li><li class="BulletedList ">TRST（Test Reset）：测试复位（可选）</li></ul>
@@ -477,7 +515,7 @@ cmsis-dap vid_pid 0x1a86 0x8012
 set FLASH_SIZE 0x20000
 source [find target/stm32f1x.cfg]
 # download speed = 10MHz
-adapter speed 10000</code></pre><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/fe4df44e-fda9-4b70-99ea-fe8900e5f696/wlink-f1.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466ZJZ24JBA%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153832Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQDHVGhmxR7VOHspKjVXXDrGvi7LxvOUpcwRqHt7V5csNAIhAOSbxyAHkvBoiHw5H3k%2FN%2BNJKFInljG3B0nCZQVN1se6KogECLj%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1Igxb0YJq%2FH%2BHytQLsKcq3APDtgveA%2Bv09WXNURAw68FAJt9imZXdNeNfHJ%2BXfWSf1TJX7g%2Fbkd5436EuA%2F4rCzpvoP4xp8%2FoSitPUi%2BrvJh2NNaNJ1sWQ1CAOIETnQVaYwsNu9AZUlUAUOqKzFA5ajlGM%2B3apMb8KaZSdxiAJiKovQ0SxMYlaLpmfZiK%2BP8ETSnDcJNiPSopkscQKn2DBk1pGMbSiSddW97BzDswsSnPs8iFM23UCEMiAgROxsJi2CaUChZYHbhrdf6czts5xzkQZT0vdr5HwbKNHrSxngQj7isLdBKqDuZF4gZo%2FH0Zt8n4ulJKvX82LB6ONjYJ71ahnKDE5%2FR4EVqw6cR2liXEWlCYiuwn8RSrVv1G2UYIRRE%2FDv1NicTQQy893zEvMZV2oqn7R89PhGTk3fPbh2fpZCsLGFi45k9Ebp5ENK6KBm24grsUJVGeGeLMQV49OkXNzMeihkATthQ47B1xPw5VVGxAKzE2kd5GfzvPi2jJ2PwRasGe28IDmMC2AWLn0RqgUkAGcnq1oiTB%2FCAdPGA77UhMWlzFhkHJFycJrrQ1yPGgLJtqVJHiOVglaipsIQ%2BGOtd20nfuWQqyE%2Blky5Er25%2FcEw0SnbbAIJCTTVE43sYOiwB0oo1iTamAvjDT9I%2FZBjqkAQKp9q2YUFN4YEC1L0Bv5OS2I7kgr%2Bmz2clsTWOksX361HD5K3%2BUXJ0hkE%2FIf7WGRPByIrV3QU2XFu1gqKvQW%2F06klP%2BXgrVVeWFyLvc1L0DWoEVwirGb3GVlJ8qQzrxMBs3hYk0pNygzlKEsuk0MyYR0yYpjCgTYWaT6VvweGFf76tA0eeljnl67PUkpecYi4LpQJbJSPHZDkvPH%2Fd0QjGHf7GC&X-Amz-Signature=7447d600c03d4d25e3e700ab60136400c6b1e00e7eb6b7c42ddffa463b2f4046&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=218ef935b66110a8&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f1.cfg</div></a></div><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/b9e0700b-9de4-418c-b114-d7962742596e/wlink-f1e.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466ZJZ24JBA%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153832Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQDHVGhmxR7VOHspKjVXXDrGvi7LxvOUpcwRqHt7V5csNAIhAOSbxyAHkvBoiHw5H3k%2FN%2BNJKFInljG3B0nCZQVN1se6KogECLj%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1Igxb0YJq%2FH%2BHytQLsKcq3APDtgveA%2Bv09WXNURAw68FAJt9imZXdNeNfHJ%2BXfWSf1TJX7g%2Fbkd5436EuA%2F4rCzpvoP4xp8%2FoSitPUi%2BrvJh2NNaNJ1sWQ1CAOIETnQVaYwsNu9AZUlUAUOqKzFA5ajlGM%2B3apMb8KaZSdxiAJiKovQ0SxMYlaLpmfZiK%2BP8ETSnDcJNiPSopkscQKn2DBk1pGMbSiSddW97BzDswsSnPs8iFM23UCEMiAgROxsJi2CaUChZYHbhrdf6czts5xzkQZT0vdr5HwbKNHrSxngQj7isLdBKqDuZF4gZo%2FH0Zt8n4ulJKvX82LB6ONjYJ71ahnKDE5%2FR4EVqw6cR2liXEWlCYiuwn8RSrVv1G2UYIRRE%2FDv1NicTQQy893zEvMZV2oqn7R89PhGTk3fPbh2fpZCsLGFi45k9Ebp5ENK6KBm24grsUJVGeGeLMQV49OkXNzMeihkATthQ47B1xPw5VVGxAKzE2kd5GfzvPi2jJ2PwRasGe28IDmMC2AWLn0RqgUkAGcnq1oiTB%2FCAdPGA77UhMWlzFhkHJFycJrrQ1yPGgLJtqVJHiOVglaipsIQ%2BGOtd20nfuWQqyE%2Blky5Er25%2FcEw0SnbbAIJCTTVE43sYOiwB0oo1iTamAvjDT9I%2FZBjqkAQKp9q2YUFN4YEC1L0Bv5OS2I7kgr%2Bmz2clsTWOksX361HD5K3%2BUXJ0hkE%2FIf7WGRPByIrV3QU2XFu1gqKvQW%2F06klP%2BXgrVVeWFyLvc1L0DWoEVwirGb3GVlJ8qQzrxMBs3hYk0pNygzlKEsuk0MyYR0yYpjCgTYWaT6VvweGFf76tA0eeljnl67PUkpecYi4LpQJbJSPHZDkvPH%2Fd0QjGHf7GC&X-Amz-Signature=d2374a83aff13cf3295a4c6cb33ac552ed394aad0bda3a4bc591d7f9f1b66e07&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=790a5de1e025c506&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f1e.cfg</div></a></div><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/94507af6-2281-40d5-8b33-2bed2bda13ad/wlink-f4.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466ZJZ24JBA%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153832Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQDHVGhmxR7VOHspKjVXXDrGvi7LxvOUpcwRqHt7V5csNAIhAOSbxyAHkvBoiHw5H3k%2FN%2BNJKFInljG3B0nCZQVN1se6KogECLj%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1Igxb0YJq%2FH%2BHytQLsKcq3APDtgveA%2Bv09WXNURAw68FAJt9imZXdNeNfHJ%2BXfWSf1TJX7g%2Fbkd5436EuA%2F4rCzpvoP4xp8%2FoSitPUi%2BrvJh2NNaNJ1sWQ1CAOIETnQVaYwsNu9AZUlUAUOqKzFA5ajlGM%2B3apMb8KaZSdxiAJiKovQ0SxMYlaLpmfZiK%2BP8ETSnDcJNiPSopkscQKn2DBk1pGMbSiSddW97BzDswsSnPs8iFM23UCEMiAgROxsJi2CaUChZYHbhrdf6czts5xzkQZT0vdr5HwbKNHrSxngQj7isLdBKqDuZF4gZo%2FH0Zt8n4ulJKvX82LB6ONjYJ71ahnKDE5%2FR4EVqw6cR2liXEWlCYiuwn8RSrVv1G2UYIRRE%2FDv1NicTQQy893zEvMZV2oqn7R89PhGTk3fPbh2fpZCsLGFi45k9Ebp5ENK6KBm24grsUJVGeGeLMQV49OkXNzMeihkATthQ47B1xPw5VVGxAKzE2kd5GfzvPi2jJ2PwRasGe28IDmMC2AWLn0RqgUkAGcnq1oiTB%2FCAdPGA77UhMWlzFhkHJFycJrrQ1yPGgLJtqVJHiOVglaipsIQ%2BGOtd20nfuWQqyE%2Blky5Er25%2FcEw0SnbbAIJCTTVE43sYOiwB0oo1iTamAvjDT9I%2FZBjqkAQKp9q2YUFN4YEC1L0Bv5OS2I7kgr%2Bmz2clsTWOksX361HD5K3%2BUXJ0hkE%2FIf7WGRPByIrV3QU2XFu1gqKvQW%2F06klP%2BXgrVVeWFyLvc1L0DWoEVwirGb3GVlJ8qQzrxMBs3hYk0pNygzlKEsuk0MyYR0yYpjCgTYWaT6VvweGFf76tA0eeljnl67PUkpecYi4LpQJbJSPHZDkvPH%2Fd0QjGHf7GC&X-Amz-Signature=c67bf05fad88f0161bdb7aa72e8f9cad6b3cdc473323f9db860888ca6123edaf&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=be1f16b32c3ea654&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f4.cfg</div></a></div><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/e6d52282-2707-456d-834e-7953186ea49a/wlink-f4e.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466ZJZ24JBA%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153832Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQDHVGhmxR7VOHspKjVXXDrGvi7LxvOUpcwRqHt7V5csNAIhAOSbxyAHkvBoiHw5H3k%2FN%2BNJKFInljG3B0nCZQVN1se6KogECLj%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1Igxb0YJq%2FH%2BHytQLsKcq3APDtgveA%2Bv09WXNURAw68FAJt9imZXdNeNfHJ%2BXfWSf1TJX7g%2Fbkd5436EuA%2F4rCzpvoP4xp8%2FoSitPUi%2BrvJh2NNaNJ1sWQ1CAOIETnQVaYwsNu9AZUlUAUOqKzFA5ajlGM%2B3apMb8KaZSdxiAJiKovQ0SxMYlaLpmfZiK%2BP8ETSnDcJNiPSopkscQKn2DBk1pGMbSiSddW97BzDswsSnPs8iFM23UCEMiAgROxsJi2CaUChZYHbhrdf6czts5xzkQZT0vdr5HwbKNHrSxngQj7isLdBKqDuZF4gZo%2FH0Zt8n4ulJKvX82LB6ONjYJ71ahnKDE5%2FR4EVqw6cR2liXEWlCYiuwn8RSrVv1G2UYIRRE%2FDv1NicTQQy893zEvMZV2oqn7R89PhGTk3fPbh2fpZCsLGFi45k9Ebp5ENK6KBm24grsUJVGeGeLMQV49OkXNzMeihkATthQ47B1xPw5VVGxAKzE2kd5GfzvPi2jJ2PwRasGe28IDmMC2AWLn0RqgUkAGcnq1oiTB%2FCAdPGA77UhMWlzFhkHJFycJrrQ1yPGgLJtqVJHiOVglaipsIQ%2BGOtd20nfuWQqyE%2Blky5Er25%2FcEw0SnbbAIJCTTVE43sYOiwB0oo1iTamAvjDT9I%2FZBjqkAQKp9q2YUFN4YEC1L0Bv5OS2I7kgr%2Bmz2clsTWOksX361HD5K3%2BUXJ0hkE%2FIf7WGRPByIrV3QU2XFu1gqKvQW%2F06klP%2BXgrVVeWFyLvc1L0DWoEVwirGb3GVlJ8qQzrxMBs3hYk0pNygzlKEsuk0MyYR0yYpjCgTYWaT6VvweGFf76tA0eeljnl67PUkpecYi4LpQJbJSPHZDkvPH%2Fd0QjGHf7GC&X-Amz-Signature=302d6503c981a1e7be308538cacfe98fbb33069951a13d67d4bd341869cd767a&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=b32c2144b1943cd4&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f4e.cfg</div></a></div>
+adapter speed 10000</code></pre><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/fe4df44e-fda9-4b70-99ea-fe8900e5f696/wlink-f1.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466YD25ZL5R%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161322Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCGUWlx64qWCpfydnh2HE72zy4vfpZ8N7rJ7njQa7rVWAIhAKBpzijlw%2F4%2FTuvhdwZAPZ781zr2dmgZ7LcbeqJIbyt7KogECLb%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1Igy6qgKHIonVj%2B1%2F4eEq3ANgWm4hb0CRAbNx6QfEk%2BR6ngLcAT4wIHvl9atYnmg%2BHjvgKD8q7oK%2BfoTkGp77tNrMdUGR5TYz6J1DWX%2BLuJ12am8IOjvubDCdvjjonzcHlLm7Knq09ZUYd4LtspEpCe2MXxKHATBhUEaYlTfYMrKC3DC1tqstH%2Fdp2jiCxGT%2B5wdpJ6Nx6P1CFvf92UkgQoB4lxzcBbuZGuzbO65UX9WqnIWSyPGICYZGTty9MEyT3f%2FC30nXG5UsyMBZ9Q7bZGNOtpsayiSvUVAMGnuJXDLQV9UvA4k%2B1GD%2Fktg%2FgTD7wGwKzcThi0eDvJHrf607Jor9%2F%2FCeyQWj6fCGa1BIwCf4LujiUM5SBnr7aJ8C0SjbS3onwU8VBgvebjNvA5C1qeg7uyVyNGA2gTUtgc0aGsWLMAXtoT1%2FhF1VTG7mhq8n7wdmPt8MxVQK15J7pCqVKTB7Gt0UnS0Nvzyps6tmMcSr9p7oqz4EU%2BmNS8X%2FiwQ4nhnRWYijwc7FrwLVXwo1oJNGo3tqFAgIZMUvjLB%2B1S%2B9cXD6fJy04IP29gGmhAPYPaMO%2FDeutwLLmrOvjlzwoLXWr8akYZiX5EFahMiKzq8MARf5A47%2BNJy7aLQwvDsAeYO7zrif%2Fqvc2wpWGjDcto%2FZBjqkAWG%2FYh3N9Qy%2BwEvdMkmupEpKL77hqrRd9%2FlFIETKognSvMLSNqAF5olpJg78K62j7T8Mt7EQOgiR%2BotW73SUFIvPdLX9H8LoPvJ7ylkTl3o50NjwbPofXfJLLVG7ah1jBe6obBPifPmwijakTyaC1LUB7Op0dur3Aw0a1cPW%2Bmh8FLRtRSejOMFVdPZ09bWsKUdRgAm9xiC9uZewqwX0nTyOlzzH&X-Amz-Signature=045477c30bae824168c32b0cb128ba2c07d6fd7b0961a7a710812c6bf06a5e88&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=1ad40c3386cf7f52&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f1.cfg</div></a></div><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/b9e0700b-9de4-418c-b114-d7962742596e/wlink-f1e.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466YD25ZL5R%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161322Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCGUWlx64qWCpfydnh2HE72zy4vfpZ8N7rJ7njQa7rVWAIhAKBpzijlw%2F4%2FTuvhdwZAPZ781zr2dmgZ7LcbeqJIbyt7KogECLb%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1Igy6qgKHIonVj%2B1%2F4eEq3ANgWm4hb0CRAbNx6QfEk%2BR6ngLcAT4wIHvl9atYnmg%2BHjvgKD8q7oK%2BfoTkGp77tNrMdUGR5TYz6J1DWX%2BLuJ12am8IOjvubDCdvjjonzcHlLm7Knq09ZUYd4LtspEpCe2MXxKHATBhUEaYlTfYMrKC3DC1tqstH%2Fdp2jiCxGT%2B5wdpJ6Nx6P1CFvf92UkgQoB4lxzcBbuZGuzbO65UX9WqnIWSyPGICYZGTty9MEyT3f%2FC30nXG5UsyMBZ9Q7bZGNOtpsayiSvUVAMGnuJXDLQV9UvA4k%2B1GD%2Fktg%2FgTD7wGwKzcThi0eDvJHrf607Jor9%2F%2FCeyQWj6fCGa1BIwCf4LujiUM5SBnr7aJ8C0SjbS3onwU8VBgvebjNvA5C1qeg7uyVyNGA2gTUtgc0aGsWLMAXtoT1%2FhF1VTG7mhq8n7wdmPt8MxVQK15J7pCqVKTB7Gt0UnS0Nvzyps6tmMcSr9p7oqz4EU%2BmNS8X%2FiwQ4nhnRWYijwc7FrwLVXwo1oJNGo3tqFAgIZMUvjLB%2B1S%2B9cXD6fJy04IP29gGmhAPYPaMO%2FDeutwLLmrOvjlzwoLXWr8akYZiX5EFahMiKzq8MARf5A47%2BNJy7aLQwvDsAeYO7zrif%2Fqvc2wpWGjDcto%2FZBjqkAWG%2FYh3N9Qy%2BwEvdMkmupEpKL77hqrRd9%2FlFIETKognSvMLSNqAF5olpJg78K62j7T8Mt7EQOgiR%2BotW73SUFIvPdLX9H8LoPvJ7ylkTl3o50NjwbPofXfJLLVG7ah1jBe6obBPifPmwijakTyaC1LUB7Op0dur3Aw0a1cPW%2Bmh8FLRtRSejOMFVdPZ09bWsKUdRgAm9xiC9uZewqwX0nTyOlzzH&X-Amz-Signature=0b3435a8dbcd6eb53ff65a29381600d4b00cf9f54ee7e5d17f96d436e6a193c4&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=0ac50dfe93010506&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f1e.cfg</div></a></div><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/94507af6-2281-40d5-8b33-2bed2bda13ad/wlink-f4.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466YD25ZL5R%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161322Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCGUWlx64qWCpfydnh2HE72zy4vfpZ8N7rJ7njQa7rVWAIhAKBpzijlw%2F4%2FTuvhdwZAPZ781zr2dmgZ7LcbeqJIbyt7KogECLb%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1Igy6qgKHIonVj%2B1%2F4eEq3ANgWm4hb0CRAbNx6QfEk%2BR6ngLcAT4wIHvl9atYnmg%2BHjvgKD8q7oK%2BfoTkGp77tNrMdUGR5TYz6J1DWX%2BLuJ12am8IOjvubDCdvjjonzcHlLm7Knq09ZUYd4LtspEpCe2MXxKHATBhUEaYlTfYMrKC3DC1tqstH%2Fdp2jiCxGT%2B5wdpJ6Nx6P1CFvf92UkgQoB4lxzcBbuZGuzbO65UX9WqnIWSyPGICYZGTty9MEyT3f%2FC30nXG5UsyMBZ9Q7bZGNOtpsayiSvUVAMGnuJXDLQV9UvA4k%2B1GD%2Fktg%2FgTD7wGwKzcThi0eDvJHrf607Jor9%2F%2FCeyQWj6fCGa1BIwCf4LujiUM5SBnr7aJ8C0SjbS3onwU8VBgvebjNvA5C1qeg7uyVyNGA2gTUtgc0aGsWLMAXtoT1%2FhF1VTG7mhq8n7wdmPt8MxVQK15J7pCqVKTB7Gt0UnS0Nvzyps6tmMcSr9p7oqz4EU%2BmNS8X%2FiwQ4nhnRWYijwc7FrwLVXwo1oJNGo3tqFAgIZMUvjLB%2B1S%2B9cXD6fJy04IP29gGmhAPYPaMO%2FDeutwLLmrOvjlzwoLXWr8akYZiX5EFahMiKzq8MARf5A47%2BNJy7aLQwvDsAeYO7zrif%2Fqvc2wpWGjDcto%2FZBjqkAWG%2FYh3N9Qy%2BwEvdMkmupEpKL77hqrRd9%2FlFIETKognSvMLSNqAF5olpJg78K62j7T8Mt7EQOgiR%2BotW73SUFIvPdLX9H8LoPvJ7ylkTl3o50NjwbPofXfJLLVG7ah1jBe6obBPifPmwijakTyaC1LUB7Op0dur3Aw0a1cPW%2Bmh8FLRtRSejOMFVdPZ09bWsKUdRgAm9xiC9uZewqwX0nTyOlzzH&X-Amz-Signature=8e39efc949e6906d806db8d65a9e2069e167633b00a48559a23297cdf6a8d3d7&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=c025f44a44a08753&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f4.cfg</div></a></div><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/e6d52282-2707-456d-834e-7953186ea49a/wlink-f4e.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466YD25ZL5R%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161322Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCGUWlx64qWCpfydnh2HE72zy4vfpZ8N7rJ7njQa7rVWAIhAKBpzijlw%2F4%2FTuvhdwZAPZ781zr2dmgZ7LcbeqJIbyt7KogECLb%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1Igy6qgKHIonVj%2B1%2F4eEq3ANgWm4hb0CRAbNx6QfEk%2BR6ngLcAT4wIHvl9atYnmg%2BHjvgKD8q7oK%2BfoTkGp77tNrMdUGR5TYz6J1DWX%2BLuJ12am8IOjvubDCdvjjonzcHlLm7Knq09ZUYd4LtspEpCe2MXxKHATBhUEaYlTfYMrKC3DC1tqstH%2Fdp2jiCxGT%2B5wdpJ6Nx6P1CFvf92UkgQoB4lxzcBbuZGuzbO65UX9WqnIWSyPGICYZGTty9MEyT3f%2FC30nXG5UsyMBZ9Q7bZGNOtpsayiSvUVAMGnuJXDLQV9UvA4k%2B1GD%2Fktg%2FgTD7wGwKzcThi0eDvJHrf607Jor9%2F%2FCeyQWj6fCGa1BIwCf4LujiUM5SBnr7aJ8C0SjbS3onwU8VBgvebjNvA5C1qeg7uyVyNGA2gTUtgc0aGsWLMAXtoT1%2FhF1VTG7mhq8n7wdmPt8MxVQK15J7pCqVKTB7Gt0UnS0Nvzyps6tmMcSr9p7oqz4EU%2BmNS8X%2FiwQ4nhnRWYijwc7FrwLVXwo1oJNGo3tqFAgIZMUvjLB%2B1S%2B9cXD6fJy04IP29gGmhAPYPaMO%2FDeutwLLmrOvjlzwoLXWr8akYZiX5EFahMiKzq8MARf5A47%2BNJy7aLQwvDsAeYO7zrif%2Fqvc2wpWGjDcto%2FZBjqkAWG%2FYh3N9Qy%2BwEvdMkmupEpKL77hqrRd9%2FlFIETKognSvMLSNqAF5olpJg78K62j7T8Mt7EQOgiR%2BotW73SUFIvPdLX9H8LoPvJ7ylkTl3o50NjwbPofXfJLLVG7ah1jBe6obBPifPmwijakTyaC1LUB7Op0dur3Aw0a1cPW%2Bmh8FLRtRSejOMFVdPZ09bWsKUdRgAm9xiC9uZewqwX0nTyOlzzH&X-Amz-Signature=f586345c6d538fba3c568dc185ae39390b09079ff829d8972d206335caaf7a85&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=0c1cf85cab845c5e&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f4e.cfg</div></a></div>
   </main>
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"

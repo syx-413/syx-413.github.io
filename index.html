@@ -1,6 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,6 +15,7 @@
 <link rel="stylesheet" type="text/css" href="./css/theme.css">
 <link rel="stylesheet" type="text/css" href="./css/notablog.css">
 <link rel="stylesheet" type="text/css" href="./css/CustomSetting.css">
+<link rel="stylesheet" href="./css/lines.css">
 <!-- Favicon -->
 
 <style>
@@ -80,13 +80,37 @@
       return theme === "dark" ? "暗色" : "亮色";
     }
 
-    function getThemeSymbol(theme) {
-      return theme === "dark" ? "夜间" : "日间";
-    }
-
     function getOppositeTheme(theme) {
       return theme === "dark" ? "light" : "dark";
     }
+
+    const styleKey = "rsnotablog-style";
+    const root = document.documentElement;
+    function applyStyle(style, persist) {
+      root.dataset.style = style === "lines" ? "lines" : "moss";
+      if (persist) {
+        try { localStorage.setItem(styleKey, root.dataset.style); } catch (_) {}
+        const url = new URL(location.href);
+        if (url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+          try { history.replaceState(null, "", url); } catch (_) {}
+        }
+      }
+      const button = document.querySelector("[data-style-toggle]");
+      if (button) {
+        const lines = root.dataset.style === "lines";
+        button.title = lines ? "切换到苔藓绿" : "切换到线条风";
+        button.setAttribute("aria-label", button.title);
+        button.setAttribute("aria-pressed", String(lines));
+        button.querySelector("span").textContent = lines ? "苔藓" : "线条";
+      }
+    }
+
+    let style = new URL(location.href).searchParams.get("style");
+    if (!style) {
+      try { style = localStorage.getItem(styleKey); } catch (_) {}
+    }
+    applyStyle(style, false);
 
     function syncThemeLinks(theme) {
       document.querySelectorAll("a[href]").forEach(function (link) {
@@ -96,8 +120,13 @@
         }
 
         try {
-          var url = new URL(href, window.location.href);
+          var url = new URL(href, document.baseURI);
+          if (!url.pathname.endsWith(".html")) return;
+          if (url.protocol !== location.protocol || url.host !== location.host) return;
           url.searchParams.set("theme", theme);
+          if (location.protocol === "file:" || location.search.includes("style=")) {
+            url.searchParams.set("style", root.dataset.style);
+          }
           link.setAttribute("href", url.pathname + url.search + url.hash);
         } catch (_) {}
       });
@@ -119,8 +148,6 @@
     function syncThemeControls(theme) {
       var buttons = document.querySelectorAll("[data-theme-toggle]");
       buttons.forEach(function (button) {
-        var icon = button.querySelector("[data-theme-icon]");
-        var label = button.querySelector("[data-theme-label]");
         var currentThemeLabel = getThemeLabel(theme);
         var nextThemeLabel = getThemeLabel(getOppositeTheme(theme));
 
@@ -128,8 +155,6 @@
         button.setAttribute("title", "当前主题：" + currentThemeLabel + "。点击切换到" + nextThemeLabel);
         button.setAttribute("data-theme-current", theme);
 
-        if (icon) icon.textContent = getThemeSymbol(theme);
-        if (label) label.textContent = currentThemeLabel;
       });
     }
 
@@ -149,7 +174,7 @@
 
       var meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute("content", theme === "dark" ? "#101418" : "#fbfaf7");
+        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
       }
 
       if (shouldPersist) {
@@ -164,12 +189,22 @@
 
     window.__applyTheme = applyTheme;
     window.__toggleTheme = function () {
-      applyTheme(getResolvedTheme() === "dark" ? "light" : "dark", true);
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
     };
 
     applyTheme(getResolvedTheme(), false);
 
     document.addEventListener("DOMContentLoaded", function () {
+      applyStyle(root.dataset.style, false);
+      const styleButton = document.querySelector("[data-style-toggle]");
+      if (styleButton) styleButton.addEventListener("click", () => {
+        applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
+        applyTheme(root.dataset.theme, false);
+        window.dispatchEvent(new Event("resize"));
+      });
+      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
+        syncThemeLinks(root.dataset.theme);
+      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -254,831 +289,681 @@
   });
 </script>
 
-  <title>
-    My Blog
-  </title>
+  <title>My Blog</title>
   <meta property="og:type" content="blog">
   <meta property="og:title" content="My Blog">
+  <link rel="stylesheet" href="./css/journal.css">
 </head>
-
 <body>
-  <nav class="Navbar">
-  <a href="./index.html">
-    <div class="Navbar__Btn">
-      
+  <nav class="Navbar" aria-label="主导航">
+  <div class="Navbar__Inner">
+    <a class="Navbar__Home" href="./index.html">
+      <svg width="36" height="26" viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         
-          <span class="inline-img-icon">🥥</span>&nbsp;
+        <path transform="translate(0 0)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
         
+        <path transform="translate(0 4)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 8)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 12)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+      </svg>
+      首页
+    </a>
+    <button type="button" class="Navbar__Menu" aria-expanded="false" aria-controls="nav-links" aria-label="栏目菜单">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
+    </button>
+    <div class="Navbar__Links" id="nav-links">
       
-      <span>Home</span>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="./tag&#x2F;uncategorized&#x2F;杂项.html">杂项</a>
+      
+      
+      
+      
+      
+      <a href="./tag&#x2F;uncategorized&#x2F;note.html">Note</a>
+      
+      
+      
+      <a href="./tag&#x2F;uncategorized&#x2F;about.html">About</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="./tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">OneDrive Vercel  立即上手</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="./tag&#x2F;blog&#x2F;blog-mark.html">blog mark</a>
+      
+      
+      
+      
+      
+      
     </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="./tag&#x2F;uncategorized&#x2F;杂项.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">😷</span>&nbsp;
-        
-      
-      <span>杂项</span>
+    <div class="Navbar__Tools">
+      <a href="./index.html#article-search" aria-label="搜索全部文章" title="搜索全部文章">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      </a>
+      <button type="button" data-style-toggle aria-label="切换到线条风">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 12 3 21 8 12 13Z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg>
+        <span>线条</span>
+      </button>
+      <button type="button" data-theme-toggle aria-label="切换明暗主题">
+        <svg class="Navbar__Moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></svg>
+        <svg class="Navbar__Sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+      </button>
     </div>
-  </a>
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="./tag&#x2F;uncategorized&#x2F;note.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🎶</span>&nbsp;
-        
-      
-      <span>Note</span>
-    </div>
-  </a>
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="./tag&#x2F;uncategorized&#x2F;about.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🤓</span>&nbsp;
-        
-      
-      <span>About</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="./tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">☁️</span>&nbsp;
-        
-      
-      <span>OneDrive Vercel  立即上手</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="./tag&#x2F;blog&#x2F;blog-mark.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🥅</span>&nbsp;
-        
-      
-      <span>blog mark</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  <div class="Navbar__Spacer"></div>
-  <button class="Navbar__Btn Navbar__ThemeToggle" type="button" data-theme-toggle>
-    <span class="Navbar__ThemeToggleIcon" data-theme-icon>日间</span>
-    <span data-theme-label>亮色</span>
-  </button>
+  </div>
 </nav>
+<script>
+  (() => {
+    const nav = document.querySelector('.Navbar');
+    const menu = nav.querySelector('.Navbar__Menu');
+    const links = nav.querySelector('.Navbar__Links');
+    const path = location.pathname.replace(/\/$/, '/index.html');
+    for (const link of nav.querySelectorAll('.Navbar__Home, .Navbar__Links a')) {
+      if (new URL(link.href).pathname === path) link.setAttribute('aria-current', 'page');
+    }
+    function close() {
+      menu.setAttribute('aria-expanded', 'false');
+    }
+    menu.addEventListener('click', () => {
+      menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        close();
+        menu.focus();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!menu.contains(event.target)) close();
+    });
+    nav.addEventListener('focusout', event => {
+      if (!nav.contains(event.relatedTarget)) close();
+    });
+    // Long Notion page names can require a menu even on a wide screen.
+    function fit() {
+      nav.classList.remove('is-compact');
+      nav.classList.toggle('is-compact', links.scrollWidth > links.clientWidth + 1);
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    document.fonts.ready.then(fit);
+  })();
+</script>
 
-  <header class="Header Header--Index">
+  <main class="Journal">
+        <header class="Mast">
+      <h1>My Blog</h1>
+      <svg viewBox="0 0 260 64" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        
+        <path transform="translate(0 0)" d="M0 30H42Q52 30 60 22L70 12Q78 4 88 4H110Q120 4 128 12L138 22Q146 30 156 30H183Q193 30 201 22L211 12Q219 4 229 4H260"/>
+        
+        <path transform="translate(0 5)" d="M0 30H42Q52 30 60 22L70 12Q78 4 88 4H110Q120 4 128 12L138 22Q146 30 156 30H183Q193 30 201 22L211 12Q219 4 229 4H260"/>
+        
+        <path transform="translate(0 10)" d="M0 30H42Q52 30 60 22L70 12Q78 4 88 4H110Q120 4 128 12L138 22Q146 30 156 30H183Q193 30 201 22L211 12Q219 4 229 4H260"/>
+        
+        <path transform="translate(0 15)" d="M0 30H42Q52 30 60 22L70 12Q78 4 88 4H110Q120 4 128 12L138 22Q146 30 156 30H183Q193 30 201 22L211 12Q219 4 229 4H260"/>
+        
+        <path transform="translate(0 20)" d="M0 30H42Q52 30 60 22L70 12Q78 4 88 4H110Q120 4 128 12L138 22Q146 30 156 30H183Q193 30 201 22L211 12Q219 4 229 4H260"/>
+        
+        <path transform="translate(0 25)" d="M0 30H42Q52 30 60 22L70 12Q78 4 88 4H110Q120 4 128 12L138 22Q146 30 156 30H183Q193 30 201 22L211 12Q219 4 229 4H260"/>
+        
+      </svg>
+      <div class="Mast__Count">技术与生活<span>16 篇手记</span></div>
+    </header>
+
+
     
-      <div class="Header__Cover">
-        <img src="https:&#x2F;&#x2F;prod-files-secure.s3.us-west-2.amazonaws.com&#x2F;64aa22e9-0197-4842-9162-b3bb3494db5f&#x2F;8075386e-5cad-437b-b3fb-6f7c5e74c416&#x2F;1673501614602.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&amp;X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&amp;X-Amz-Credential=ASIAZI2LB466V7YZYAXD%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&amp;X-Amz-Date=20261217T153831Z&amp;X-Amz-Expires=3600&amp;X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJGMEQCIFKmi0hwCj3O%2F%2BCK%2Bb2De0yTn1r18uN%2B%2BLevFbVdWEA2AiB3jZHnrTPa5MMkJTEEFyyksVXMn9KZiB%2BUc%2FkGSVrbAiqIBAi2%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F8BEAAaDDYzNzQyMzE4MzgwNSIMOphFu3n9%2BxTD4kWbKtwD9K7Ch%2Bv6QImkLa1iP9k1%2FA4ERxs%2BJACdudnrmZhIo71Pj8HqLXiBE5MqcP298A20NaIB61Eg2wX%2BJSHMuTcdWK61m6pLE2JaibpN9nj%2FjcpWBF87tAhXZODK2agrMnMLW5vRBGjuYgNaaCd9DhaVm%2BRHMIoO65wkFcDauIKOjlMfrZqeGwKQaErG%2BC4fxKy1QfjYvXH6Nius9ZnQaW%2FGBYKY1kphwbxdnZHe2fR9r6ZSTqKr93GUexpHnPONovvXOZ2fzfvBbqen8mHYI8Kj8CqPSLoxBj2d4FB0EbQz7wzPsteh2GiVYKY%2FB2w5FQDzAzmlMCEUZuPtc71IPrbBbX8BwBlIHO2ZenIcnVH7%2FwR88d%2FS6AkoR1iON9ygCeWp0OI9875Ml2wj0L%2BZjSKCzTWbpyMygw%2BShskfquFZTbJMqlX12I263FzB1DlKrKoQiXTBfngm1%2Fy%2BV32tbw1lT0e8Z1AQqdVIfWr6lT7OajAH5aFxcVFK053V4jCeF311UPBZvZlb%2FPgFpo2whuL97WlK7YOajehLzhjbNbjsMteWS00e7WaufqnhdRCzlzn%2FkNT6mB7RbFnZ3Vfhf6bl7QduvXd8YFpdtWay5CF%2BLjUnyinA6d5xXUjTKTAw3rSP2QY6pgHm9VG8qS0AIyc0IRsCzCRv5%2Fc2%2B36b8KG%2FD56Ajgq0psqUjhWdjFO8KeDByxqpjyysGGEVKrb9ot6j3Gc%2BeDr2OCcQjnJf2rwwNOkOqydSND7indGBsCkkcx9bq9e3W70aqxT8mzZc4mQy6ZV0s3eMyBqMr3aJc9hWuuOMX0jXTqNQAveOtljVa%2BgcuYhnLrPmEO9rcOstZjcJcITLvYmk7Iu1NYzh&amp;X-Amz-Signature=f199c0af9b417d195e5995e88fa90d7f76d1a955348aa747c83f8e8c463b9277&amp;X-Amz-SignedHeaders=host&amp;x-amz-checksum-mode=ENABLED&amp;x-id=GetObject&amp;x-notion-signing-id=53d74af896f1abde&amp;x-notion-source=api">
+    
+    <article class="Lead">
+      <div class="Lead__Text">
+        <div class="Kicker">最新发布 <time datetime="2026-02-09T21:34:00+08:00">2026-02-09</time></div>
+        <h2><a href="./tag&#x2F;札记&#x2F;回顾2025年.html">回顾2025年</a></h2>
+        <div class="ArticleItem__Tags">
+          
+          <a class="ArticleItem__Tag tag tag-default" href="./tag/札记.html">札记</a>
+          
+        </div>
+        <p>第一份工作 过了查分数的时间我就来到武汉工作了。第一份工作属实是认识了工作是什么概念，不过这个当时也是着急找，也是不太对口，当时想的是怎么这么舒服。只要不去学习，感觉就是混混就过去了，但是总得来说也是看到了自己不对口的就业的后果。 记得最深的时候是写新人入职邮件，我也不知道为什么会是暴露出来的第一个...</p>
+        <a class="Lead__Link" href="./tag&#x2F;札记&#x2F;回顾2025年.html">阅读全文 <span aria-hidden="true">↗</span></a>
       </div>
+      <a class="Lead__Art" href="./tag&#x2F;札记&#x2F;回顾2025年.html" aria-label="阅读回顾2025年">
+        <svg class="Contour" viewBox="0 0 560 330" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" aria-hidden="true">
+  <g stroke-width=".8">
+    <circle cx="383" cy="109" r="71"/>
+    <circle cx="383" cy="109" r="81" stroke-dasharray="1 4"/>
+    <path d="M383 0V225M274 109H560" stroke-dasharray="3 5"/>
+    <path d="M375 109h16m-8-8v16M30 30h14m-7-7v14M516 30h14m-7-7v14"/>
+  </g>
+  <circle cx="383" cy="109" r="3" fill="currentColor"/>
+  <g stroke-width="1.15">
     
-    <div class="Header__Spacer ">
-    </div>
+    <path d="M-4 185 C90 185 115 45 207 105 S327 276 424 193 S536 117 580 138"/>
     
-      <div class="Header__Icon">
+    <path d="M-4 190 C90 188 115 53 207 111 S327 277 424 197 S536 123 580 145"/>
+    
+    <path d="M-4 195 C90 191 115 61 207 117 S327 278 424 201 S536 129 580 152"/>
+    
+    <path d="M-4 200 C90 194 115 69 207 123 S327 279 424 205 S536 135 580 159"/>
+    
+    <path d="M-4 205 C90 197 115 77 207 129 S327 280 424 209 S536 141 580 166"/>
+    
+    <path d="M-4 210 C90 200 115 85 207 135 S327 281 424 213 S536 147 580 173"/>
+    
+    <path d="M-4 215 C90 203 115 93 207 141 S327 282 424 217 S536 153 580 180"/>
+    
+    <path d="M-4 220 C90 206 115 101 207 147 S327 283 424 221 S536 159 580 187"/>
+    
+    <path d="M-4 225 C90 209 115 109 207 153 S327 284 424 225 S536 165 580 194"/>
+    
+    <path d="M-4 230 C90 212 115 117 207 159 S327 285 424 229 S536 171 580 201"/>
+    
+    <path d="M-4 235 C90 215 115 125 207 165 S327 286 424 233 S536 177 580 208"/>
+    
+    <path d="M-4 240 C90 218 115 133 207 171 S327 287 424 237 S536 183 580 215"/>
+    
+    <path d="M-4 245 C90 221 115 141 207 177 S327 288 424 241 S536 189 580 222"/>
+    
+    <path d="M-4 250 C90 224 115 149 207 183 S327 289 424 245 S536 195 580 229"/>
+    
+    <path d="M-4 255 C90 227 115 157 207 189 S327 290 424 249 S536 201 580 236"/>
+    
+    <path d="M-4 260 C90 230 115 165 207 195 S327 291 424 253 S536 207 580 243"/>
+    
+    <path d="M-4 265 C90 233 115 173 207 201 S327 292 424 257 S536 213 580 250"/>
+    
+    <path d="M-4 270 C90 236 115 181 207 207 S327 293 424 261 S536 219 580 257"/>
+    
+    <path d="M-4 275 C90 239 115 189 207 213 S327 294 424 265 S536 225 580 264"/>
+    
+    <path d="M-4 280 C90 242 115 197 207 219 S327 295 424 269 S536 231 580 271"/>
+    
+    <path d="M-4 285 C90 245 115 205 207 225 S327 296 424 273 S536 237 580 278"/>
+    
+    <path d="M-4 290 C90 248 115 213 207 231 S327 297 424 277 S536 243 580 285"/>
+    
+    <path d="M-4 295 C90 251 115 221 207 237 S327 298 424 281 S536 249 580 292"/>
+    
+    <path d="M-4 300 C90 254 115 229 207 243 S327 299 424 285 S536 255 580 299"/>
+    
+    <path d="M-4 305 C90 257 115 237 207 249 S327 300 424 289 S536 261 580 306"/>
+    
+    <path d="M-4 310 C90 260 115 245 207 255 S327 301 424 293 S536 267 580 313"/>
+    
+    <path d="M-4 315 C90 263 115 253 207 261 S327 302 424 297 S536 273 580 320"/>
+    
+    <path d="M-4 320 C90 266 115 261 207 267 S327 303 424 301 S536 279 580 327"/>
+    
+    <path d="M-4 325 C90 269 115 269 207 273 S327 304 424 305 S536 285 580 334"/>
+    
+    <path d="M-4 330 C90 272 115 277 207 279 S327 305 424 309 S536 291 580 341"/>
+    
+    <path d="M-4 335 C90 275 115 285 207 285 S327 306 424 313 S536 297 580 348"/>
+    
+    <path d="M-4 340 C90 278 115 293 207 291 S327 307 424 317 S536 303 580 355"/>
+    
+  </g>
+  <g stroke-width=".85" stroke-dasharray="1 3">
+    
+    <path d="M-5 262 Q125 30 330 186 T590 166"/>
+    
+    <path d="M-5 267 Q125 36 330 193 T590 170"/>
+    
+    <path d="M-5 272 Q125 42 330 200 T590 174"/>
+    
+    <path d="M-5 277 Q125 48 330 207 T590 178"/>
+    
+    <path d="M-5 282 Q125 54 330 214 T590 182"/>
+    
+    <path d="M-5 287 Q125 60 330 221 T590 186"/>
+    
+    <path d="M-5 292 Q125 66 330 228 T590 190"/>
+    
+    <path d="M-5 297 Q125 72 330 235 T590 194"/>
+    
+    <path d="M-5 302 Q125 78 330 242 T590 198"/>
+    
+    <path d="M-5 307 Q125 84 330 249 T590 202"/>
+    
+    <path d="M-5 312 Q125 90 330 256 T590 206"/>
+    
+    <path d="M-5 317 Q125 96 330 263 T590 210"/>
+    
+  </g>
+</svg>
+
+        <svg viewBox="0 0 560 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <rect width="560" height="320" fill="#f1e9cc"/>
+          <circle cx="383" cy="128" r="83" fill="#cbd651"/>
+          <path d="M0 180Q100 80 245 178T560 130V320H0Z" fill="#a5b263"/>
+          <path d="M0 240Q130 270 315 202T560 225V320H0Z" fill="#394b2b"/>
+          
+          <path transform="translate(0 0)" d="M0 212Q140 175 310 247T560 240" stroke="#eeecca" fill="none"/>
+          
+          <path transform="translate(0 7)" d="M0 212Q140 175 310 247T560 240" stroke="#eeecca" fill="none"/>
+          
+          <path transform="translate(0 14)" d="M0 212Q140 175 310 247T560 240" stroke="#eeecca" fill="none"/>
+          
+          <path transform="translate(0 21)" d="M0 212Q140 175 310 247T560 240" stroke="#eeecca" fill="none"/>
+          
+          <path transform="translate(0 28)" d="M0 212Q140 175 310 247T560 240" stroke="#eeecca" fill="none"/>
+          
+          <path transform="translate(0 35)" d="M0 212Q140 175 310 247T560 240" stroke="#eeecca" fill="none"/>
+          
+          <path transform="translate(0 42)" d="M0 212Q140 175 310 247T560 240" stroke="#eeecca" fill="none"/>
+          
+          <path transform="translate(0 49)" d="M0 212Q140 175 310 247T560 240" stroke="#eeecca" fill="none"/>
+          
+          <path transform="translate(0 56)" d="M0 212Q140 175 310 247T560 240" stroke="#eeecca" fill="none"/>
+          
+          <path transform="translate(0 63)" d="M0 212Q140 175 310 247T560 240" stroke="#eeecca" fill="none"/>
+          
+          <path transform="translate(0 70)" d="M0 212Q140 175 310 247T560 240" stroke="#eeecca" fill="none"/>
+          
+          <path transform="translate(0 77)" d="M0 212Q140 175 310 247T560 240" stroke="#eeecca" fill="none"/>
+          
+          <path transform="translate(0 84)" d="M0 212Q140 175 310 247T560 240" stroke="#eeecca" fill="none"/>
+          
+          <path transform="translate(0 91)" d="M0 212Q140 175 310 247T560 240" stroke="#eeecca" fill="none"/>
+          
+          <path transform="translate(0 98)" d="M0 212Q140 175 310 247T560 240" stroke="#eeecca" fill="none"/>
+          
+          <path transform="translate(0 105)" d="M0 212Q140 175 310 247T560 240" stroke="#eeecca" fill="none"/>
+          
+          <path transform="translate(0 112)" d="M0 212Q140 175 310 247T560 240" stroke="#eeecca" fill="none"/>
+          
+        </svg>
         
-          <span class="inline-img-icon">🥥</span>
+        <img src="https:&#x2F;&#x2F;prod-files-secure.s3.us-west-2.amazonaws.com&#x2F;64aa22e9-0197-4842-9162-b3bb3494db5f&#x2F;8fe94484-0302-4982-8305-0ab12e47b0b3&#x2F;1000000274.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&amp;X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&amp;X-Amz-Credential=ASIAZI2LB466UBIMFZBX%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&amp;X-Amz-Date=20261217T161321Z&amp;X-Amz-Expires=3600&amp;X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQD8s0fYvYSGZmAXPhRfnguI0UYCYMOQQVYf372IR31SqwIgHmWmhGsteHGV4nr8Mii3x7BRqqoZ5rmMXYqyodbCp3EqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDNBKNdN9wec8Ls1ojCrcA4BbPAlZnxWBUAPp64pAXk1yJfshvWs1IhuQx6Guv%2Br35kK5sO4JBXxgACs6VADdT4U11QOU3oL6qww5%2FN9JyTppyuG3vL6BNkWoMzCGLF7zwlh2Wluovn2HCkk1Aef5%2BKmgejKvItuCQAEkrCQjIcPMBsXjoSsHJ5jpadZvB9pgA4AsvQ2TAKWuIME0PSN2%2FKtelnXq3%2BAk9MEuSM7KmJjzP2B4K0mQgMh938aMsaxB6GIFT%2FtKzboczxiMl4bA6LnYbCYxUf%2BeRbbTbINW7YVqIwTPGSliX0xWEu1WigM4mb9FROkFL63l57%2BrEbOrDDj%2BSK6qkFqqoPEGSWK6VDO5auVWvHRsOoKglvE9rXsd%2BfBMDXgfsAJLNRpWMkzP2HU4EVFOiHbltozW9g2utjMk0FV3H%2FGKaKuQE8q148%2Fd%2BsH9L64E5ruzY0ir3Qz369SmmclX0C3WPQO25%2FarKnpy0GK%2BgfaWlOw%2Bvh0LxExBkORzhwqyX2KiGoliRb68hajBvDSWGRdqdEVl7WG%2B4wP9VSqjdTPGMj18QAV7iqZC%2FS4i4SdijRce1tyk9fbsR20hitzb5v2V6w8lRrm7NBlwwTyfVOZeRyoxIfek1kBpQ4ltgbHhdfWQwzWcMJC0j9kGOqUBlKLuwcviOA0gfhf%2BRAykUWbttdAKmXqoiGCwlt0iaAUqwRVZGIdGBy%2FUU42QQJbLr4m8wAr4UtvIAJR6hgbk1iH0A%2B0gVP2%2FLxQsiyZlUBg0PMkrPCGI1BkSBawR0SDYc%2FuE7%2B9YYBMHqlcdfKIOVrn%2BeLbFcmj75%2FhBWazo1GodS3owWuWyjw0Gbfp4CQ07w05aM50Sukw%2BXbNHwheVPYaOBnSh&amp;X-Amz-Signature=5c8326eee8317fb2e9d32cfadbadf3e482bf13e1f9ca0624a2608c6262fcb6b9&amp;X-Amz-SignedHeaders=host&amp;x-amz-checksum-mode=ENABLED&amp;x-id=GetObject&amp;x-notion-signing-id=1ca64c496058b7a3&amp;x-notion-source=api" alt="" onerror="this.remove()">
         
+      </a>
+    </article>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+
+        <section class="Archive" aria-labelledby="archive-heading">
+      <div class="Archive__Head">
+        <h2 id="archive-heading">文章索引</h2>
+        <label hidden id="search-box">
+          <svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M13 13l5 5"/></svg>
+          <input id="article-search" type="search" aria-label="搜索标题或标签" placeholder="搜索标题或标签">
+        </label>
       </div>
-    
-    <h1 class="Header__Title">
-      My Blog
-    </h1>
-  </header>
-  
-  <div class="ArticleList">
-  
-  <article class="ArticleItem">
-    <div class="ArticleItem__Meta">
-      
-      <span class="ArticleItem__Date">2026-02-09T21:34:00+08:00</span>
       
       
-      <span class="ArticleItem__Separator">·</span>
-      <span class="ArticleItem__Tags">
         
-          <a href="./tag/札记.html" class="ArticleItem__Tag">#札记</a>
         
-      </span>
-      
-    </div>
-
-    <h2 class="ArticleItem__Title">
-      
-        <span class="ArticleItem__Icon">
+        
           
-            🪱
+          <section class="Year"><h3>2026</h3><div>
           
-        </span>
-      
-      <a href="./tag&#x2F;札记&#x2F;回顾2025年.html">
-        回顾2025年
-      </a>
-    </h2>
-
-    
-    <div class="ArticleItem__Cover">
-      <a href="./tag&#x2F;札记&#x2F;回顾2025年.html">
-        <img src="https:&#x2F;&#x2F;prod-files-secure.s3.us-west-2.amazonaws.com&#x2F;64aa22e9-0197-4842-9162-b3bb3494db5f&#x2F;8fe94484-0302-4982-8305-0ab12e47b0b3&#x2F;1000000274.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&amp;X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&amp;X-Amz-Credential=ASIAZI2LB466SQINOZDC%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&amp;X-Amz-Date=20261217T153831Z&amp;X-Amz-Expires=3600&amp;X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDbX2m%2F61QXIdmWt3WYuzCxKkVbRbgmWeMDz4E2Knlr7QIga0%2BKaQDkN%2BXvh2aF8LbvfoRX6UN8EinDVd7eQNkTvqQqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDP1RHx%2BXsg1U%2F2g5PSrcA%2B115YOR%2F79O0nTAj9%2BeH%2BI7z98mtRv%2F55DAkelFH%2FO1pB0Qp6Q%2FpK3igSyP%2B1YCIMQtt4WKmMzAuYuDsna%2B9d1NQJXEzjmW4GUB8PnEGkgfwVcrtyBudNoIHOxd9WrxCLeu1KyZR%2F1pFxtvCpFgWrFMmsep2bxYuwBkCPOQqcPlpDNNvnPmkSASVkdJP8SRt%2BEbkgsXDgqqj566EOo2y%2FYtaR7K3Mj3RDSMsiGTbrB7CygPmK6dD%2FalcppgD3A6rJ3%2FaAeRm36erkMDks93jlBBIIetck9Wx7ianN8Xx6crOVec0hXtrsbSJmsZotrCUN39pC5NVCKoCG8n4VURA8Qa94MoClW%2BEjjNF7%2BJZ0y9%2FlqDvuuiaMCQZ%2FM7o8c7wxR%2B0sCeNPrGrAk8FokvKz%2B8MeE6Tm6E7%2BrQWjJWEPJh9yUf3cIxlprhMznmD60C1aaq19LO4re3%2FDCmX68EEbkhorKb3%2FhdvEN6eYqPtgpKOSFLjdxMH6%2BAcfjxrYyZnuNKibrARtrrVneGQhrffNTZIczUWJLT8m1ui54psXWCVXz6vjX%2FcEjttGwOUNcQc10lLEU7QQ2xS6ISJsOW2vEPOBpo9uwvZpsZCBI8YrnMTAWk%2FytYaJRocwi3MOa2j9kGOqUBdPCid%2Fa86pY31m27J20YCbyWzFvYP6Oqb1KfAHbsIjU%2BKOA247xSC22kU%2Fxr7N6ytqrOO3dW0ockmFyOxIoEAOyybxOm%2FBH97lp%2FgeAdok%2BCS6IQD3LGC6Q8oYbdJ36I8cc%2BLDcIstq2MS%2F9PZiJEYIAz1oxMcxorkjimA6oIYM1UxabXcO3vkVieoNWrbgJDWKsf%2FIwJeX58XpFPYf3Bg1FV6zx&amp;X-Amz-Signature=67b477da89f4a66897ba02f2770a91190b3717ae8a70dbb0cca85ff091ca658d&amp;X-Amz-SignedHeaders=host&amp;x-amz-checksum-mode=ENABLED&amp;x-id=GetObject&amp;x-notion-signing-id=3c48b3fbe7f6c254&amp;x-notion-source=api" loading="lazy">
-      </a>
-    </div>
-    
-
-    
-    <div class="ArticleItem__Excerpt">
-      第一份工作 过了查分数的时间我就来到武汉工作了。第一份工作属实是认识了工作是什么概念，不过这个当时也是着急找，也是不太对口，当时想的是怎么这么舒服。只要不去学习，感觉就是混混就过去了，但是总得来说也是看到了自己不对口的就业的后果。 记得最深的时候是写新人入职邮件，我也不知道为什么会是暴露出来的第一个...
-    </div>
-    
-
-    <div class="ArticleItem__ReadMore">
-      <a href="./tag&#x2F;札记&#x2F;回顾2025年.html">Continue reading</a>
-    </div>
-  </article>
-  
-  <article class="ArticleItem">
-    <div class="ArticleItem__Meta">
-      
-      <span class="ArticleItem__Date">2025-09-26T21:13:00+08:00</span>
-      
-      
-      <span class="ArticleItem__Separator">·</span>
-      <span class="ArticleItem__Tags">
         
-          <a href="./tag/单片机.html" class="ArticleItem__Tag">#单片机</a>
+        <article class="Entry">
+          <time datetime="2026-02-09T21:34:00+08:00">02.09</time>
+          <h4><a href="./tag&#x2F;札记&#x2F;回顾2025年.html">回顾2025年</a></h4>
+          <div class="ArticleItem__Tags">
+            
+            <a class="ArticleItem__Tag tag tag-default" href="./tag/札记.html">札记</a>
+            
+          </div>
+        </article>
         
-          <a href="./tag/vhdl.html" class="ArticleItem__Tag">#VHDL</a>
+      
         
-      </span>
-      
-    </div>
-
-    <h2 class="ArticleItem__Title">
-      
-      <a href="./tag&#x2F;单片机&#x2F;开源工具链学习.html">
-        开源工具链学习 
-      </a>
-    </h2>
-
-    
-
-    
-    <div class="ArticleItem__Excerpt">
-       https:&#x2F;&#x2F;github.com&#x2F;YosysHQ&#x2F;oss-cad-suite-build?tab=readme-ov-file#installation OSS CAD Suite Introduction OSS CAD Suite is a binary software distribu...
-    </div>
-    
-
-    <div class="ArticleItem__ReadMore">
-      <a href="./tag&#x2F;单片机&#x2F;开源工具链学习.html">Continue reading</a>
-    </div>
-  </article>
-  
-  <article class="ArticleItem">
-    <div class="ArticleItem__Meta">
-      
-      <span class="ArticleItem__Date">2025-07-30T20:27:00+08:00</span>
-      
-      
-    </div>
-
-    <h2 class="ArticleItem__Title">
-      
-      <a href="./tag&#x2F;uncategorized&#x2F;通用嵌入式debug方式.html">
-        通用嵌入式debug方式
-      </a>
-    </h2>
-
-    
-
-    
-    <div class="ArticleItem__Excerpt">
-      嵌入式调试接口详解：JTAG、ST-LINK、DAP-Link 与 CMSIS-DAP 在嵌入式开发中，调试接口是连接开发主机与目标微控制器的关键桥梁。本文将深入介绍四种常见的调试接口技术，帮助开发者更好地理解和选择适合自己项目的调试工具。 JTAG：经典的边界扫描测试接口 JTAG（Joint T...
-    </div>
-    
-
-    <div class="ArticleItem__ReadMore">
-      <a href="./tag&#x2F;uncategorized&#x2F;通用嵌入式debug方式.html">Continue reading</a>
-    </div>
-  </article>
-  
-  <article class="ArticleItem">
-    <div class="ArticleItem__Meta">
-      
-      <span class="ArticleItem__Date">2025-06-03T09:35:00+08:00</span>
-      
-      
-    </div>
-
-    <h2 class="ArticleItem__Title">
-      
-      <a href="./tag&#x2F;uncategorized&#x2F;testbench-测试文件写法.html">
-        Testbench 测试文件写法
-      </a>
-    </h2>
-
-    
-
-    
-    <div class="ArticleItem__Excerpt">
-      iVerilog 与 ModelSim 的差异：开源与商业仿真器的全面对比 在数字电路设计和验证领域，仿真器是不可或缺的工具。iVerilog（Icarus Verilog）和 ModelSim 是两个广泛使用的 Verilog 仿真器，它们分别代表了开源和商业解决方案的典型。本文将深入探讨这两个工...
-    </div>
-    
-
-    <div class="ArticleItem__ReadMore">
-      <a href="./tag&#x2F;uncategorized&#x2F;testbench-测试文件写法.html">Continue reading</a>
-    </div>
-  </article>
-  
-  <article class="ArticleItem">
-    <div class="ArticleItem__Meta">
-      
-      <span class="ArticleItem__Date">2025-05-31T19:25:00+08:00</span>
-      
-      
-      <span class="ArticleItem__Separator">·</span>
-      <span class="ArticleItem__Tags">
         
-          <a href="./tag/vhdl.html" class="ArticleItem__Tag">#VHDL</a>
         
-      </span>
-      
-    </div>
-
-    <h2 class="ArticleItem__Title">
-      
-      <a href="./tag&#x2F;vhdl&#x2F;vhdl-learning.html">
-        VHDL learning
-      </a>
-    </h2>
-
-    
-    <div class="ArticleItem__Cover">
-      <a href="./tag&#x2F;vhdl&#x2F;vhdl-learning.html">
-        <img src="https:&#x2F;&#x2F;is3-ssl.mzstatic.com&#x2F;image&#x2F;thumb&#x2F;Purple124&#x2F;v4&#x2F;41&#x2F;e5&#x2F;c6&#x2F;41e5c6ba-2868-669c-fc06-8a7b004751fe&#x2F;AppIcon-0-0-1x_U007emarketing-0-0-0-4-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png&#x2F;1200x630wa.png" loading="lazy">
-      </a>
-    </div>
-    
-
-    
-    <div class="ArticleItem__Excerpt">
-      https:&#x2F;&#x2F;miyo.github.io&#x2F;learning_fpga&#x2F;docs&#x2F;book01&#x2F;languages&#x2F; 两种基本处理方法——并发处理语句和顺序处理语句 重复一下，在硬件编程中，需要处理独立运行的模块。也就是说，用于描述硬件的语言需要能够描述独立运行的同时并行处理。然而，根据想要实现的...
-    </div>
-    
-
-    <div class="ArticleItem__ReadMore">
-      <a href="./tag&#x2F;vhdl&#x2F;vhdl-learning.html">Continue reading</a>
-    </div>
-  </article>
-  
-  <article class="ArticleItem">
-    <div class="ArticleItem__Meta">
-      
-      <span class="ArticleItem__Date">2025-03-24T15:57:00+08:00</span>
-      
-      
-    </div>
-
-    <h2 class="ArticleItem__Title">
-      
-      <a href="./tag&#x2F;uncategorized&#x2F;使用wsl-编译.html">
-        使用wsl 编译
-      </a>
-    </h2>
-
-    
-
-    
-    <div class="ArticleItem__Excerpt">
-      wsl --install -d Ubuntu-18.04
-wsl --export Ubuntu UNbuntu.tar
-wsl --import UbuntuN E:&#x2F;wslu22&#x2F; E:\wslu22\UNbuntu.tar
-mkdir rocklinux 将所需文件放到 rocklinux ...
-    </div>
-    
-
-    <div class="ArticleItem__ReadMore">
-      <a href="./tag&#x2F;uncategorized&#x2F;使用wsl-编译.html">Continue reading</a>
-    </div>
-  </article>
-  
-  <article class="ArticleItem">
-    <div class="ArticleItem__Meta">
-      
-      <span class="ArticleItem__Date">2025-02-25T22:29:00+08:00</span>
-      
-      
-    </div>
-
-    <h2 class="ArticleItem__Title">
-      
-      <a href="./tag&#x2F;uncategorized&#x2F;zathurarc-pdf-工具.html">
-        zathurarc-PDF 工具
-      </a>
-    </h2>
-
-    
-
-    
-    <div class="ArticleItem__Excerpt">
-      Tab F list mark m 标记位置 O ^m ^n   t&#x2F;^f&#x2F;^b&#x2F;y 一页 ^t&#x2F;^d&#x2F;^u&#x2F;^y 半页 gg&#x2F;G&#x2F;nG 开头&#x2F;结尾&#x2F;n页 ^o&#x2F;^i move backward&#x2F;forward through the jump list a&#x2F;d&#x2F;s best-fit&#x2F;dual-pa...
-    </div>
-    
-
-    <div class="ArticleItem__ReadMore">
-      <a href="./tag&#x2F;uncategorized&#x2F;zathurarc-pdf-工具.html">Continue reading</a>
-    </div>
-  </article>
-  
-  <article class="ArticleItem">
-    <div class="ArticleItem__Meta">
-      
-      <span class="ArticleItem__Date">2024-09-06T16:30:00+08:00</span>
-      
-      
-      <span class="ArticleItem__Separator">·</span>
-      <span class="ArticleItem__Tags">
-        
-          <a href="./tag/note.html" class="ArticleItem__Tag">#note</a>
-        
-      </span>
-      
-    </div>
-
-    <h2 class="ArticleItem__Title">
-      
-        <span class="ArticleItem__Icon">
+          </div></section>
+          <section class="Year"><h3>2025</h3><div>
           
-            🤓
+        
+        <article class="Entry">
+          <time datetime="2025-09-26T21:13:00+08:00">09.26</time>
+          <h4><a href="./tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a></h4>
+          <div class="ArticleItem__Tags">
+            
+            <a class="ArticleItem__Tag tag tag-red" href="./tag/单片机.html">单片机</a>
+            
+            <a class="ArticleItem__Tag tag tag-blue" href="./tag/vhdl.html">VHDL</a>
+            
+          </div>
+        </article>
+        
+      
+        
+        
+        
+        <article class="Entry">
+          <time datetime="2025-07-30T20:27:00+08:00">07.30</time>
+          <h4><a href="./tag&#x2F;uncategorized&#x2F;通用嵌入式debug方式.html">通用嵌入式debug方式</a></h4>
+          <div class="ArticleItem__Tags">
+            
+          </div>
+        </article>
+        
+      
+        
+        
+        
+        <article class="Entry">
+          <time datetime="2025-06-03T09:35:00+08:00">06.03</time>
+          <h4><a href="./tag&#x2F;uncategorized&#x2F;testbench-测试文件写法.html">Testbench 测试文件写法</a></h4>
+          <div class="ArticleItem__Tags">
+            
+          </div>
+        </article>
+        
+      
+        
+        
+        
+        <article class="Entry">
+          <time datetime="2025-05-31T19:25:00+08:00">05.31</time>
+          <h4><a href="./tag&#x2F;vhdl&#x2F;vhdl-learning.html">VHDL learning</a></h4>
+          <div class="ArticleItem__Tags">
+            
+            <a class="ArticleItem__Tag tag tag-blue" href="./tag/vhdl.html">VHDL</a>
+            
+          </div>
+        </article>
+        
+      
+        
+        
+        
+        <article class="Entry">
+          <time datetime="2025-03-24T15:57:00+08:00">03.24</time>
+          <h4><a href="./tag&#x2F;uncategorized&#x2F;使用wsl-编译.html">使用wsl 编译</a></h4>
+          <div class="ArticleItem__Tags">
+            
+          </div>
+        </article>
+        
+      
+        
+        
+        
+        <article class="Entry">
+          <time datetime="2025-02-25T22:29:00+08:00">02.25</time>
+          <h4><a href="./tag&#x2F;uncategorized&#x2F;zathurarc-pdf-工具.html">zathurarc-PDF 工具</a></h4>
+          <div class="ArticleItem__Tags">
+            
+          </div>
+        </article>
+        
+      
+        
+        
+        
+          </div></section>
+          <section class="Year"><h3>2024</h3><div>
           
-        </span>
-      
-      <a href="./tag&#x2F;note&#x2F;testblock.html">
-        Testblock 
-      </a>
-    </h2>
-
-    
-    <div class="ArticleItem__Cover">
-      <a href="./tag&#x2F;note&#x2F;testblock.html">
-        <img src="https:&#x2F;&#x2F;images.unsplash.com&#x2F;photo-1502784444187-359ac186c5bb?ixlib=rb-4.0.3&amp;q=85&amp;fm=jpg&amp;crop=entropy&amp;cs=srgb" loading="lazy">
-      </a>
-    </div>
-    
-
-    
-    <div class="ArticleItem__Excerpt">
-      e=mc^2  test hi normal txt  Test h2 normal txt Test h2 normal txt  overflowoverflowoverflowoverflowoverflowoverflowoverflowoverflowoverflowoverflowove...
-    </div>
-    
-
-    <div class="ArticleItem__ReadMore">
-      <a href="./tag&#x2F;note&#x2F;testblock.html">Continue reading</a>
-    </div>
-  </article>
-  
-  <article class="ArticleItem">
-    <div class="ArticleItem__Meta">
-      
-      <span class="ArticleItem__Date">2024-09-02T15:00:00+08:00</span>
-      
-      
-      <span class="ArticleItem__Separator">·</span>
-      <span class="ArticleItem__Tags">
         
-          <a href="./tag/rust.html" class="ArticleItem__Tag">#Rust</a>
+        <article class="Entry">
+          <time datetime="2024-09-06T16:30:00+08:00">09.06</time>
+          <h4><a href="./tag&#x2F;note&#x2F;testblock.html">Testblock </a></h4>
+          <div class="ArticleItem__Tags">
+            
+            <a class="ArticleItem__Tag tag tag-gray" href="./tag/note.html">note</a>
+            
+          </div>
+        </article>
         
-          <a href="./tag/单片机.html" class="ArticleItem__Tag">#单片机</a>
+      
         
-      </span>
-      
-    </div>
-
-    <h2 class="ArticleItem__Title">
-      
-        <span class="ArticleItem__Icon">
-          
-            🦀
-          
-        </span>
-      
-      <a href="./tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">
-        开发 Rust no_std 应用
-      </a>
-    </h2>
-
-    
-
-    
-    <div class="ArticleItem__Excerpt">
-      no_std 应用 
-no_std 应用是 bare-metal 实现，不依赖 esp-idf 及其提供的 FreeRTOS 操作系统和 Rust std 标注库，而是使用 std 的一个子集 core 库，core 库不支持 heap 内存分配和线程。当前支持 HAL&#x2F;WIFI&#x2F;BLE&#x2F;ESP-N...
-    </div>
-    
-
-    <div class="ArticleItem__ReadMore">
-      <a href="./tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">Continue reading</a>
-    </div>
-  </article>
-  
-  <article class="ArticleItem">
-    <div class="ArticleItem__Meta">
-      
-      <span class="ArticleItem__Date">2024-09-02T14:59:00+08:00</span>
-      
-      
-      <span class="ArticleItem__Separator">·</span>
-      <span class="ArticleItem__Tags">
         
-          <a href="./tag/rust.html" class="ArticleItem__Tag">#Rust</a>
         
-          <a href="./tag/单片机.html" class="ArticleItem__Tag">#单片机</a>
+        <article class="Entry">
+          <time datetime="2024-09-02T15:00:00+08:00">09.02</time>
+          <h4><a href="./tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a></h4>
+          <div class="ArticleItem__Tags">
+            
+            <a class="ArticleItem__Tag tag tag-gray" href="./tag/rust.html">Rust</a>
+            
+            <a class="ArticleItem__Tag tag tag-red" href="./tag/单片机.html">单片机</a>
+            
+          </div>
+        </article>
         
-      </span>
       
-    </div>
-
-    <h2 class="ArticleItem__Title">
-      
-        <span class="ArticleItem__Icon">
-          
-            🦀
-          
-        </span>
-      
-      <a href="./tag&#x2F;rust&#x2F;开发-rust-std-应用.html">
-        开发 Rust std 应用
-      </a>
-    </h2>
-
-    
-
-    
-    <div class="ArticleItem__Excerpt">
-      对于 std 应用  对于 std 应用, 核心是使用 esp-idf-sys 和它绑定链接到的 C&#x2F;C++ 库 esp-idf。 构建的 target 是 xtensa-esp32s3-espidf, 而 non_std 应用的 target 是 xtensa-esp32s3-none-elf e...
-    </div>
-    
-
-    <div class="ArticleItem__ReadMore">
-      <a href="./tag&#x2F;rust&#x2F;开发-rust-std-应用.html">Continue reading</a>
-    </div>
-  </article>
-  
-  <article class="ArticleItem">
-    <div class="ArticleItem__Meta">
-      
-      <span class="ArticleItem__Date">2024-09-02T14:55:00+08:00</span>
-      
-      
-      <span class="ArticleItem__Separator">·</span>
-      <span class="ArticleItem__Tags">
         
-          <a href="./tag/rust.html" class="ArticleItem__Tag">#Rust</a>
         
-          <a href="./tag/单片机.html" class="ArticleItem__Tag">#单片机</a>
         
-      </span>
-      
-    </div>
-
-    <h2 class="ArticleItem__Title">
-      
-        <span class="ArticleItem__Icon">
-          
-            🦀
-          
-        </span>
-      
-      <a href="./tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">
-        安装 ESP32 Rust 开发工具链 esp-rs
-      </a>
-    </h2>
-
-    
-
-    
-    <div class="ArticleItem__Excerpt">
-      参考：https:&#x2F;&#x2F;esp-rs.github.io&#x2F;book&#x2F;introduction.https  安装前置依赖: 不需要先安装 esp-idf，后续构建 std 应用时会自动下载和安装 esp-idf。  # 提供 cargo generate 子命令
-cargo install cargo...
-    </div>
-    
-
-    <div class="ArticleItem__ReadMore">
-      <a href="./tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">Continue reading</a>
-    </div>
-  </article>
-  
-  <article class="ArticleItem">
-    <div class="ArticleItem__Meta">
-      
-      <span class="ArticleItem__Date">2024-07-03</span>
-      
-      
-      <span class="ArticleItem__Separator">·</span>
-      <span class="ArticleItem__Tags">
+        <article class="Entry">
+          <time datetime="2024-09-02T14:59:00+08:00">09.02</time>
+          <h4><a href="./tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a></h4>
+          <div class="ArticleItem__Tags">
+            
+            <a class="ArticleItem__Tag tag tag-gray" href="./tag/rust.html">Rust</a>
+            
+            <a class="ArticleItem__Tag tag tag-red" href="./tag/单片机.html">单片机</a>
+            
+          </div>
+        </article>
         
-          <a href="./tag/openai.html" class="ArticleItem__Tag">#openai</a>
+      
         
-      </span>
-      
-    </div>
-
-    <h2 class="ArticleItem__Title">
-      
-        <span class="ArticleItem__Icon">
-          
-            <img src="https:&#x2F;&#x2F;arunpotti.com&#x2F;wp-content&#x2F;uploads&#x2F;2021&#x2F;12&#x2F;microsoft_azure.svg_.png">
-          
-        </span>
-      
-      <a href="./tag&#x2F;openai&#x2F;azure-openai-遇到注意事项.html">
-        Azure openai 遇到注意事项
-      </a>
-    </h2>
-
-    
-
-    
-    <div class="ArticleItem__Excerpt">
-      使用Azure 的Openai 调用的时候需要注意的的一些地方 比如 model=&quot;gpt-4o&quot; api_version=&quot;2024-02-15-preview&quot;  model 一般为你部署的名字通常是azure_endpoint  https:&#x2F;&#x2F;xxxx.openai.azure.com&#x2F; 的...
-    </div>
-    
-
-    <div class="ArticleItem__ReadMore">
-      <a href="./tag&#x2F;openai&#x2F;azure-openai-遇到注意事项.html">Continue reading</a>
-    </div>
-  </article>
-  
-  <article class="ArticleItem">
-    <div class="ArticleItem__Meta">
-      
-      <span class="ArticleItem__Date">2024-05-19</span>
-      
-      
-      <span class="ArticleItem__Separator">·</span>
-      <span class="ArticleItem__Tags">
         
-          <a href="./tag/refer.html" class="ArticleItem__Tag">#Refer</a>
         
-      </span>
-      
-    </div>
-
-    <h2 class="ArticleItem__Title">
-      
-        <span class="ArticleItem__Icon">
-          
-            🤖
-          
-        </span>
-      
-      <a href="./tag&#x2F;refer&#x2F;超详细ai提示词论文润色指南.html">
-        超详细AI提示词论文润色指南
-      </a>
-    </h2>
-
-    
-
-    
-    <div class="ArticleItem__Excerpt">
-      咒语心法：准确表达、具体情景、提醒它慢思考（见下文） ChatGPT能够在写作过程中提供灵感和帮助，但请仅作参考，避免过度依赖。 关于事实性问题要自己验证后使用，不要轻易相信它斩钉截铁的语气，更不要用于查文献。 如果你希望得到更加优质的体验，请用GPT-4，请用GPT-4，请用GPT-4。 近期更新...
-    </div>
-    
-
-    <div class="ArticleItem__ReadMore">
-      <a href="./tag&#x2F;refer&#x2F;超详细ai提示词论文润色指南.html">Continue reading</a>
-    </div>
-  </article>
-  
-  <article class="ArticleItem">
-    <div class="ArticleItem__Meta">
-      
-      <span class="ArticleItem__Date">2024-05-05</span>
-      
-      
-      <span class="ArticleItem__Separator">·</span>
-      <span class="ArticleItem__Tags">
+        <article class="Entry">
+          <time datetime="2024-09-02T14:55:00+08:00">09.02</time>
+          <h4><a href="./tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a></h4>
+          <div class="ArticleItem__Tags">
+            
+            <a class="ArticleItem__Tag tag tag-gray" href="./tag/rust.html">Rust</a>
+            
+            <a class="ArticleItem__Tag tag tag-red" href="./tag/单片机.html">单片机</a>
+            
+          </div>
+        </article>
         
-          <a href="./tag/单片机.html" class="ArticleItem__Tag">#单片机</a>
+      
         
-      </span>
-      
-    </div>
-
-    <h2 class="ArticleItem__Title">
-      
-      <a href="./tag&#x2F;单片机&#x2F;esp32中的输出信息.html">
-        ESP32中的输出信息
-      </a>
-    </h2>
-
-    
-
-    
-    <div class="ArticleItem__Excerpt">
-      在写(shui)论文的时候发现，在ESP32输出调试信息关键很少，没有说服力 https:&#x2F;&#x2F;prod-files-secure.s3.us-west-2.amazonaws.com&#x2F;64aa22e9-0197-4842-9162-b3bb3494db5f&#x2F;a3230e1f-8f7f-486c-a6...
-    </div>
-    
-
-    <div class="ArticleItem__ReadMore">
-      <a href="./tag&#x2F;单片机&#x2F;esp32中的输出信息.html">Continue reading</a>
-    </div>
-  </article>
-  
-  <article class="ArticleItem">
-    <div class="ArticleItem__Meta">
-      
-      <span class="ArticleItem__Date">2024-04-13</span>
-      
-      
-      <span class="ArticleItem__Separator">·</span>
-      <span class="ArticleItem__Tags">
         
-          <a href="./tag/环境.html" class="ArticleItem__Tag">#环境</a>
         
-      </span>
-      
-    </div>
-
-    <h2 class="ArticleItem__Title">
-      
-        <span class="ArticleItem__Icon">
-          
-            <img src="https:&#x2F;&#x2F;upload.wikimedia.org&#x2F;wikipedia&#x2F;commons&#x2F;0&#x2F;0b&#x2F;Clash_Logo.png">
-          
-        </span>
-      
-      <a href="./tag&#x2F;环境&#x2F;clash-tun-共享网络.html">
-        Clash Tun 共享网络
-      </a>
-    </h2>
-
-    
-    <div class="ArticleItem__Cover">
-      <a href="./tag&#x2F;环境&#x2F;clash-tun-共享网络.html">
-        <img src="https:&#x2F;&#x2F;app.notion.com&#x2F;images&#x2F;page-cover&#x2F;met_william_morris_1875.jpg" loading="lazy">
-      </a>
-    </div>
-    
-
-    
-    <div class="ArticleItem__Excerpt">
-      本篇记录关于配置Clash-Tun的不太容易理解的点 gray 配置防火墙 配置防火墙 配置相关的代理软件 https:&#x2F;&#x2F;prod-files-secure.s3.us-west-2.amazonaws.com&#x2F;64aa22e9-0197-4842-9162-b3bb3494db5f&#x2F;d7a233...
-    </div>
-    
-
-    <div class="ArticleItem__ReadMore">
-      <a href="./tag&#x2F;环境&#x2F;clash-tun-共享网络.html">Continue reading</a>
-    </div>
-  </article>
-  
-  <article class="ArticleItem">
-    <div class="ArticleItem__Meta">
-      
-      <span class="ArticleItem__Date">2024-02-17</span>
-      
-      
-      <span class="ArticleItem__Separator">·</span>
-      <span class="ArticleItem__Tags">
+        <article class="Entry">
+          <time datetime="2024-07-03">07.03</time>
+          <h4><a href="./tag&#x2F;openai&#x2F;azure-openai-遇到注意事项.html">Azure openai 遇到注意事项</a></h4>
+          <div class="ArticleItem__Tags">
+            
+            <a class="ArticleItem__Tag tag tag-default" href="./tag/openai.html">openai</a>
+            
+          </div>
+        </article>
         
-          <a href="./tag/单片机.html" class="ArticleItem__Tag">#单片机</a>
+      
         
-      </span>
+        
+        
+        <article class="Entry">
+          <time datetime="2024-05-19">05.19</time>
+          <h4><a href="./tag&#x2F;refer&#x2F;超详细ai提示词论文润色指南.html">超详细AI提示词论文润色指南</a></h4>
+          <div class="ArticleItem__Tags">
+            
+            <a class="ArticleItem__Tag tag tag-red" href="./tag/refer.html">Refer</a>
+            
+          </div>
+        </article>
+        
       
-    </div>
-
-    <h2 class="ArticleItem__Title">
+        
+        
+        
+        <article class="Entry">
+          <time datetime="2024-05-05">05.05</time>
+          <h4><a href="./tag&#x2F;单片机&#x2F;esp32中的输出信息.html">ESP32中的输出信息</a></h4>
+          <div class="ArticleItem__Tags">
+            
+            <a class="ArticleItem__Tag tag tag-red" href="./tag/单片机.html">单片机</a>
+            
+          </div>
+        </article>
+        
       
-      <a href="./tag&#x2F;单片机&#x2F;时钟时序线.html">
-        时钟时序线
-      </a>
-    </h2>
+        
+        
+        
+        <article class="Entry">
+          <time datetime="2024-04-13">04.13</time>
+          <h4><a href="./tag&#x2F;环境&#x2F;clash-tun-共享网络.html">Clash Tun 共享网络</a></h4>
+          <div class="ArticleItem__Tags">
+            
+            <a class="ArticleItem__Tag tag tag-purple" href="./tag/环境.html">环境</a>
+            
+          </div>
+        </article>
+        
+      
+        
+        
+        
+        <article class="Entry">
+          <time datetime="2024-02-17">02.17</time>
+          <h4><a href="./tag&#x2F;单片机&#x2F;时钟时序线.html">时钟时序线</a></h4>
+          <div class="ArticleItem__Tags">
+            
+            <a class="ArticleItem__Tag tag tag-red" href="./tag/单片机.html">单片机</a>
+            
+          </div>
+        </article>
+        </div></section>
+      
+      <p hidden role="status" id="no-matches">没有匹配的文章，试试其他标题或标签。</p>
+    </section>
+  <script>
+    const box = document.getElementById('search-box');
+    const years = document.querySelectorAll('.Year');
+    box.hidden = !years.length;
+    box.querySelector('input').addEventListener('input', event => {
+      const query = event.target.value.trim().toLowerCase();
+      let count = 0;
+      for (const year of years) {
+        const before = count;
+        for (const entry of year.querySelectorAll('.Entry')) {
+          entry.hidden = !entry.textContent.toLowerCase().includes(query);
+          if (!entry.hidden) count++;
+        }
+        year.hidden = before === count;
+      }
+      document.getElementById('no-matches').hidden = count > 0;
+    });
+  </script>
 
-    
-
-    
-    <div class="ArticleItem__Excerpt">
-      https:&#x2F;&#x2F;prod-files-secure.s3.us-west-2.amazonaws.com&#x2F;64aa22e9-0197-4842-9162-b3bb3494db5f&#x2F;ba49d3e3-3362-480e-b81d-ba4684b6ac6f&#x2F;Untitled.png?X-Amz-Algo...
-    </div>
-    
-
-    <div class="ArticleItem__ReadMore">
-      <a href="./tag&#x2F;单片机&#x2F;时钟时序线.html">Continue reading</a>
-    </div>
-  </article>
-  
-</div>
-
-
+  </main>
   <footer class="Footer">
   <div>
     &copy; My Blog 2020~2026
@@ -1092,6 +977,6 @@ cargo install cargo...
   </div>
 </footer>
 
-</body>
 
+</body>
 </html>

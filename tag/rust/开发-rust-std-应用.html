@@ -15,6 +15,7 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css">
 <!-- Favicon -->
 
 <style>
@@ -79,13 +80,37 @@
       return theme === "dark" ? "暗色" : "亮色";
     }
 
-    function getThemeSymbol(theme) {
-      return theme === "dark" ? "夜间" : "日间";
-    }
-
     function getOppositeTheme(theme) {
       return theme === "dark" ? "light" : "dark";
     }
+
+    const styleKey = "rsnotablog-style";
+    const root = document.documentElement;
+    function applyStyle(style, persist) {
+      root.dataset.style = style === "lines" ? "lines" : "moss";
+      if (persist) {
+        try { localStorage.setItem(styleKey, root.dataset.style); } catch (_) {}
+        const url = new URL(location.href);
+        if (url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+          try { history.replaceState(null, "", url); } catch (_) {}
+        }
+      }
+      const button = document.querySelector("[data-style-toggle]");
+      if (button) {
+        const lines = root.dataset.style === "lines";
+        button.title = lines ? "切换到苔藓绿" : "切换到线条风";
+        button.setAttribute("aria-label", button.title);
+        button.setAttribute("aria-pressed", String(lines));
+        button.querySelector("span").textContent = lines ? "苔藓" : "线条";
+      }
+    }
+
+    let style = new URL(location.href).searchParams.get("style");
+    if (!style) {
+      try { style = localStorage.getItem(styleKey); } catch (_) {}
+    }
+    applyStyle(style, false);
 
     function syncThemeLinks(theme) {
       document.querySelectorAll("a[href]").forEach(function (link) {
@@ -95,8 +120,13 @@
         }
 
         try {
-          var url = new URL(href, window.location.href);
+          var url = new URL(href, document.baseURI);
+          if (!url.pathname.endsWith(".html")) return;
+          if (url.protocol !== location.protocol || url.host !== location.host) return;
           url.searchParams.set("theme", theme);
+          if (location.protocol === "file:" || location.search.includes("style=")) {
+            url.searchParams.set("style", root.dataset.style);
+          }
           link.setAttribute("href", url.pathname + url.search + url.hash);
         } catch (_) {}
       });
@@ -118,8 +148,6 @@
     function syncThemeControls(theme) {
       var buttons = document.querySelectorAll("[data-theme-toggle]");
       buttons.forEach(function (button) {
-        var icon = button.querySelector("[data-theme-icon]");
-        var label = button.querySelector("[data-theme-label]");
         var currentThemeLabel = getThemeLabel(theme);
         var nextThemeLabel = getThemeLabel(getOppositeTheme(theme));
 
@@ -127,8 +155,6 @@
         button.setAttribute("title", "当前主题：" + currentThemeLabel + "。点击切换到" + nextThemeLabel);
         button.setAttribute("data-theme-current", theme);
 
-        if (icon) icon.textContent = getThemeSymbol(theme);
-        if (label) label.textContent = currentThemeLabel;
       });
     }
 
@@ -148,7 +174,7 @@
 
       var meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute("content", theme === "dark" ? "#101418" : "#fbfaf7");
+        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
       }
 
       if (shouldPersist) {
@@ -163,12 +189,22 @@
 
     window.__applyTheme = applyTheme;
     window.__toggleTheme = function () {
-      applyTheme(getResolvedTheme() === "dark" ? "light" : "dark", true);
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
     };
 
     applyTheme(getResolvedTheme(), false);
 
     document.addEventListener("DOMContentLoaded", function () {
+      applyStyle(root.dataset.style, false);
+      const styleButton = document.querySelector("[data-style-toggle]");
+      if (styleButton) styleButton.addEventListener("click", () => {
+        applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
+        applyTheme(root.dataset.theme, false);
+        window.dispatchEvent(new Event("resize"));
+      });
+      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
+        syncThemeLinks(root.dataset.theme);
+      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -263,224 +299,220 @@
   
     <meta property="og:image" content="🦀">
   
-  <style>
-    .DateTagBar {
-      margin-top: 1.0rem;
-    }
-  </style>
 </head>
 
 <body>
-  <nav class="Navbar">
-  <a href="..&#x2F;../index.html">
-    <div class="Navbar__Btn">
-      
+  <nav class="Navbar" aria-label="主导航">
+  <div class="Navbar__Inner">
+    <a class="Navbar__Home" href="..&#x2F;../index.html">
+      <svg width="36" height="26" viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         
-          <span class="inline-img-icon">🥥</span>&nbsp;
+        <path transform="translate(0 0)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
         
+        <path transform="translate(0 4)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 8)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 12)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+      </svg>
+      首页
+    </a>
+    <button type="button" class="Navbar__Menu" aria-expanded="false" aria-controls="nav-links" aria-label="栏目菜单">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
+    </button>
+    <div class="Navbar__Links" id="nav-links">
       
-      <span>Home</span>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">杂项</a>
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">About</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">OneDrive Vercel  立即上手</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">blog mark</a>
+      
+      
+      
+      
+      
+      
     </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">😷</span>&nbsp;
-        
-      
-      <span>杂项</span>
+    <div class="Navbar__Tools">
+      <a href="..&#x2F;../index.html#article-search" aria-label="搜索全部文章" title="搜索全部文章">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      </a>
+      <button type="button" data-style-toggle aria-label="切换到线条风">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 12 3 21 8 12 13Z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg>
+        <span>线条</span>
+      </button>
+      <button type="button" data-theme-toggle aria-label="切换明暗主题">
+        <svg class="Navbar__Moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></svg>
+        <svg class="Navbar__Sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+      </button>
     </div>
-  </a>
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🎶</span>&nbsp;
-        
-      
-      <span>Note</span>
-    </div>
-  </a>
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🤓</span>&nbsp;
-        
-      
-      <span>About</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">☁️</span>&nbsp;
-        
-      
-      <span>OneDrive Vercel  立即上手</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🥅</span>&nbsp;
-        
-      
-      <span>blog mark</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  <div class="Navbar__Spacer"></div>
-  <button class="Navbar__Btn Navbar__ThemeToggle" type="button" data-theme-toggle>
-    <span class="Navbar__ThemeToggleIcon" data-theme-icon>日间</span>
-    <span data-theme-label>亮色</span>
-  </button>
+  </div>
 </nav>
+<script>
+  (() => {
+    const nav = document.querySelector('.Navbar');
+    const menu = nav.querySelector('.Navbar__Menu');
+    const links = nav.querySelector('.Navbar__Links');
+    const path = location.pathname.replace(/\/$/, '/index.html');
+    for (const link of nav.querySelectorAll('.Navbar__Home, .Navbar__Links a')) {
+      if (new URL(link.href).pathname === path) link.setAttribute('aria-current', 'page');
+    }
+    function close() {
+      menu.setAttribute('aria-expanded', 'false');
+    }
+    menu.addEventListener('click', () => {
+      menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        close();
+        menu.focus();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!menu.contains(event.target)) close();
+    });
+    nav.addEventListener('focusout', event => {
+      if (!nav.contains(event.relatedTarget)) close();
+    });
+    // Long Notion page names can require a menu even on a wide screen.
+    function fit() {
+      nav.classList.remove('is-compact');
+      nav.classList.toggle('is-compact', links.scrollWidth > links.clientWidth + 1);
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    document.fonts.ready.then(fit);
+  })();
+</script>
 
-  <header class="Header">
+  <header class="Header PostHead">
+  
+  <h1>
     
-    <div class="Header__Spacer Header__Spacer--NoCover">
-    </div>
+      
+        <span aria-hidden="true">🦀</span>
+      
     
-      <div class="Header__Icon">
-        
-          <span class="inline-img-icon">🦀</span>
-        
-      </div>
+    开发 Rust std 应用
+  </h1>
+  
+  <div class="PostHead__Meta ArticleItem__Tags">
     
-    <h1 class="Header__Title">开发 Rust std 应用</h1>
+      <time datetime="2024-09-02T14:59:00+08:00">2024-09-02</time>
     
-      <div class="DateTagBar">
-        
-          <span class="DateTagBar__Item DateTagBar__Date">Posted on 2024-09-02T14:59:00+08:00</span>
-        
-        
-          <span class="DateTagBar__Item DateTagBar__Tag">
-            <a href="..&#x2F;../tag/rust.html" class="tag tag-gray">Rust</a>
-          </span>
-        
-          <span class="DateTagBar__Item DateTagBar__Tag">
-            <a href="..&#x2F;../tag/单片机.html" class="tag tag-red">单片机</a>
-          </span>
-        
-      </div>
     
-  </header>
+      <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+    
+      <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+    
+  </div>
+  
+</header>
+
   <main class="PageRoot">
     <h2 id="heading-ccd95b333796404b85b472ab6a46c8e8" class="Heading Heading--2 "><a class="Anchor" href="#heading-ccd95b333796404b85b472ab6a46c8e8" aria-label="Anchor">#</a><span class="SemanticString">对于 std 应用</span></h2><p class="Paragraph "></p><p class="Paragraph ">对于 std 应用, 核心是使用 esp-idf-sys 和它绑定链接到的 C/C++ 库 esp-idf。</p><ul class="BulletedListWrapper">
 <li class="BulletedList ">构建的 target 是 <code>xtensa-esp32s3-espidf</code>, 而 non_std 应用的 target 是 <code>xtensa-esp32s3-none-elf</code></li></ul>
 <p class="Paragraph ">esp-idf 是 C/C++ 开发的，运行 FreeRTOS 操作系统，为 Rust std 提供了 newlib enviroment 实现（~/.rustup/toolchains/esp 目录），</p><p class="Paragraph ">这样 std 应用可以使用 Rust 标准库的各种类型和特性，如 Vec/HashMap/Box，net，heap 内存分配、thread/Mutex 等；</p><p class="Paragraph "></p><p class="Paragraph ">Rust std 应用与 esp-idf 之间的 3 种互操作方式（这些 std 库惯例是 esp-idf- 开头）：</p><ol class="NumberedListWrapper">
 <li class="NumberedList "><code>esp-idf-sys</code> crate：esp-idf 的 unsafe binding，Gives <code>raw (unsafe) access</code> to drivers, Wi-Fi and more.</li><li class="NumberedList "><code>esp-idf-svc</code> crate：esp-idf 的 safe binding，抽象层次更高，实现了 embedded-svc trait。</li><li class="NumberedList "><code>esp-idf-hal</code> crate：实现了 <code>embedded-hal</code> trait，支持 async，底层也是基于 esp-idf；</li></ol>
-<p class="Paragraph ">它们之间的层次关系: <code>esp-idf-svc -&gt; esp-idf-hal -&gt; esp-idf-sys(esp-idf 的 Rust binding).</code></p><p class="Paragraph "></p><p class="Paragraph ">embedded-hal 和 embedded-svc 是 Rust embedded workgroup 定义的厂商中立的嵌入式规范.</p><p class="Paragraph "></p><p class="Paragraph ">编译 esp-idf-sys 时, build.rs 会会自动下载/安装/配置/编译和链接 esp-idf 库，</p><p class="Paragraph ">安装到 $ESP_IDF_TOOLS_INSTALL_DIR 位置，默认为 by 项目的 .embuild/espressif 目录。</p><p class="Paragraph "></p><p class="Paragraph ">esp-idf-sys 默认启用 <code>esp-idf</code> 所有的 <code>Component</code>（静态库的形式） ，这样可以后续直接链接他们(后续也可以通过 <code>esp_idf_components</code>, $ESP_IDF_COMPONENTS 来配置）。</p><p class="Paragraph "></p><p class="Paragraph ">esp-idf-sys 也支持添加本地和远程的 C/C++ Component，在构建 esp-idf-sys 时自动使用 bindgen 将它封装为Rust 接口，后续自动链接到可执行程序中。（参考后文）。</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/fdc7d164-d9c5-45ee-a354-d0b025c45732/image%281%29.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB46673Y5CLGS%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153902Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQDcBB1zDmTqvlz0kfFlKkZ6geQ%2FazbrdABJVQSkYDDqrgIhAOtz0pJIktiOQtfmG2aGYfbhsnh8IWKD2XFZQuv6B8dXKogECLb%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1IgwAXfT3goI%2FtDs50XEq3AM7kPl%2FMRr809VsZWwK1GQvH5fxYAD6SO91LB9tMfbZdQYgPnRkLXlzdUStdxkV9hfYh%2FzbEHJ4daShyBY3Yul1grbTEXyIoY7d%2BabGEJfvvxuVSKwV31c7ENTHKQ%2FkvGZW6IO8Hcu5lEclIaQ3uFkybmvdbIReS%2BWsgdR%2FiAAAC2SdGkOBhTQ4iorU%2FPAVZ5peqa4zMkXSfKLe4OAtdy4feI7RHiLT%2F5IvJpZGrAlxVTVtUsDLq4Y8NlVU5XYnd6d3WSGJnlJVn%2B0q1mRK18c4XbAxGTUEh3i9oAUGkpIq1QO%2FCx9XKXqYU3CUEtsUwgjG5kNXzyrbAqfjr9S1zdjS6C%2BXETxBawMrOWKP%2B4loV8otJU7da7umEF8jZF2FVeFIjZJYr6G7Cfysto5wtAW455k%2BM8%2B6KyGQcDHmEuM40aAHM%2FA6cAEruwp7%2BZFuEL9Le1UqYUwuflnB7glmp6SRZ1toD5l0cznzZlDBp%2FgKCQ1KK4TgKBRuiED1%2FLDTQuz9U2%2FEXnvIvg7qGo%2FxJz0Nh8K9Wb%2BkUfLglpFYMb8BYwojc%2FAtIKX8at7T9BVGSh5lIJjIBUvNwGo7RTU94KjPk5IOfGs6JaOagr0a%2BXu9hu6WTRW6EDh4WH6t1jCctY%2FZBjqkAUv%2BJMOoPDOo43tAXoE%2B18FlD9mAb3GxPcexnzipNMgB1oyQp5YuUHCd1Zgp3Yw%2FDvIjPm6QvliG5NxFbvV2dtJKzA4llJs4%2BNBxDLwSfZHiDlFkHOqN3BdClCNtOOD2u%2Bcr8pc9JdvizqujV6z9IfT6k%2Bg%2Fs1Nknu3UpJIkyZqpDAyQAX7OWZIK7pRm801sSLzpIwMgB%2B1udg6%2BLWFlfWNYySq9&X-Amz-Signature=31789c06167a8738f267863035a1bb77d15bcfef4e29373216550c498f5f3129&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=7899c8ae8b2ffd68&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><p class="Paragraph ">如果 esp-idf-hal 不满足需求（如缺少一些 esp32 的寄存器的操作），可以使用 <code>esp-rs/esp-pacs</code> 下的esp32s3 create, 它是使用 svd2rust 工具来基于芯片的 svd 自动生成的库。</p><p class="Paragraph "></p><p class="Paragraph ">https://apollolabsblog.hashnode.dev/the-embedded-rust-esp-development-ecosystem</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/cae98e63-d9a9-4fff-86dd-709ef6f5834a/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB46673Y5CLGS%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153903Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQDcBB1zDmTqvlz0kfFlKkZ6geQ%2FazbrdABJVQSkYDDqrgIhAOtz0pJIktiOQtfmG2aGYfbhsnh8IWKD2XFZQuv6B8dXKogECLb%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1IgwAXfT3goI%2FtDs50XEq3AM7kPl%2FMRr809VsZWwK1GQvH5fxYAD6SO91LB9tMfbZdQYgPnRkLXlzdUStdxkV9hfYh%2FzbEHJ4daShyBY3Yul1grbTEXyIoY7d%2BabGEJfvvxuVSKwV31c7ENTHKQ%2FkvGZW6IO8Hcu5lEclIaQ3uFkybmvdbIReS%2BWsgdR%2FiAAAC2SdGkOBhTQ4iorU%2FPAVZ5peqa4zMkXSfKLe4OAtdy4feI7RHiLT%2F5IvJpZGrAlxVTVtUsDLq4Y8NlVU5XYnd6d3WSGJnlJVn%2B0q1mRK18c4XbAxGTUEh3i9oAUGkpIq1QO%2FCx9XKXqYU3CUEtsUwgjG5kNXzyrbAqfjr9S1zdjS6C%2BXETxBawMrOWKP%2B4loV8otJU7da7umEF8jZF2FVeFIjZJYr6G7Cfysto5wtAW455k%2BM8%2B6KyGQcDHmEuM40aAHM%2FA6cAEruwp7%2BZFuEL9Le1UqYUwuflnB7glmp6SRZ1toD5l0cznzZlDBp%2FgKCQ1KK4TgKBRuiED1%2FLDTQuz9U2%2FEXnvIvg7qGo%2FxJz0Nh8K9Wb%2BkUfLglpFYMb8BYwojc%2FAtIKX8at7T9BVGSh5lIJjIBUvNwGo7RTU94KjPk5IOfGs6JaOagr0a%2BXu9hu6WTRW6EDh4WH6t1jCctY%2FZBjqkAUv%2BJMOoPDOo43tAXoE%2B18FlD9mAb3GxPcexnzipNMgB1oyQp5YuUHCd1Zgp3Yw%2FDvIjPm6QvliG5NxFbvV2dtJKzA4llJs4%2BNBxDLwSfZHiDlFkHOqN3BdClCNtOOD2u%2Bcr8pc9JdvizqujV6z9IfT6k%2Bg%2Fs1Nknu3UpJIkyZqpDAyQAX7OWZIK7pRm801sSLzpIwMgB%2B1udg6%2BLWFlfWNYySq9&X-Amz-Signature=8c4f508b178f642325dfb92d1520c88e951c178b4f907b72fd21f20eba1f8658&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=10da781cd6c3f20b&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><h2 id="heading-cb2b2b479ff24841b42b95c834da4dd8" class="Heading Heading--2 "><a class="Anchor" href="#heading-cb2b2b479ff24841b42b95c834da4dd8" aria-label="Anchor">#</a><span class="SemanticString">使用 esp-rs/esp-idf-template 模板</span></h2><p class="Paragraph "></p><p class="Paragraph ">使用 esp-rs/esp-idf-template 模板来创建 std 应用:</p><ul class="BulletedListWrapper">
+<p class="Paragraph ">它们之间的层次关系: <code>esp-idf-svc -&gt; esp-idf-hal -&gt; esp-idf-sys(esp-idf 的 Rust binding).</code></p><p class="Paragraph "></p><p class="Paragraph ">embedded-hal 和 embedded-svc 是 Rust embedded workgroup 定义的厂商中立的嵌入式规范.</p><p class="Paragraph "></p><p class="Paragraph ">编译 esp-idf-sys 时, build.rs 会会自动下载/安装/配置/编译和链接 esp-idf 库，</p><p class="Paragraph ">安装到 $ESP_IDF_TOOLS_INSTALL_DIR 位置，默认为 by 项目的 .embuild/espressif 目录。</p><p class="Paragraph "></p><p class="Paragraph ">esp-idf-sys 默认启用 <code>esp-idf</code> 所有的 <code>Component</code>（静态库的形式） ，这样可以后续直接链接他们(后续也可以通过 <code>esp_idf_components</code>, $ESP_IDF_COMPONENTS 来配置）。</p><p class="Paragraph "></p><p class="Paragraph ">esp-idf-sys 也支持添加本地和远程的 C/C++ Component，在构建 esp-idf-sys 时自动使用 bindgen 将它封装为Rust 接口，后续自动链接到可执行程序中。（参考后文）。</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/fdc7d164-d9c5-45ee-a354-d0b025c45732/image%281%29.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466QT75TPGF%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161352Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJGMEQCIF4uzfG%2FAzzCUNh8agzXzDE10x1SqIO1He7ATBlG%2FeBfAiBrB9UQdfrKfGtYqf5aWFkWS%2Fh%2FaRglkMk5jio%2Fvt0WJCqIBAi2%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F8BEAAaDDYzNzQyMzE4MzgwNSIM0s%2FFVMh5%2BpDkYTHLKtwDpmd0QkPiWSh%2FLEczXZ73Ve2RW0Q3kTOBi%2F1S1paoJT%2BIFYUQsXuQVWyOt1JXGtsZKEsDyfHEJBofa1nOmgfsf8k4BKWp%2FainDfxUQWMNTtiDw7odbF8H8C1N8O7rjk9tovrI3B7emZ1wXnsyjyHNAX6fdGgJtmbkQPYIQvk6GDBJzWNmG1pRSdpFM%2BDV0yiZG05LzKd9f5KiCz4dCrMRVEEeiZp59DgHJ47lGIMnCfC%2BSoJIPdQ%2B%2BABPyLDqnY9ZzJruT7s%2B6tf6HOroVJFGuty0P5TgMquVH1tA%2BID7rMLt7PYaG6%2BL3rb9IeGxJqnlkT21%2B3RRv%2F1pe17Y62G%2Blk8H6%2FNQUd70Kk6tfP7QFJ7szTLGfH7kmU9QESCKvlGK%2BunAcEifkknzuY4kUOplnXzMqjDo6IxTtsLEd1G8oHuMff68TykA%2FAd6cTmv4pMUYi6PE%2Bqz8f83b3%2FQvv%2B7Tl%2Fiqfz10qm5%2BSDU%2BmF5AlbuXkBaFP%2B0rJG%2FnJwfv6JWOGPnB1%2BoRxduCslIQYmDdT8zuixPr5%2B%2BRrvBeirAE7bkw0UJwtM6XCcpW1OIE7Q6DpZgwxK14OzZ6y51C9%2BOy2hmBuS9cSEnNWT4ps8FKjpVLD8urMxa%2Fd5Dq3kw5raP2QY6pgHDHgKo8xHBNbZ%2FTTbcHdexF%2BWy17GNJzTcQuvW1orAgpr9nb8PnUi36KMZ2zncK6PS4QKA1rb1qK5ZMTLahGrrdGi8H7E0mTQ3tS8PxkQcKoII2yvKg4Wdb5aM47j3Bpe3kcn%2F4R4GtLqept%2BvT0cdtfqyAj9g3crUnbWWcvxymEU9SmAsT2oYuMumfHNAeosRtKUaSBebrf%2FRTMCCZVDsUUA1QM1l&X-Amz-Signature=79c51e52c8f275f2ac5231465ce3b4c9ebf3581bb0eeaccfe8744da95bf69e9f&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=91f36084ccab297f&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><p class="Paragraph ">如果 esp-idf-hal 不满足需求（如缺少一些 esp32 的寄存器的操作），可以使用 <code>esp-rs/esp-pacs</code> 下的esp32s3 create, 它是使用 svd2rust 工具来基于芯片的 svd 自动生成的库。</p><p class="Paragraph "></p><p class="Paragraph ">https://apollolabsblog.hashnode.dev/the-embedded-rust-esp-development-ecosystem</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/cae98e63-d9a9-4fff-86dd-709ef6f5834a/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466QT75TPGF%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161352Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJGMEQCIF4uzfG%2FAzzCUNh8agzXzDE10x1SqIO1He7ATBlG%2FeBfAiBrB9UQdfrKfGtYqf5aWFkWS%2Fh%2FaRglkMk5jio%2Fvt0WJCqIBAi2%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F8BEAAaDDYzNzQyMzE4MzgwNSIM0s%2FFVMh5%2BpDkYTHLKtwDpmd0QkPiWSh%2FLEczXZ73Ve2RW0Q3kTOBi%2F1S1paoJT%2BIFYUQsXuQVWyOt1JXGtsZKEsDyfHEJBofa1nOmgfsf8k4BKWp%2FainDfxUQWMNTtiDw7odbF8H8C1N8O7rjk9tovrI3B7emZ1wXnsyjyHNAX6fdGgJtmbkQPYIQvk6GDBJzWNmG1pRSdpFM%2BDV0yiZG05LzKd9f5KiCz4dCrMRVEEeiZp59DgHJ47lGIMnCfC%2BSoJIPdQ%2B%2BABPyLDqnY9ZzJruT7s%2B6tf6HOroVJFGuty0P5TgMquVH1tA%2BID7rMLt7PYaG6%2BL3rb9IeGxJqnlkT21%2B3RRv%2F1pe17Y62G%2Blk8H6%2FNQUd70Kk6tfP7QFJ7szTLGfH7kmU9QESCKvlGK%2BunAcEifkknzuY4kUOplnXzMqjDo6IxTtsLEd1G8oHuMff68TykA%2FAd6cTmv4pMUYi6PE%2Bqz8f83b3%2FQvv%2B7Tl%2Fiqfz10qm5%2BSDU%2BmF5AlbuXkBaFP%2B0rJG%2FnJwfv6JWOGPnB1%2BoRxduCslIQYmDdT8zuixPr5%2B%2BRrvBeirAE7bkw0UJwtM6XCcpW1OIE7Q6DpZgwxK14OzZ6y51C9%2BOy2hmBuS9cSEnNWT4ps8FKjpVLD8urMxa%2Fd5Dq3kw5raP2QY6pgHDHgKo8xHBNbZ%2FTTbcHdexF%2BWy17GNJzTcQuvW1orAgpr9nb8PnUi36KMZ2zncK6PS4QKA1rb1qK5ZMTLahGrrdGi8H7E0mTQ3tS8PxkQcKoII2yvKg4Wdb5aM47j3Bpe3kcn%2F4R4GtLqept%2BvT0cdtfqyAj9g3crUnbWWcvxymEU9SmAsT2oYuMumfHNAeosRtKUaSBebrf%2FRTMCCZVDsUUA1QM1l&X-Amz-Signature=66fa78b46b87a8baeebf89ae7b42492b680b7b35b97403bcb9b7f4469db4829d&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=03018e8e397fdcc6&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><h2 id="heading-cb2b2b479ff24841b42b95c834da4dd8" class="Heading Heading--2 "><a class="Anchor" href="#heading-cb2b2b479ff24841b42b95c834da4dd8" aria-label="Anchor">#</a><span class="SemanticString">使用 esp-rs/esp-idf-template 模板</span></h2><p class="Paragraph "></p><p class="Paragraph ">使用 esp-rs/esp-idf-template 模板来创建 std 应用:</p><ul class="BulletedListWrapper">
 <li class="BulletedList ">在编译 esp-idf-sys 时自动下载和安装 esp-idf 框架到项目的 .embuild/espressif/esp-idf 目录下;</li><li class="BulletedList ">可以配置项目的 .cargo/config.toml 文件, 添加 env ESP_IDF_TOOLS_INSTALL_DIR = “global” 来使用全局 <code>~/.espressif/</code> 下的 esp-idf 工具链(建议).</li><li class="BulletedList ">sdkconfig.defaults 文件为 esp-idf 的缺省参数提供 override 参数如 stack size, log level；</li></ul>
 <p class="Paragraph "></p><pre class="Code"><code class="language-bash">zj@a:~/codes/esp32/$ cargo generate esp-rs/esp-idf-template cargo
 ⚠️   Favorite `esp-rs/esp-idf-template` not found in config, using it as a git repository: https://github.com/esp-rs/esp-idf-template.git

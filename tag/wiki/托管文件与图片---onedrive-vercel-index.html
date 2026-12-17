@@ -15,6 +15,7 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css">
 <!-- Favicon -->
 
 <style>
@@ -79,13 +80,37 @@
       return theme === "dark" ? "暗色" : "亮色";
     }
 
-    function getThemeSymbol(theme) {
-      return theme === "dark" ? "夜间" : "日间";
-    }
-
     function getOppositeTheme(theme) {
       return theme === "dark" ? "light" : "dark";
     }
+
+    const styleKey = "rsnotablog-style";
+    const root = document.documentElement;
+    function applyStyle(style, persist) {
+      root.dataset.style = style === "lines" ? "lines" : "moss";
+      if (persist) {
+        try { localStorage.setItem(styleKey, root.dataset.style); } catch (_) {}
+        const url = new URL(location.href);
+        if (url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+          try { history.replaceState(null, "", url); } catch (_) {}
+        }
+      }
+      const button = document.querySelector("[data-style-toggle]");
+      if (button) {
+        const lines = root.dataset.style === "lines";
+        button.title = lines ? "切换到苔藓绿" : "切换到线条风";
+        button.setAttribute("aria-label", button.title);
+        button.setAttribute("aria-pressed", String(lines));
+        button.querySelector("span").textContent = lines ? "苔藓" : "线条";
+      }
+    }
+
+    let style = new URL(location.href).searchParams.get("style");
+    if (!style) {
+      try { style = localStorage.getItem(styleKey); } catch (_) {}
+    }
+    applyStyle(style, false);
 
     function syncThemeLinks(theme) {
       document.querySelectorAll("a[href]").forEach(function (link) {
@@ -95,8 +120,13 @@
         }
 
         try {
-          var url = new URL(href, window.location.href);
+          var url = new URL(href, document.baseURI);
+          if (!url.pathname.endsWith(".html")) return;
+          if (url.protocol !== location.protocol || url.host !== location.host) return;
           url.searchParams.set("theme", theme);
+          if (location.protocol === "file:" || location.search.includes("style=")) {
+            url.searchParams.set("style", root.dataset.style);
+          }
           link.setAttribute("href", url.pathname + url.search + url.hash);
         } catch (_) {}
       });
@@ -118,8 +148,6 @@
     function syncThemeControls(theme) {
       var buttons = document.querySelectorAll("[data-theme-toggle]");
       buttons.forEach(function (button) {
-        var icon = button.querySelector("[data-theme-icon]");
-        var label = button.querySelector("[data-theme-label]");
         var currentThemeLabel = getThemeLabel(theme);
         var nextThemeLabel = getThemeLabel(getOppositeTheme(theme));
 
@@ -127,8 +155,6 @@
         button.setAttribute("title", "当前主题：" + currentThemeLabel + "。点击切换到" + nextThemeLabel);
         button.setAttribute("data-theme-current", theme);
 
-        if (icon) icon.textContent = getThemeSymbol(theme);
-        if (label) label.textContent = currentThemeLabel;
       });
     }
 
@@ -148,7 +174,7 @@
 
       var meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute("content", theme === "dark" ? "#101418" : "#fbfaf7");
+        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
       }
 
       if (shouldPersist) {
@@ -163,12 +189,22 @@
 
     window.__applyTheme = applyTheme;
     window.__toggleTheme = function () {
-      applyTheme(getResolvedTheme() === "dark" ? "light" : "dark", true);
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
     };
 
     applyTheme(getResolvedTheme(), false);
 
     document.addEventListener("DOMContentLoaded", function () {
+      applyStyle(root.dataset.style, false);
+      const styleButton = document.querySelector("[data-style-toggle]");
+      if (styleButton) styleButton.addEventListener("click", () => {
+        applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
+        applyTheme(root.dataset.theme, false);
+        window.dispatchEvent(new Event("resize"));
+      });
+      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
+        syncThemeLinks(root.dataset.theme);
+      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -263,214 +299,212 @@
   
     <meta property="og:image" content="☁️">
   
-  <style>
-    .DateTagBar {
-      margin-top: 1.0rem;
-    }
-  </style>
 </head>
 
 <body>
-  <nav class="Navbar">
-  <a href="..&#x2F;../index.html">
-    <div class="Navbar__Btn">
-      
+  <nav class="Navbar" aria-label="主导航">
+  <div class="Navbar__Inner">
+    <a class="Navbar__Home" href="..&#x2F;../index.html">
+      <svg width="36" height="26" viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         
-          <span class="inline-img-icon">🥥</span>&nbsp;
+        <path transform="translate(0 0)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
         
+        <path transform="translate(0 4)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 8)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 12)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+      </svg>
+      首页
+    </a>
+    <button type="button" class="Navbar__Menu" aria-expanded="false" aria-controls="nav-links" aria-label="栏目菜单">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
+    </button>
+    <div class="Navbar__Links" id="nav-links">
       
-      <span>Home</span>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">杂项</a>
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">About</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">OneDrive Vercel  立即上手</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">blog mark</a>
+      
+      
+      
+      
+      
+      
     </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">😷</span>&nbsp;
-        
-      
-      <span>杂项</span>
+    <div class="Navbar__Tools">
+      <a href="..&#x2F;../index.html#article-search" aria-label="搜索全部文章" title="搜索全部文章">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      </a>
+      <button type="button" data-style-toggle aria-label="切换到线条风">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 12 3 21 8 12 13Z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg>
+        <span>线条</span>
+      </button>
+      <button type="button" data-theme-toggle aria-label="切换明暗主题">
+        <svg class="Navbar__Moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></svg>
+        <svg class="Navbar__Sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+      </button>
     </div>
-  </a>
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🎶</span>&nbsp;
-        
-      
-      <span>Note</span>
-    </div>
-  </a>
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🤓</span>&nbsp;
-        
-      
-      <span>About</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">☁️</span>&nbsp;
-        
-      
-      <span>OneDrive Vercel  立即上手</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🥅</span>&nbsp;
-        
-      
-      <span>blog mark</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  <div class="Navbar__Spacer"></div>
-  <button class="Navbar__Btn Navbar__ThemeToggle" type="button" data-theme-toggle>
-    <span class="Navbar__ThemeToggleIcon" data-theme-icon>日间</span>
-    <span data-theme-label>亮色</span>
-  </button>
+  </div>
 </nav>
+<script>
+  (() => {
+    const nav = document.querySelector('.Navbar');
+    const menu = nav.querySelector('.Navbar__Menu');
+    const links = nav.querySelector('.Navbar__Links');
+    const path = location.pathname.replace(/\/$/, '/index.html');
+    for (const link of nav.querySelectorAll('.Navbar__Home, .Navbar__Links a')) {
+      if (new URL(link.href).pathname === path) link.setAttribute('aria-current', 'page');
+    }
+    function close() {
+      menu.setAttribute('aria-expanded', 'false');
+    }
+    menu.addEventListener('click', () => {
+      menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        close();
+        menu.focus();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!menu.contains(event.target)) close();
+    });
+    nav.addEventListener('focusout', event => {
+      if (!nav.contains(event.relatedTarget)) close();
+    });
+    // Long Notion page names can require a menu even on a wide screen.
+    function fit() {
+      nav.classList.remove('is-compact');
+      nav.classList.toggle('is-compact', links.scrollWidth > links.clientWidth + 1);
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    document.fonts.ready.then(fit);
+  })();
+</script>
 
-  <header class="Header">
+  <header class="Header PostHead">
+  
+  <h1>
     
-    <div class="Header__Spacer Header__Spacer--NoCover">
-    </div>
+      
+        <span aria-hidden="true">☁️</span>
+      
     
-      <div class="Header__Icon">
-        
-          <span class="inline-img-icon">☁️</span>
-        
-      </div>
+    托管文件与图片 - OneDrive Vercel Index
+  </h1>
+  
+  <div class="PostHead__Meta ArticleItem__Tags">
     
-    <h1 class="Header__Title">托管文件与图片 - OneDrive Vercel Index</h1>
+      <time datetime="2025-02-20T17:31:00+08:00">2025-02-20</time>
     
-      <div class="DateTagBar">
-        
-          <span class="DateTagBar__Item DateTagBar__Date">Posted on 2025-02-20T17:31:00+08:00</span>
-        
-        
-          <span class="DateTagBar__Item DateTagBar__Tag">
-            <a href="..&#x2F;../tag/wiki.html" class="tag tag-default">wiki</a>
-          </span>
-        
-      </div>
     
-  </header>
+      <a href="..&#x2F;../tag/wiki.html" class="ArticleItem__Tag tag tag-default">wiki</a>
+    
+  </div>
+  
+</header>
+
   <main class="PageRoot">
     <h1 id="heading-5f791b9782424b4a9afa15f8151596d5" class="Heading Heading--1 "><a class="Anchor" href="#heading-5f791b9782424b4a9afa15f8151596d5" aria-label="Anchor">#</a><span class="SemanticString">托管文件与图片</span></h1><p class="Paragraph ">是，它可以做图床（或者文件网盘），你可以将它生成的文件直链嵌入到任何其他网站上。</p><p class="Paragraph ">下面的 GIF 就是个例子：</p><div class="Image Image--Normal"><figure><img src="https://drive.swo.moe/api?path=/%F0%9F%A5%9F%20Some%20test%20files/nyancat.gif&raw=true" alt="" loading="lazy" /></figure></div><p class="Paragraph ">你可以在文件列表或预览页面复制直链，或者按照下面的格式生成：</p><pre class="Code"><code class="language-plaintext">![nyan cat](https://drive.swo.moe/api?path=/%F0%9F%A5%9F%20Some%20test%20files/nyancat.gif&amp;raw=true)</code></pre><p class="Paragraph ">多文件与文件夹下载</p><p class="Paragraph ">搜索文件与文件夹</p><p class="Paragraph ">On This Page</p><p class="Paragraph ">前往 GitHub 编辑此页</p>
   </main>

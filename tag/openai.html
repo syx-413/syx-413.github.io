@@ -1,6 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,6 +15,7 @@
 <link rel="stylesheet" type="text/css" href="../css/theme.css">
 <link rel="stylesheet" type="text/css" href="../css/notablog.css">
 <link rel="stylesheet" type="text/css" href="../css/CustomSetting.css">
+<link rel="stylesheet" href="../css/lines.css">
 <!-- Favicon -->
 
 <style>
@@ -80,13 +80,37 @@
       return theme === "dark" ? "暗色" : "亮色";
     }
 
-    function getThemeSymbol(theme) {
-      return theme === "dark" ? "夜间" : "日间";
-    }
-
     function getOppositeTheme(theme) {
       return theme === "dark" ? "light" : "dark";
     }
+
+    const styleKey = "rsnotablog-style";
+    const root = document.documentElement;
+    function applyStyle(style, persist) {
+      root.dataset.style = style === "lines" ? "lines" : "moss";
+      if (persist) {
+        try { localStorage.setItem(styleKey, root.dataset.style); } catch (_) {}
+        const url = new URL(location.href);
+        if (url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+          try { history.replaceState(null, "", url); } catch (_) {}
+        }
+      }
+      const button = document.querySelector("[data-style-toggle]");
+      if (button) {
+        const lines = root.dataset.style === "lines";
+        button.title = lines ? "切换到苔藓绿" : "切换到线条风";
+        button.setAttribute("aria-label", button.title);
+        button.setAttribute("aria-pressed", String(lines));
+        button.querySelector("span").textContent = lines ? "苔藓" : "线条";
+      }
+    }
+
+    let style = new URL(location.href).searchParams.get("style");
+    if (!style) {
+      try { style = localStorage.getItem(styleKey); } catch (_) {}
+    }
+    applyStyle(style, false);
 
     function syncThemeLinks(theme) {
       document.querySelectorAll("a[href]").forEach(function (link) {
@@ -96,8 +120,13 @@
         }
 
         try {
-          var url = new URL(href, window.location.href);
+          var url = new URL(href, document.baseURI);
+          if (!url.pathname.endsWith(".html")) return;
+          if (url.protocol !== location.protocol || url.host !== location.host) return;
           url.searchParams.set("theme", theme);
+          if (location.protocol === "file:" || location.search.includes("style=")) {
+            url.searchParams.set("style", root.dataset.style);
+          }
           link.setAttribute("href", url.pathname + url.search + url.hash);
         } catch (_) {}
       });
@@ -119,8 +148,6 @@
     function syncThemeControls(theme) {
       var buttons = document.querySelectorAll("[data-theme-toggle]");
       buttons.forEach(function (button) {
-        var icon = button.querySelector("[data-theme-icon]");
-        var label = button.querySelector("[data-theme-label]");
         var currentThemeLabel = getThemeLabel(theme);
         var nextThemeLabel = getThemeLabel(getOppositeTheme(theme));
 
@@ -128,8 +155,6 @@
         button.setAttribute("title", "当前主题：" + currentThemeLabel + "。点击切换到" + nextThemeLabel);
         button.setAttribute("data-theme-current", theme);
 
-        if (icon) icon.textContent = getThemeSymbol(theme);
-        if (label) label.textContent = currentThemeLabel;
       });
     }
 
@@ -149,7 +174,7 @@
 
       var meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute("content", theme === "dark" ? "#101418" : "#fbfaf7");
+        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
       }
 
       if (shouldPersist) {
@@ -164,12 +189,22 @@
 
     window.__applyTheme = applyTheme;
     window.__toggleTheme = function () {
-      applyTheme(getResolvedTheme() === "dark" ? "light" : "dark", true);
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
     };
 
     applyTheme(getResolvedTheme(), false);
 
     document.addEventListener("DOMContentLoaded", function () {
+      applyStyle(root.dataset.style, false);
+      const styleButton = document.querySelector("[data-style-toggle]");
+      if (styleButton) styleButton.addEventListener("click", () => {
+        applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
+        applyTheme(root.dataset.theme, false);
+        window.dispatchEvent(new Event("resize"));
+      });
+      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
+        syncThemeLinks(root.dataset.theme);
+      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -254,132 +289,310 @@
   });
 </script>
 
-  <title>
-    Tag: openai
-  </title>
+  <title>openai · My Blog</title>
   <meta property="og:type" content="blog">
-  <meta property="og:title" content="Tag: openai">
+  <meta property="og:title" content="openai · My Blog">
+  <link rel="stylesheet" href="../css/journal.css">
 </head>
-
 <body>
-  <nav class="Navbar">
-  <a href="../index.html">
-    <div class="Navbar__Btn">
-      
-      <span>Home</span>
-    </div>
-  </a>
-  
-  
-  
-  <div class="Navbar__Spacer"></div>
-  <button class="Navbar__Btn Navbar__ThemeToggle" type="button" data-theme-toggle>
-    <span class="Navbar__ThemeToggleIcon" data-theme-icon>日间</span>
-    <span data-theme-label>亮色</span>
-  </button>
-</nav>
-
-  <header class="Header">
-    <div class="Header__Spacer Header__Spacer--NoCover">
-    </div>
-    <div style="text-align: center; margin-bottom: 0.5rem; opacity: 0.5; font-size: 0.8rem; letter-spacing: 2px; text-transform: uppercase;">
-        Category
-    </div>
-    <h1 class="Header__Title" style="text-align: center;">
-      openai
-    </h1>
-  </header>
-  
-  <main style="max-width: 1100px; margin: 0 auto; padding: 0 20px;">
-    <div class="ArticleList">
-  
-  <article class="ArticleItem">
-    <div class="ArticleItem__Meta">
-      
-      <span class="ArticleItem__Date">2024-07-03</span>
-      
-      
-      <span class="ArticleItem__Separator">·</span>
-      <span class="ArticleItem__Tags">
+  <nav class="Navbar" aria-label="主导航">
+  <div class="Navbar__Inner">
+    <a class="Navbar__Home" href="../index.html">
+      <svg width="36" height="26" viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         
-          <a href="../tag/openai.html" class="ArticleItem__Tag">#openai</a>
+        <path transform="translate(0 0)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
         
-      </span>
+        <path transform="translate(0 4)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 8)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 12)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+      </svg>
+      首页
+    </a>
+    <button type="button" class="Navbar__Menu" aria-expanded="false" aria-controls="nav-links" aria-label="栏目菜单">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
+    </button>
+    <div class="Navbar__Links" id="nav-links">
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="../tag&#x2F;uncategorized&#x2F;杂项.html">杂项</a>
+      
+      
+      
+      
+      
+      <a href="../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
+      
+      
+      
+      <a href="../tag&#x2F;uncategorized&#x2F;about.html">About</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">OneDrive Vercel  立即上手</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="../tag&#x2F;blog&#x2F;blog-mark.html">blog mark</a>
+      
+      
+      
+      
+      
       
     </div>
-
-    <h2 class="ArticleItem__Title">
-      
-        <span class="ArticleItem__Icon">
-          
-            <img src="https:&#x2F;&#x2F;arunpotti.com&#x2F;wp-content&#x2F;uploads&#x2F;2021&#x2F;12&#x2F;microsoft_azure.svg_.png">
-          
-        </span>
-      
-      <a href="../tag&#x2F;openai&#x2F;azure-openai-遇到注意事项.html">
-        Azure openai 遇到注意事项
+    <div class="Navbar__Tools">
+      <a href="../index.html#article-search" aria-label="搜索全部文章" title="搜索全部文章">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
       </a>
-    </h2>
-
-    
-
-    
-    <div class="ArticleItem__Excerpt">
-      使用Azure 的Openai 调用的时候需要注意的的一些地方 比如 model=&quot;gpt-4o&quot; api_version=&quot;2024-02-15-preview&quot;  model 一般为你部署的名字通常是azure_endpoint  https:&#x2F;&#x2F;xxxx.openai.azure.com&#x2F; 的...
+      <button type="button" data-style-toggle aria-label="切换到线条风">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 12 3 21 8 12 13Z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg>
+        <span>线条</span>
+      </button>
+      <button type="button" data-theme-toggle aria-label="切换明暗主题">
+        <svg class="Navbar__Moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></svg>
+        <svg class="Navbar__Sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+      </button>
     </div>
-    
+  </div>
+</nav>
+<script>
+  (() => {
+    const nav = document.querySelector('.Navbar');
+    const menu = nav.querySelector('.Navbar__Menu');
+    const links = nav.querySelector('.Navbar__Links');
+    const path = location.pathname.replace(/\/$/, '/index.html');
+    for (const link of nav.querySelectorAll('.Navbar__Home, .Navbar__Links a')) {
+      if (new URL(link.href).pathname === path) link.setAttribute('aria-current', 'page');
+    }
+    function close() {
+      menu.setAttribute('aria-expanded', 'false');
+    }
+    menu.addEventListener('click', () => {
+      menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        close();
+        menu.focus();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!menu.contains(event.target)) close();
+    });
+    nav.addEventListener('focusout', event => {
+      if (!nav.contains(event.relatedTarget)) close();
+    });
+    // Long Notion page names can require a menu even on a wide screen.
+    function fit() {
+      nav.classList.remove('is-compact');
+      nav.classList.toggle('is-compact', links.scrollWidth > links.clientWidth + 1);
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    document.fonts.ready.then(fit);
+  })();
+</script>
 
-    <div class="ArticleItem__ReadMore">
-      <a href="../tag&#x2F;openai&#x2F;azure-openai-遇到注意事项.html">Continue reading</a>
-    </div>
-  </article>
-  
-</div>
+  <main class="Journal">
+        <header class="Mast">
+      <h1><span class="Mast__Hash">#</span>openai</h1>
+      <svg viewBox="0 0 260 64" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        
+        <path transform="translate(0 0)" d="M0 30H42Q52 30 60 22L70 12Q78 4 88 4H110Q120 4 128 12L138 22Q146 30 156 30H183Q193 30 201 22L211 12Q219 4 229 4H260"/>
+        
+        <path transform="translate(0 5)" d="M0 30H42Q52 30 60 22L70 12Q78 4 88 4H110Q120 4 128 12L138 22Q146 30 156 30H183Q193 30 201 22L211 12Q219 4 229 4H260"/>
+        
+        <path transform="translate(0 10)" d="M0 30H42Q52 30 60 22L70 12Q78 4 88 4H110Q120 4 128 12L138 22Q146 30 156 30H183Q193 30 201 22L211 12Q219 4 229 4H260"/>
+        
+        <path transform="translate(0 15)" d="M0 30H42Q52 30 60 22L70 12Q78 4 88 4H110Q120 4 128 12L138 22Q146 30 156 30H183Q193 30 201 22L211 12Q219 4 229 4H260"/>
+        
+        <path transform="translate(0 20)" d="M0 30H42Q52 30 60 22L70 12Q78 4 88 4H110Q120 4 128 12L138 22Q146 30 156 30H183Q193 30 201 22L211 12Q219 4 229 4H260"/>
+        
+        <path transform="translate(0 25)" d="M0 30H42Q52 30 60 22L70 12Q78 4 88 4H110Q120 4 128 12L138 22Q146 30 156 30H183Q193 30 201 22L211 12Q219 4 229 4H260"/>
+        
+      </svg>
+      <div class="Mast__Count">标签归档<span>1 篇手记</span></div>
+    </header>
 
+    <nav class="Topics ArticleItem__Tags" aria-label="浏览其他标签">
+      
+      <a class="ArticleItem__Tag tag tag-red" href="../tag/单片机.html"
+         >
+        单片机<span>6</span>
+      </a>
+      
+      <a class="ArticleItem__Tag tag tag-gray" href="../tag/rust.html"
+         >
+        Rust<span>3</span>
+      </a>
+      
+      <a class="ArticleItem__Tag tag tag-blue" href="../tag/vhdl.html"
+         >
+        VHDL<span>2</span>
+      </a>
+      
+      <a class="ArticleItem__Tag tag tag-red" href="../tag/refer.html"
+         >
+        Refer<span>1</span>
+      </a>
+      
+      <a class="ArticleItem__Tag tag tag-gray" href="../tag/note.html"
+         >
+        note<span>1</span>
+      </a>
+      
+      <a class="ArticleItem__Tag tag tag-default" href="../tag/openai.html"
+         aria-current="page">
+        openai<span>1</span>
+      </a>
+      
+      <a class="ArticleItem__Tag tag tag-default" href="../tag/札记.html"
+         >
+        札记<span>1</span>
+      </a>
+      
+      <a class="ArticleItem__Tag tag tag-purple" href="../tag/环境.html"
+         >
+        环境<span>1</span>
+      </a>
+      
+    </nav>
+        <section class="Archive" aria-labelledby="archive-heading">
+      <div class="Archive__Head">
+        <h2 id="archive-heading">文章索引</h2>
+        <label hidden id="search-box">
+          <svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M13 13l5 5"/></svg>
+          <input id="article-search" type="search" aria-label="搜索标题或标签" placeholder="搜索标题或标签">
+        </label>
+      </div>
+      
+      
+        
+        
+        
+          
+          <section class="Year"><h3>2024</h3><div>
+          
+        
+        <article class="Entry">
+          <time datetime="2024-07-03">07.03</time>
+          <h4><a href="../tag&#x2F;openai&#x2F;azure-openai-遇到注意事项.html">Azure openai 遇到注意事项</a></h4>
+          <div class="ArticleItem__Tags">
+            
+            <a class="ArticleItem__Tag tag tag-default" href="../tag/openai.html">openai</a>
+            
+          </div>
+        </article>
+        </div></section>
+      
+      <p hidden role="status" id="no-matches">没有匹配的文章，试试其他标题或标签。</p>
+    </section>
+  <script>
+    const box = document.getElementById('search-box');
+    const years = document.querySelectorAll('.Year');
+    box.hidden = !years.length;
+    box.querySelector('input').addEventListener('input', event => {
+      const query = event.target.value.trim().toLowerCase();
+      let count = 0;
+      for (const year of years) {
+        const before = count;
+        for (const entry of year.querySelectorAll('.Entry')) {
+          entry.hidden = !entry.textContent.toLowerCase().includes(query);
+          if (!entry.hidden) count++;
+        }
+        year.hidden = before === count;
+      }
+      document.getElementById('no-matches').hidden = count > 0;
+    });
+  </script>
 
-    <div class="TagCloud">
-        <h3 class="TagCloud__Title">Exploration</h3>
-        <div class="TagCloud__List">
-        
-            <a href="../tag/单片机.html" class="tag tag-red">
-                单片机 <span class="tag-count">6</span>
-            </a>
-        
-            <a href="../tag/rust.html" class="tag tag-gray">
-                Rust <span class="tag-count">3</span>
-            </a>
-        
-            <a href="../tag/vhdl.html" class="tag tag-blue">
-                VHDL <span class="tag-count">2</span>
-            </a>
-        
-            <a href="../tag/note.html" class="tag tag-gray">
-                note <span class="tag-count">1</span>
-            </a>
-        
-            <a href="../tag/openai.html" class="tag tag-default">
-                openai <span class="tag-count">1</span>
-            </a>
-        
-            <a href="../tag/环境.html" class="tag tag-purple">
-                环境 <span class="tag-count">1</span>
-            </a>
-        
-            <a href="../tag/refer.html" class="tag tag-red">
-                Refer <span class="tag-count">1</span>
-            </a>
-        
-            <a href="../tag/札记.html" class="tag tag-default">
-                札记 <span class="tag-count">1</span>
-            </a>
-        
-        </div>
-    </div>
   </main>
-
   <footer class="Footer">
   <div>
-    &copy; Tag: openai 2020~2026
+    &copy; My Blog 2020~2026
   </div>
   <div>
     &centerdot;
@@ -391,5 +604,4 @@
 </footer>
 
 </body>
-
 </html>

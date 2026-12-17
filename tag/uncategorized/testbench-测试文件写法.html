@@ -15,6 +15,7 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css">
 <!-- Favicon -->
 
 <style>
@@ -79,13 +80,37 @@
       return theme === "dark" ? "暗色" : "亮色";
     }
 
-    function getThemeSymbol(theme) {
-      return theme === "dark" ? "夜间" : "日间";
-    }
-
     function getOppositeTheme(theme) {
       return theme === "dark" ? "light" : "dark";
     }
+
+    const styleKey = "rsnotablog-style";
+    const root = document.documentElement;
+    function applyStyle(style, persist) {
+      root.dataset.style = style === "lines" ? "lines" : "moss";
+      if (persist) {
+        try { localStorage.setItem(styleKey, root.dataset.style); } catch (_) {}
+        const url = new URL(location.href);
+        if (url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+          try { history.replaceState(null, "", url); } catch (_) {}
+        }
+      }
+      const button = document.querySelector("[data-style-toggle]");
+      if (button) {
+        const lines = root.dataset.style === "lines";
+        button.title = lines ? "切换到苔藓绿" : "切换到线条风";
+        button.setAttribute("aria-label", button.title);
+        button.setAttribute("aria-pressed", String(lines));
+        button.querySelector("span").textContent = lines ? "苔藓" : "线条";
+      }
+    }
+
+    let style = new URL(location.href).searchParams.get("style");
+    if (!style) {
+      try { style = localStorage.getItem(styleKey); } catch (_) {}
+    }
+    applyStyle(style, false);
 
     function syncThemeLinks(theme) {
       document.querySelectorAll("a[href]").forEach(function (link) {
@@ -95,8 +120,13 @@
         }
 
         try {
-          var url = new URL(href, window.location.href);
+          var url = new URL(href, document.baseURI);
+          if (!url.pathname.endsWith(".html")) return;
+          if (url.protocol !== location.protocol || url.host !== location.host) return;
           url.searchParams.set("theme", theme);
+          if (location.protocol === "file:" || location.search.includes("style=")) {
+            url.searchParams.set("style", root.dataset.style);
+          }
           link.setAttribute("href", url.pathname + url.search + url.hash);
         } catch (_) {}
       });
@@ -118,8 +148,6 @@
     function syncThemeControls(theme) {
       var buttons = document.querySelectorAll("[data-theme-toggle]");
       buttons.forEach(function (button) {
-        var icon = button.querySelector("[data-theme-icon]");
-        var label = button.querySelector("[data-theme-label]");
         var currentThemeLabel = getThemeLabel(theme);
         var nextThemeLabel = getThemeLabel(getOppositeTheme(theme));
 
@@ -127,8 +155,6 @@
         button.setAttribute("title", "当前主题：" + currentThemeLabel + "。点击切换到" + nextThemeLabel);
         button.setAttribute("data-theme-current", theme);
 
-        if (icon) icon.textContent = getThemeSymbol(theme);
-        if (label) label.textContent = currentThemeLabel;
       });
     }
 
@@ -148,7 +174,7 @@
 
       var meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute("content", theme === "dark" ? "#101418" : "#fbfaf7");
+        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
       }
 
       if (shouldPersist) {
@@ -163,12 +189,22 @@
 
     window.__applyTheme = applyTheme;
     window.__toggleTheme = function () {
-      applyTheme(getResolvedTheme() === "dark" ? "light" : "dark", true);
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
     };
 
     applyTheme(getResolvedTheme(), false);
 
     document.addEventListener("DOMContentLoaded", function () {
+      applyStyle(root.dataset.style, false);
+      const styleButton = document.querySelector("[data-style-toggle]");
+      if (styleButton) styleButton.addEventListener("click", () => {
+        applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
+        applyTheme(root.dataset.theme, false);
+        window.dispatchEvent(new Event("resize"));
+      });
+      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
+        syncThemeLinks(root.dataset.theme);
+      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -261,204 +297,206 @@
     <meta property="og:description" content="iVerilog 与 ModelSim 的差异：开源与商业仿真器的全面对比 在数字电路设计和验证领域，仿真器是不可或缺的工具。iVerilog（Icarus Verilog）和 ModelSim 是两个广泛使用的 Verilog 仿真器，它们分别代表了开源和商业解决方案的典型。本文将深入探讨这两个工...">
   
   
-  <style>
-    .DateTagBar {
-      margin-top: 1.0rem;
-    }
-  </style>
 </head>
 
 <body>
-  <nav class="Navbar">
-  <a href="..&#x2F;../index.html">
-    <div class="Navbar__Btn">
-      
+  <nav class="Navbar" aria-label="主导航">
+  <div class="Navbar__Inner">
+    <a class="Navbar__Home" href="..&#x2F;../index.html">
+      <svg width="36" height="26" viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         
-          <span class="inline-img-icon">🥥</span>&nbsp;
+        <path transform="translate(0 0)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
         
+        <path transform="translate(0 4)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 8)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 12)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+      </svg>
+      首页
+    </a>
+    <button type="button" class="Navbar__Menu" aria-expanded="false" aria-controls="nav-links" aria-label="栏目菜单">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
+    </button>
+    <div class="Navbar__Links" id="nav-links">
       
-      <span>Home</span>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">杂项</a>
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">About</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">OneDrive Vercel  立即上手</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">blog mark</a>
+      
+      
+      
+      
+      
+      
     </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">😷</span>&nbsp;
-        
-      
-      <span>杂项</span>
+    <div class="Navbar__Tools">
+      <a href="..&#x2F;../index.html#article-search" aria-label="搜索全部文章" title="搜索全部文章">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      </a>
+      <button type="button" data-style-toggle aria-label="切换到线条风">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 12 3 21 8 12 13Z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg>
+        <span>线条</span>
+      </button>
+      <button type="button" data-theme-toggle aria-label="切换明暗主题">
+        <svg class="Navbar__Moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></svg>
+        <svg class="Navbar__Sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+      </button>
     </div>
-  </a>
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🎶</span>&nbsp;
-        
-      
-      <span>Note</span>
-    </div>
-  </a>
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🤓</span>&nbsp;
-        
-      
-      <span>About</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">☁️</span>&nbsp;
-        
-      
-      <span>OneDrive Vercel  立即上手</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🥅</span>&nbsp;
-        
-      
-      <span>blog mark</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  <div class="Navbar__Spacer"></div>
-  <button class="Navbar__Btn Navbar__ThemeToggle" type="button" data-theme-toggle>
-    <span class="Navbar__ThemeToggleIcon" data-theme-icon>日间</span>
-    <span data-theme-label>亮色</span>
-  </button>
+  </div>
 </nav>
+<script>
+  (() => {
+    const nav = document.querySelector('.Navbar');
+    const menu = nav.querySelector('.Navbar__Menu');
+    const links = nav.querySelector('.Navbar__Links');
+    const path = location.pathname.replace(/\/$/, '/index.html');
+    for (const link of nav.querySelectorAll('.Navbar__Home, .Navbar__Links a')) {
+      if (new URL(link.href).pathname === path) link.setAttribute('aria-current', 'page');
+    }
+    function close() {
+      menu.setAttribute('aria-expanded', 'false');
+    }
+    menu.addEventListener('click', () => {
+      menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        close();
+        menu.focus();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!menu.contains(event.target)) close();
+    });
+    nav.addEventListener('focusout', event => {
+      if (!nav.contains(event.relatedTarget)) close();
+    });
+    // Long Notion page names can require a menu even on a wide screen.
+    function fit() {
+      nav.classList.remove('is-compact');
+      nav.classList.toggle('is-compact', links.scrollWidth > links.clientWidth + 1);
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    document.fonts.ready.then(fit);
+  })();
+</script>
 
-  <header class="Header">
+  <header class="Header PostHead">
+  
+  <h1>
     
-    <div class="Header__Spacer Header__Spacer--NoCover">
-    </div>
+    Testbench 测试文件写法
+  </h1>
+  
+  <div class="PostHead__Meta ArticleItem__Tags">
     
-    <h1 class="Header__Title">Testbench 测试文件写法</h1>
+      <time datetime="2025-06-03T09:35:00+08:00">2025-06-03</time>
     
-      <div class="DateTagBar">
-        
-          <span class="DateTagBar__Item DateTagBar__Date">Posted on 2025-06-03T09:35:00+08:00</span>
-        
-        
-      </div>
     
-  </header>
+  </div>
+  
+</header>
+
   <main class="PageRoot">
     <h1 id="heading-25ffc3f52a888082b31af0512a4b39fa" class="Heading Heading--1 "><a class="Anchor" href="#heading-25ffc3f52a888082b31af0512a4b39fa" aria-label="Anchor">#</a><span class="SemanticString">iVerilog 与 ModelSim 的差异：开源与商业仿真器的全面对比</span></h1><p class="Paragraph ">在数字电路设计和验证领域，仿真器是不可或缺的工具。iVerilog（Icarus Verilog）和 ModelSim 是两个广泛使用的 Verilog 仿真器，它们分别代表了开源和商业解决方案的典型。本文将深入探讨这两个工具的差异，帮助工程师根据项目需求做出合适的选择。</p><h2 id="heading-25ffc3f52a88808d8e82c52c96407561" class="Heading Heading--2 "><a class="Anchor" href="#heading-25ffc3f52a88808d8e82c52c96407561" aria-label="Anchor">#</a><span class="SemanticString">基本概述</span></h2><p class="Paragraph "><strong>iVerilog</strong> 是一个开源的 Verilog 仿真器，由 Stephen Williams 开发并维护。它遵循 GPL 许可证，完全免费使用。iVerilog 的设计目标是提供一个符合 IEEE 1364 标准的 Verilog 编译器和仿真器，支持从 Verilog-95 到部分 SystemVerilog 的语法。</p><p class="Paragraph "><strong>ModelSim</strong> 是 Mentor Graphics（现为 Siemens EDA）开发的商业仿真器，在业界享有很高的声誉。它提供了完整的 HDL 仿真解决方案，支持 Verilog、VHDL 和 SystemVerilog，并且有多个版本可供选择，从学生版到企业版都有覆盖。</p><h2 id="heading-25ffc3f52a8880448b81cdb7f34f3da8" class="Heading Heading--2 "><a class="Anchor" href="#heading-25ffc3f52a8880448b81cdb7f34f3da8" aria-label="Anchor">#</a><span class="SemanticString">功能特性对比</span></h2><h3 id="heading-25ffc3f52a88807385d1dd6bfdba6608" class="Heading Heading--3 "><a class="Anchor" href="#heading-25ffc3f52a88807385d1dd6bfdba6608" aria-label="Anchor">#</a><span class="SemanticString">语言支持</span></h3><p class="Paragraph ">iVerilog 主要支持 Verilog-95、Verilog-2001 和 Verilog-2005 标准，对 SystemVerilog 的支持相对有限。它能够处理大多数常见的 Verilog 构造，包括模块、任务、函数、generate 语句等。然而，一些高级的 SystemVerilog 特性，如类、接口、断言等，支持并不完整。</p><p class="Paragraph ">ModelSim 提供了更全面的语言支持。除了完整的 Verilog 支持外，它还支持 VHDL 和 SystemVerilog 的大部分特性。这种多语言支持使得 ModelSim 在混合语言项目中特别有用，可以同时仿真 Verilog 和 VHDL 模块。</p><h3 id="heading-25ffc3f52a8880029bb0ead3eeb24ce5" class="Heading Heading--3 "><a class="Anchor" href="#heading-25ffc3f52a8880029bb0ead3eeb24ce5" aria-label="Anchor">#</a><span class="SemanticString">仿真性能</span></h3><p class="Paragraph ">在仿真性能方面，两者存在明显差异。iVerilog 的仿真速度对于小到中等规模的设计来说是可以接受的，但在处理大型设计时可能会显得力不从心。它采用解释执行的方式，这在一定程度上限制了其性能。</p><p class="Paragraph ">ModelSim 采用了优化的编译技术，能够将 HDL 代码编译成高效的机器码，因此在仿真大型设计时具有明显的性能优势。特别是 ModelSim SE（Special Edition）和 PE（Professional Edition）版本，包含了更多的性能优化特性。</p><h3 id="heading-25ffc3f52a8880f2bd61cf8d715aeae9" class="Heading Heading--3 "><a class="Anchor" href="#heading-25ffc3f52a8880f2bd61cf8d715aeae9" aria-label="Anchor">#</a><span class="SemanticString">调试功能</span></h3><p class="Paragraph ">iVerilog 的调试功能相对基础。它主要通过 VCD（Value Change Dump）文件输出波形数据，需要配合外部波形查看器（如 GTKWave）使用。虽然这种组合能够满足基本的调试需求，但在交互式调试方面不如集成解决方案方便。</p><p class="Paragraph ">ModelSim 内置了强大的图形化调试环境，包括：</p><ul class="BulletedListWrapper">
 <li class="BulletedList ">集成的波形查看器，支持多种显示格式和测量功能</li><li class="BulletedList ">源代码调试器，可以设置断点、单步执行</li><li class="BulletedList ">数据流窗口，显示信号之间的连接关系</li><li class="BulletedList ">内存查看器，方便查看和修改存储器内容</li><li class="BulletedList ">代码覆盖率分析工具</li></ul>

@@ -15,6 +15,7 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css">
 <!-- Favicon -->
 
 <style>
@@ -79,13 +80,37 @@
       return theme === "dark" ? "暗色" : "亮色";
     }
 
-    function getThemeSymbol(theme) {
-      return theme === "dark" ? "夜间" : "日间";
-    }
-
     function getOppositeTheme(theme) {
       return theme === "dark" ? "light" : "dark";
     }
+
+    const styleKey = "rsnotablog-style";
+    const root = document.documentElement;
+    function applyStyle(style, persist) {
+      root.dataset.style = style === "lines" ? "lines" : "moss";
+      if (persist) {
+        try { localStorage.setItem(styleKey, root.dataset.style); } catch (_) {}
+        const url = new URL(location.href);
+        if (url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+          try { history.replaceState(null, "", url); } catch (_) {}
+        }
+      }
+      const button = document.querySelector("[data-style-toggle]");
+      if (button) {
+        const lines = root.dataset.style === "lines";
+        button.title = lines ? "切换到苔藓绿" : "切换到线条风";
+        button.setAttribute("aria-label", button.title);
+        button.setAttribute("aria-pressed", String(lines));
+        button.querySelector("span").textContent = lines ? "苔藓" : "线条";
+      }
+    }
+
+    let style = new URL(location.href).searchParams.get("style");
+    if (!style) {
+      try { style = localStorage.getItem(styleKey); } catch (_) {}
+    }
+    applyStyle(style, false);
 
     function syncThemeLinks(theme) {
       document.querySelectorAll("a[href]").forEach(function (link) {
@@ -95,8 +120,13 @@
         }
 
         try {
-          var url = new URL(href, window.location.href);
+          var url = new URL(href, document.baseURI);
+          if (!url.pathname.endsWith(".html")) return;
+          if (url.protocol !== location.protocol || url.host !== location.host) return;
           url.searchParams.set("theme", theme);
+          if (location.protocol === "file:" || location.search.includes("style=")) {
+            url.searchParams.set("style", root.dataset.style);
+          }
           link.setAttribute("href", url.pathname + url.search + url.hash);
         } catch (_) {}
       });
@@ -118,8 +148,6 @@
     function syncThemeControls(theme) {
       var buttons = document.querySelectorAll("[data-theme-toggle]");
       buttons.forEach(function (button) {
-        var icon = button.querySelector("[data-theme-icon]");
-        var label = button.querySelector("[data-theme-label]");
         var currentThemeLabel = getThemeLabel(theme);
         var nextThemeLabel = getThemeLabel(getOppositeTheme(theme));
 
@@ -127,8 +155,6 @@
         button.setAttribute("title", "当前主题：" + currentThemeLabel + "。点击切换到" + nextThemeLabel);
         button.setAttribute("data-theme-current", theme);
 
-        if (icon) icon.textContent = getThemeSymbol(theme);
-        if (label) label.textContent = currentThemeLabel;
       });
     }
 
@@ -148,7 +174,7 @@
 
       var meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute("content", theme === "dark" ? "#101418" : "#fbfaf7");
+        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
       }
 
       if (shouldPersist) {
@@ -163,12 +189,22 @@
 
     window.__applyTheme = applyTheme;
     window.__toggleTheme = function () {
-      applyTheme(getResolvedTheme() === "dark" ? "light" : "dark", true);
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
     };
 
     applyTheme(getResolvedTheme(), false);
 
     document.addEventListener("DOMContentLoaded", function () {
+      applyStyle(root.dataset.style, false);
+      const styleButton = document.querySelector("[data-style-toggle]");
+      if (styleButton) styleButton.addEventListener("click", () => {
+        applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
+        applyTheme(root.dataset.theme, false);
+        window.dispatchEvent(new Event("resize"));
+      });
+      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
+        syncThemeLinks(root.dataset.theme);
+      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -263,234 +299,232 @@
   
     <meta property="og:image" content="🎟️">
   
-  <style>
-    .DateTagBar {
-      margin-top: 1.0rem;
-    }
-  </style>
 </head>
 
 <body>
-  <nav class="Navbar">
-  <a href="..&#x2F;../index.html">
-    <div class="Navbar__Btn">
-      
+  <nav class="Navbar" aria-label="主导航">
+  <div class="Navbar__Inner">
+    <a class="Navbar__Home" href="..&#x2F;../index.html">
+      <svg width="36" height="26" viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         
-          <span class="inline-img-icon">🥥</span>&nbsp;
+        <path transform="translate(0 0)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
         
+        <path transform="translate(0 4)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 8)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 12)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+      </svg>
+      首页
+    </a>
+    <button type="button" class="Navbar__Menu" aria-expanded="false" aria-controls="nav-links" aria-label="栏目菜单">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
+    </button>
+    <div class="Navbar__Links" id="nav-links">
       
-      <span>Home</span>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">杂项</a>
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">About</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">OneDrive Vercel  立即上手</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">blog mark</a>
+      
+      
+      
+      
+      
+      
     </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">😷</span>&nbsp;
-        
-      
-      <span>杂项</span>
+    <div class="Navbar__Tools">
+      <a href="..&#x2F;../index.html#article-search" aria-label="搜索全部文章" title="搜索全部文章">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      </a>
+      <button type="button" data-style-toggle aria-label="切换到线条风">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 12 3 21 8 12 13Z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg>
+        <span>线条</span>
+      </button>
+      <button type="button" data-theme-toggle aria-label="切换明暗主题">
+        <svg class="Navbar__Moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></svg>
+        <svg class="Navbar__Sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+      </button>
     </div>
-  </a>
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🎶</span>&nbsp;
-        
-      
-      <span>Note</span>
-    </div>
-  </a>
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🤓</span>&nbsp;
-        
-      
-      <span>About</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">☁️</span>&nbsp;
-        
-      
-      <span>OneDrive Vercel  立即上手</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🥅</span>&nbsp;
-        
-      
-      <span>blog mark</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  <div class="Navbar__Spacer"></div>
-  <button class="Navbar__Btn Navbar__ThemeToggle" type="button" data-theme-toggle>
-    <span class="Navbar__ThemeToggleIcon" data-theme-icon>日间</span>
-    <span data-theme-label>亮色</span>
-  </button>
+  </div>
 </nav>
+<script>
+  (() => {
+    const nav = document.querySelector('.Navbar');
+    const menu = nav.querySelector('.Navbar__Menu');
+    const links = nav.querySelector('.Navbar__Links');
+    const path = location.pathname.replace(/\/$/, '/index.html');
+    for (const link of nav.querySelectorAll('.Navbar__Home, .Navbar__Links a')) {
+      if (new URL(link.href).pathname === path) link.setAttribute('aria-current', 'page');
+    }
+    function close() {
+      menu.setAttribute('aria-expanded', 'false');
+    }
+    menu.addEventListener('click', () => {
+      menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        close();
+        menu.focus();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!menu.contains(event.target)) close();
+    });
+    nav.addEventListener('focusout', event => {
+      if (!nav.contains(event.relatedTarget)) close();
+    });
+    // Long Notion page names can require a menu even on a wide screen.
+    function fit() {
+      nav.classList.remove('is-compact');
+      nav.classList.toggle('is-compact', links.scrollWidth > links.clientWidth + 1);
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    document.fonts.ready.then(fit);
+  })();
+</script>
 
-  <header class="Header">
+  <header class="Header PostHead">
+  
+  <h1>
     
-    <div class="Header__Spacer Header__Spacer--NoCover">
-    </div>
+      
+        <span aria-hidden="true">🎟️</span>
+      
     
-      <div class="Header__Icon">
-        
-          <span class="inline-img-icon">🎟️</span>
-        
-      </div>
+    Configuring Visual Studio Code for using with Manim
+  </h1>
+  
+  <div class="PostHead__Meta ArticleItem__Tags">
     
-    <h1 class="Header__Title">Configuring Visual Studio Code for using with Manim</h1>
+      <time datetime="2023-12-23">2023-12-23</time>
     
-      <div class="DateTagBar">
-        
-          <span class="DateTagBar__Item DateTagBar__Date">Posted on 2023-12-23</span>
-        
-        
-          <span class="DateTagBar__Item DateTagBar__Tag">
-            <a href="..&#x2F;../tag/manim.html" class="tag tag-yellow">Manim</a>
-          </span>
-        
-      </div>
     
-  </header>
+      <a href="..&#x2F;../tag/manim.html" class="ArticleItem__Tag tag tag-yellow">Manim</a>
+    
+  </div>
+  
+</header>
+
   <main class="PageRoot">
     <p class="Paragraph ">Follow the instruction in the Installation Page on the official documentation. After installing Manim get back here for configuring the virtual environment. In my case, I use Windows; I used chocolatey to install Manim (<code>choco install manimce</code>).</p><h3 id="heading-5b923c39e243429c826e78efdca6f319" class="Heading Heading--3 "><a class="Anchor" href="#heading-5b923c39e243429c826e78efdca6f319" aria-label="Anchor">#</a><span class="SemanticString">Configuring the Virtual Environment</span></h3><ol class="NumberedListWrapper">
-<li class="NumberedList "> </li><div style="margin-left: 20px;"><p class="Paragraph ">Open a Terminal (say <code>cmd</code> on Windows) on the project directory. The project directory can be anywhere including a folder on your desktop. For me it’s <code>C:\dev\manim-project</code>. I opened a PowerShell window by doing Shift+Right Click and then clicked on <code>Open PowerShell window here</code>. (On windows 11 you would need to click <code>Show more options</code>)</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/83b7880f-194f-4560-ace2-2f992c91f4ec/powershell_start_screen.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB4667OHZPHJ6%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153915Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDyMmEKWU83bur7vJmMTf1Sy2%2FmDbLV7JWy2cGRrm%2Fm5gIgHI6Klif7R9ZtUnZuOZGeRzGH9BqPDnJ8eoeE7GPmclIqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDC%2FDvErr%2FMZpRr7pPSrcAw080TjI2re8%2BwySJ1Uleku0aszQgBaL1d7voF1%2B1euW8zoNd2s5%2BT7%2FrU03w99u7Jcf2utY6R9Zk2xaGGGN5mi1UZ6l68955cAyBs3yX%2FMPPYmibkYynzc9sRJYLlvUgDRV482jy5V3kHAwWeLUSXjHdixwSAMiV2Pnlac0oGU8zCzkRRxFmXLgwFjGMyvdVWeXNiMKEko1uiwa1wGTsb9xSeiv37itzxVoi%2FmzjV4%2F8Wa7e7CzljYgeDX2CXhXUa7ZKWmQufrphETrkxmVnSi%2Ft1ClsWaqKpTJPFL1pt5YmVpDeWAbpzOScVq8DrXnhT%2BHjm2Pd7mK0CBak1FLUMQWLvWKLkPLIq84p%2Bftdjb1yxTfiiLiWJ4KvO6YEGUTruQnWAq5KRtFkdU5hAOzQlGxOn8b5hxn6AiFWikfdyE5GkGdK94KB%2BGlNZVu3X%2FWwwPs7EQKsIGjdrDbbUWUCTIZ5qikq%2B%2FjIJjBlyjR9SFmq3LHBE%2FcgUQZmEyt%2BkofJSlitLU%2F7prJIhArN3mdWgxTI6BAanbUHxuUGnXjuw8Q8kWoeN2EeuAETcvETEgycspea%2BIkTD0afeSfBcFyb8xzPy%2BtV2npBkjQor67vPeWIc%2Ftx4H2cV3n4%2BgxMNm2j9kGOqUBdUgF26XBqB%2Bak3RufZ1KiAOA6gGmjp6%2Bltf7fWYZ0c9sCd37klGFfCUhyudJltusxSzfJ5z9k4peFkFLlMQmHzGtBSdcrEXPCu8CTIFmFyCBPFGohwG6ZuhmSKu3mkmWnkp8QIsv2kPMAU6YvTciGzmuhQGh1qNdgXDWN2%2FyH5MW9pffHaSNZHjO%2FT1aUiex%2FZcIOohtvFpa3%2FlqauuuSDI%2BnW9o&X-Amz-Signature=60c2771a8d28413de212e1fb9c62649c604f4a666941b115576a036469fc467d&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=4b7f3eb2cfd64943&x-notion-source=api" alt="" loading="lazy" /></figure></div></div>
+<li class="NumberedList "> </li><div style="margin-left: 20px;"><p class="Paragraph ">Open a Terminal (say <code>cmd</code> on Windows) on the project directory. The project directory can be anywhere including a folder on your desktop. For me it’s <code>C:\dev\manim-project</code>. I opened a PowerShell window by doing Shift+Right Click and then clicked on <code>Open PowerShell window here</code>. (On windows 11 you would need to click <code>Show more options</code>)</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/83b7880f-194f-4560-ace2-2f992c91f4ec/powershell_start_screen.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466R7SINLG5%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161404Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJGMEQCICSSAb9veDO4DYxxJoquHc3q6800VCZ1Tl7orzcl1jsFAiAQPD6Len4Yu%2BWAcvVmRdZubqV93iPQfxVRD32sBObR7iqIBAi1%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F8BEAAaDDYzNzQyMzE4MzgwNSIMaUeVQ6WcDDrfaPjGKtwDeYzJbrM8QzaVJyhS0JT8aMyK3IFO8ciwJ4L5mV7RliaVzMcIbFOdmudTQPuhaXGI7TKxgpvdFmP3Dl%2FOP5w%2BTu9JxbiWCNnPclWpHqsu%2BLdN6im8d%2F9%2FlzZZV%2BqJZr3avuIbCxLx6qd5jLgcBqh2AJwn8fM8Kkxj8TI%2FAnD%2BdM6SJyVBEdnTnSjhHhgsszBbFTay2rPRQX0MILIr6LUmUqrH4gF55KOyjvc4Y67ipmcmY48R4sWIu24hFVwf5Tvlav%2Bd%2BIoo3S2qPV8SmodeuBDgJZfISfDUMi%2BaOLqUoqRJizON5IujjCYQub7DQn52PgOVkiqOeTZS0Dg1Snh6xTPwHt7U8DxmTfVsv0BRIL6AYfoIVqN%2FJ4hK%2B75q6I1uStXHpskFhqO%2B1jrMkA6HaXdfZjf4tXqmnjB5rf2QkHRmf8tjUSkMTXtd4frY6SypIUsy58pFsznC6vC%2BIdLxAyZWyxbhqpGnTDOL7DiWHAzDiPUsJpLAeBskI6mOIw977agMerwXl5ASYUED%2FULo46%2F73ZazCmvoIIsd0ovcu2kOshvK1cb3vzCosmCggcoC2K61BbWw4rQOn4mdMubEqcGIZb1K2g988QVAs7a1v5TrxYITyOlmBuALhNMw8rSP2QY6pgHjnvax74s1gb3Qi0epAdan%2F%2FVn7CHQPNL9nd4sK%2FyWy75DkdFrD2Obi%2BEzlrujbfraPvQ3UO3A976y2Pc8e%2Fl3NHxW0GmNTfZLpMsGEHtvSI4cWxjSX4L5xcKDvEOJSt68ZZVr0IEJg844mDiAXHNtpOeZazzFpkzIB4hzCSXqsYLdiEKoCipVc6pwGq0EGM44btiAc8fABiBBmaZ2bfS5y5dUYKnH&X-Amz-Signature=1dfde5af5bd7a0bf218ba2ffd3dd715fed6507ba64f87ca2811931f1dc7d714d&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=c12c6b1c67041bfc&x-notion-source=api" alt="" loading="lazy" /></figure></div></div>
 <li class="NumberedList "> </li><div style="margin-left: 20px;"><p class="Paragraph ">Create a new virtual environment</p><pre class="Code"><code class="language-python">python -m venv .venv</code></pre></div>
 <li class="NumberedList "> </li><div style="margin-left: 20px;"><p class="Paragraph ">Activate the Virtual Environment.</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">On Windows: <code>.venv\Scripts\activate</code> (should work on cmd, also)</li><li class="NumberedList ">On macOS/Linux/WSL: <code>source .venv/bin/activate</code> (this will include Git Bash users on Windows also).</li><div style="margin-left: 20px;"><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/d088a650-1df1-4dfd-979c-f96f18955ae6/powershell_install_and_activate_venv.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB4662IO6XCQQ%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153918Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDvSgHR7KSXqv2jghUyC2M4tLBuTDEePIXpBFhJ1Nz1OgIgVRa%2FXtOTv8wGZiEZ5ak67qZvK86UmxIMtvU%2BiWFl7fgqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDHwk3avCOsI9UjstrCrcA6yY6CpJLN7Q3b5s3U18aziFl0Ez44Kcc8CMj82QE8A7g2bcAw9B2Cf4kUiRuJ2YU2TmKsB93vMWFHRPpMeQVvKt3fExDuDOL0P09bMAAq1ZFJbaTgXAVx53KbmmDk9TEYy5T5YEDjNPUlNb8HjYgYnCBH3cH5fHX8YBXjUWsAcqfTHrPKO6a38jNGzgit5gAoAxvGJiTuOKkz%2BFQLDMygyPXLsnqx9nA3EpMBAuVnMx4FSm2JCxMsd8%2BwyWFwjcVprDmG9UXh2XkA6%2BGg2NVVS5xwPZ3Lr6flI0TpivuG1msRFMXI71y9jxPrnbrNcCvnumx7e22XpHFuue3zSH3%2BI%2FF4P6eJ17itZ490gcT7BLYBzcZif59F7dfjl55cUN1Xcfiihut0zc%2Fiusd2p0m14KB%2FCNOINJ1GoSCqqOCdpnKhspavi040HCz6VPd9%2BG553%2BJTmpiSGYiAHCVWSExaf8Ruz2jcNRjzgM8i9LcgFTD2uLSFey8wbHgHYd481rKS5JM8mt%2BTSbhrRA%2BxZ7LuZOfOU8r3i8Ng4wnPWV4xVV1nFHR%2FAddQ6HsNnwwVGPLSpvFpFX3DimJvq%2FKCcMFfsp%2F7v0F6%2FYZNt8hAPG5KvdcQsS3Wo6xQL92S9yMJK0j9kGOqUBBv%2BabjMPxt8U11EHPVOAZVA9RoKz5%2BV3%2BKlud7QZ5EjA4g9lPhcrZ0CoXopDOXqcB%2FZExSBiZV6tUnpBLKt4yIromiLH%2Bl4%2Fr6rWheDeCa4WfQnd9JYilloK8cucQACvHC%2BC4h948QWotGELnr%2Ff3VUp6CuGLUOtwDl3XVQkLNCE1OIRGWDeRkMjPsZADPVJvxwq%2FDnY9vkKQIkoGB8Nm0Gw4VE5&X-Amz-Signature=5e1abab5da01b183edd83e7f280f786c13469ff9dbacdcf8c3b02e99a8321a38&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=9c3b84c36f8316e4&x-notion-source=api" alt="" loading="lazy" /></figure></div></div>
+<li class="NumberedList ">On Windows: <code>.venv\Scripts\activate</code> (should work on cmd, also)</li><li class="NumberedList ">On macOS/Linux/WSL: <code>source .venv/bin/activate</code> (this will include Git Bash users on Windows also).</li><div style="margin-left: 20px;"><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/d088a650-1df1-4dfd-979c-f96f18955ae6/powershell_install_and_activate_venv.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB4666MJPWIWC%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161407Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJGMEQCIG8m9DRS5ORSCtJrL621tGFMPezfXGZHhQpDr69ZlO5vAiAv1u4q5Uhp7%2F%2F59KMcDnOHDNzJk%2FPWpGSODx924yKLaiqIBAi2%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F8BEAAaDDYzNzQyMzE4MzgwNSIM%2BDiXXlHqvTCwvReUKtwDtmZfs4DaZQyvvrhj4nvIDwM3ZPRkPvUb179j5u%2BCJIhlo9wLRXe7ML8zVr6SHc17KJbS7CpxPjF1QYckDeGxwVk3lN9RfLWv3W8WiOgCPOq0IOu%2BGGX2ir1NKsesQF9aT6fIZ%2F7zQ02IbbpvLJy5SCQyYARF1BMsWK%2BgYClLycd7hFCkjkv4N923ncvrpgR53Rn2MGI30wm9cMeufpKfkbqTHLtRVEwoCBJc24KHJrxSej%2Ffp3IkNvEhEdsc9qfToRryQQpsD%2FSTrYSDAUNz5oajDTG6taZh7Xk0kvNAwP9uLoHPJdPnwsfOY7%2BUBKTpUtVDPo0V1RwahvpMj1JeQHymc5%2BICV5gZ8KJS6ryGTGwmkIMOg69BQFfZ5ldzIHbmCcdD9chxS%2Fue05LWDNHlRhcHF22dGHsDp1AZuEMle7qYuOaeF%2BpvtosaQ8it8qfCk6Bm%2FhVuvCR0JnjkQTUJsd%2FnSAE3omDSokwnuK2diKyfARs6U7F1lbeRbAJL7%2Bc4s8bfat8diTgnRy9ZIRn9kBQq%2FMKzpegdvg%2F7SYuL62FsmBHrnL1m%2BjmnfvavGw9G6ToxCwUTC%2B4336pb%2B%2BYPZGanrIqaZjF%2BogFOz8ND10An6mOfZjda12dZicwnbSP2QY6pgFqVrDvCqnBl9MSd12ZlH%2Bf%2FD%2BmC9Mmciuy3on3do2OUFi13ybbA8Gn2f28YR3QVSt4KHNlkXSeydThA9q7YezO4rAYF0ijF4NnGFBWeJQg17nZE1tnL5JVQPZE2mYh7mSkuAj0i0MBdmQ2Y4h5Gh%2FBIST9Iz82i9pO4WGshC3mU%2B4IImcwZbgvqVNNWa8yWML1UJ627k%2BkWgPbM5dEwQTbpntoRA%2Bf&X-Amz-Signature=ef9acb97f843cbf5b7a5adc2bac299132554d98cc02674f74af902eac05b1499&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=9490c8ed1d00ae79&x-notion-source=api" alt="" loading="lazy" /></figure></div></div>
 </ol>
 </div>
 </ol>
-<div class="Callout ColorfulBlock--BgGray"><div class="Callout__Icon">🥸</div><div class="Callout__Content">Note</div></div><p class="Paragraph ">On powershell, you may see an error like below when activating the virtual environment.</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/867916c0-cd46-4add-9336-c4f020153dcb/powershell_set_execution_error.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466XIVJQMIT%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153914Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIAXYlBdI03zMTCj2CT8FpNonxRBVhDeSGJMvXxycFwQsAiEA4lQ5wmVPZy1rPAS%2BxSF5OqnldizVIMei0WHasWEinqAqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDDJIYPxZRjSAa%2FvCuSrcA%2FJ4TgdOHIK8AqSnMigp%2BYQJDEEl%2FZXdbhNfyljsdUxh7cmHApmFBFNMoWxXH8IpZVO5At9nBp%2Bmim5yigo%2B2Ww79kzyoGAZwQCHKsViVs0%2B5ddQ3KPyeB7tnggQ3jArdtq8xQ07FWoLVrR6m2dG3ilFE%2Bqoy47iYBdn8QZzLofxVO%2BwgTQ%2BlQw%2B1jALbxpnsiZzxKqrQeceURQBzOnJn2nPwgKZJ%2FMyxV4aKY%2BYhaJV9AFoTb4%2BLF4GPI4%2BbKxtxtnpKGsBXpeXQ3DJr6pFBZwPjMl%2FHQTVi2v87fJPjT%2FsjM8YDMVQ%2FpaQiaalZHQk3UpO4NvoAXFnhKrWlz5f50J5LHPXVhjQRyPv4PnyT%2Bg8j%2FKgLtD3At8cAM%2FRBpMFVgeiaoPih7E7fx%2FRHBlGl1SL%2BhAFBTiUrrfxwtlZlkDttiuMG50ubsMwIejrJExeMKC0QNIEVwGFIPfdb4qy6OsK04lMsrh2jifrjvFVRVZmRZm4h5iBoijkTsnpRKuSWvYlyYc%2FWY5zFTdoBwoOo4PrO%2FNAZzWcLleKKDp1WlSS2kLnvk2JvGpLTnxTvcegfU9GMI2S6inbfudYpEx3c6iwzL70hHAL7NTznC8MY2fjEepWzTBUzTxqOzndMLu0j9kGOqUBu9607KWPFp2gJb6amwD1kojno2zlPVbhWW9VDUY3brooe3wwsFrVG7dO5hMWLKh3W%2BAv71eLnZzup4cjmzobxGf3CGVjXoqEfMQmOP2DfY7spyedHJkOZ%2Bzam%2FY8Lz2SOgQP11CHhvTjhiAmFsZ%2BPKiE%2FJrRi%2B63feBZYW%2FDfU6q9kTMj7SebJ4ckyJKDvaqyA4WnL%2FwWqMdyqN%2FXPXD%2BhwbNcQZ&X-Amz-Signature=3f6608b4460317a2b93b35276de94e83aa622634a58dd36d0a60f9acba179bb6&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=3470a95e6e71c9aa&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph ">In which case, you can run the command</p><pre class="Code"><code class="language-python">Set-ExecutionPolicy Bypass -Scope CurrentUser</code></pre><p class="Paragraph ">Also doing so could introduce security issues, have a look at the docs before running this command.</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">  </li><div style="margin-left: 20px;"><p class="Paragraph ">Install Manim using <strong>pip</strong>:</p><pre class="Code"><code class="language-plaintext">python -m pip install manim</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/2dca44be-32b1-4fd6-857f-a3bfad3ebe84/powershell_pip_install_manim_op.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466QRQKLCFL%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153919Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDXGooC2q%2Beaf2SSMjciPgMUeK8%2BdyNBWc9woMgr3p3IgIgXqO7LwmRCRMnCqnxHysjSn18S7PPL%2F%2Baup35HjZguD8qiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDCFL0Gws52dLIQUt7SrcA5q31yrPNmyMeeLspoMnst%2FaYf1aUnH3mB2htrXySzyQ3oyxVCV7tPNKrIBN%2FKG29ezDRs32vhJEEoYhDcVostclJhLwtxzh0ydnx8ag8MYiPcFgPLW%2FCLwZICtGUYDkSufC3guXq54bDI245i7hKA3oWIEA32UKLADKWiMkqHQPyg5d%2BaMJkdyqIzAo9hvDdR0Azj54gAu5eQRqYwKDvOvfzwtL8GbfmL7mSr0qsNUCZKciSyNS4JuMXFwyI%2BohNtURKp3iP%2F%2BnUVR5FrNooAALAl3FEMKFTqVlhm%2B4iqaunim35qsLBOnRAOSeC%2FNuP15zelscflIsMsc4H%2FpTYTxlNGQzayyGJ%2BghFsxQgN7ICdtEQbieN4rd8y00wo778fgFIcFZ2fiKC415pvEyQEsYyWwW3JXfYskyTVDcEZC75gcTwxvyMki8PHlxPK8OfyylQzGs51oVxTPXcHNKQ6ADGlq8yf6htT%2B8PVaWiO%2F0OQ1OfOmLpygk%2FFUqlLxRH5OfXy9k95n1VAHdcZbEAts7i7vA%2FGz3x8JDfOu2IIu1sZzsofzQr2nuYR3HlFkpvnfSwH%2B5r3m8YWWGZ6OWaXTHWdDqdKsKc3KrCenvdvSwuzJvT%2BHixk3cwzMzMNW0j9kGOqUB%2B7TDwXg1v26SUnepqltdxtlz7VLlfpTFZ70OUUB9Wdnz9jdjDjNjAe3pO4DRvgUDIg%2Bu2BHWAEa6JRQ%2Fy1Vi2hajyz2UcbI0RfW%2FEn2WrmxMSvVoo2N0dLOHFwP7NGwFNRyLRDPTXU%2FwZOP33jv8C8VCDLH7d%2FCFabgwkz6N2ps2GNnEqbaYJfMEohomPunfW02JHczT%2BFjNhp2GtUjeqL0h73B4&X-Amz-Signature=ccfd46f77a652117527c3a0d64196ffdda94c8ef2275b7e287bd5caba9592d07&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=7a389568e3a3c0d5&x-notion-source=api" alt="" loading="lazy" /></figure></div></div>
+<div class="Callout ColorfulBlock--BgGray"><div class="Callout__Icon">🥸</div><div class="Callout__Content">Note</div></div><p class="Paragraph ">On powershell, you may see an error like below when activating the virtual environment.</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/867916c0-cd46-4add-9336-c4f020153dcb/powershell_set_execution_error.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466SX4PB6Y5%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161402Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDzK%2B7RzyuI1iQr8MgpjlIuAds2CKiB%2FuJAPyVxMN%2Bi6AIgZ9aJ6gvR9I5YFYKqVA6WCPL%2BDyrUCCKivxsCIRnEcsQqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDMpHKZb9VluOK7dJiSrcAzv7yE9STufQZ5TbNmR5Tpvk90EAdHpDTjU1x8zC1voFKSV1l6S1ckow68GhFvSn69SJHQIeYJzV90G5hMc76LjkkKxOeSiQ6VJanyBpHt%2BcYNpx9Rb2T0z8ByXYSjm2wQMjJbisiW5gWaOhkavpn8UVyHdU1anhPcd5ixiwcCUuOk%2B9bON9RL%2FCivlGGG1nGa%2BFRB4x99fQMbJ1r3FizF7gN4jHFCLGoYqxkANVjKIVTyRnYD06glP%2BHU2%2FkuhqLENTBcIlalw3XS9HlFlMjmF3M7SPAzmv%2BWAv1FK4pU21TjswzKGPuiqqKx%2BYYtmH9VOBFpOyTId4QZyr4Hl1A5En6uYLIxEu2hDr0DrHjOppHV2kqW%2FKe%2BG%2B%2Bibx7vvymAAxLokVcHoYA0Tu5CLLPOh5xMabS5v3Xu7sZtQeFyRtwcaWTM57Crt3m3DGnLnlpQ5AuuSD7zsQqlnAskfXNMS9OZarGjTwbTgzh2cPFt2g%2B3c%2BsHXt6fSY3whld8PlU6%2FEigEVwMopHn45ZFTLz8BdSvpoU3m2WkGo6TxFjbF1sIXj6N4qx8o5uWvQ25BqdtVIBP%2BPufeg3d7UYNvyF5HMK7gqPNCFKoP2XXZVb6v2ugW6miBZ%2FyGLe%2F8pMNmzj9kGOqUBCT4A3cY576UzqN0BI6GiqP5Ftmh64fRs4kOWs4%2FQvZ4EqJIYaazkins5w%2BF1rjCxmsKfOrOc%2Fob6uUYJlXyycljz9l2fS%2FgDMQCsSXk%2BJmBC%2FaVMeu7z9xj4t2D7o8SuITlpTrhZJlNSHak%2FPfA1QzCsO%2BeJL%2FAOiy%2BOXC388YWDrUHaKb%2FMq8p6Qbi3YTdBOb3Ww7cXP5RDzhidxCu2AzlKwvf1&X-Amz-Signature=107237c702345a291aac0cb644b259753aaae3d8aa50f9d24396ac38e9ee70b7&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=77f14a341a60f290&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph ">In which case, you can run the command</p><pre class="Code"><code class="language-python">Set-ExecutionPolicy Bypass -Scope CurrentUser</code></pre><p class="Paragraph ">Also doing so could introduce security issues, have a look at the docs before running this command.</p><ol class="NumberedListWrapper">
+<li class="NumberedList ">  </li><div style="margin-left: 20px;"><p class="Paragraph ">Install Manim using <strong>pip</strong>:</p><pre class="Code"><code class="language-plaintext">python -m pip install manim</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/2dca44be-32b1-4fd6-857f-a3bfad3ebe84/powershell_pip_install_manim_op.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466V3VVGFST%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161408Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJGMEQCIGll8y7990NgrbtTTycSCTGGl7dC%2FBz%2FqWivZKvxvONYAiBQUiMcjHEwyGacWYXbDeL8s4klGeGywCk4vPbDNWctUCqIBAi2%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F8BEAAaDDYzNzQyMzE4MzgwNSIMhFIzwpDO1zY8yW01KtwDhK7keW%2FGSq%2BXsQgmbHtdnZ9EMLr7GItygY5hisVOf4AT65pmJ1QBvu%2BIEXDvTbB1CbBUhiSJAIi%2FLLr5GY3t4EpmRAuEsGPx3D0%2BMsvNguPYo%2FrXi4vOAE29udThiHk%2BNC5uOb1uLUo6o%2FAGLTZMHsyfT%2BUvGje6kwOR6BQwFexJ%2BBXx%2BIJdllUuJVuGp4DBOEqQHkmoMvqGRsNjhi8zavy%2Bw%2F9cVNnvWLFRloB0s7MglbP3%2FjSMQxD2WH4chu%2BCED0Fb3XXm8nXxVPremoV6%2F%2Fxmey%2BLAEm5LMfZjHCDXf2gp9HWH%2B%2Bglpl1MLgDW%2B7VFesSamDinGCCDCYKv1610m0Ay%2BG2cn2TYJfxjDsNRrRFIfRQFLkmbg5eQavocoUeGjlivqUjuDRJx8fdHNcm0VZBsRp%2F6YYXxYP%2B2LlC0tNAGFJajjGyJV7QrgHLNpmJ%2Bf2msWNgUr6yLoAGVMgZb%2Bv8RSVgOGVFk%2F%2FgCUHfmrFRAE4lYuQq3hM7t0UrfEHWUSawtBqiDV%2Fmh3AREA6mthBy4fNiuzJMXwPnrt5X9mTPLNGFra5b1zfp67rri%2FPhT0Q9c0owR%2BF9v8w7tbKqYerXsB2T%2BLIbv%2BQToFqD399gYhOgbWVVw5%2Bqskw7rOP2QY6pgGq%2BGNO0SMr%2Fdu7z2U%2BCvf7RjrKyzHAJB262jm%2FSL649xuofUx27Sv4%2FRAwIRmW2JrGoh%2F0M4Izf32OFGUu3GkqS%2F1uLmfNUNJ7brGpUZnYgUmh%2FbrtSm7EDDK6yoOPnjKyf2%2BQtM1NIfYg0hScZHiNkQLpBNhyTb5n5Ko3%2F9iiFPbVwJzprIqb6FSPx0YiuVacQsdwITG%2BIwkyUmjiOFYTFEmFtVXJ&X-Amz-Signature=38391fcbc4bbc31fb8da544309b0e3172e90d7b487147434cabcf8f9baf594ad&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=29114709610f09c6&x-notion-source=api" alt="" loading="lazy" /></figure></div></div>
 </ol>
-<p class="Paragraph ">If you followed the steps correctly you should see the version of manim when running <code>manim --version</code> in that terminal. Just don’t close the terminal yet, that will be used in the next steps.</p><h3 id="heading-78c0ac37389e435ab276587a9817ba5f" class="Heading Heading--3 "><a class="Anchor" href="#heading-78c0ac37389e435ab276587a9817ba5f" aria-label="Anchor">#</a><span class="SemanticString">Initializing a Manim project</span></h3><p class="Paragraph ">To initialize a manim project run:</p><pre class="Code"><code class="language-python">manim init project &lt;project-name&gt;</code></pre><p class="Paragraph ">where <code>&lt;project-name&gt;</code> should be replaced by the directory where you need to create a project (introduced in manim <code>v0.16.0</code>). Manim asks for some questions and creates the project accordingly with configuration files.</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/9a25a4a3-a3b1-4f83-b78c-2ad4c7ecf7b3/powershell_manim_init.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466XIVJQMIT%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153914Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIAXYlBdI03zMTCj2CT8FpNonxRBVhDeSGJMvXxycFwQsAiEA4lQ5wmVPZy1rPAS%2BxSF5OqnldizVIMei0WHasWEinqAqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDDJIYPxZRjSAa%2FvCuSrcA%2FJ4TgdOHIK8AqSnMigp%2BYQJDEEl%2FZXdbhNfyljsdUxh7cmHApmFBFNMoWxXH8IpZVO5At9nBp%2Bmim5yigo%2B2Ww79kzyoGAZwQCHKsViVs0%2B5ddQ3KPyeB7tnggQ3jArdtq8xQ07FWoLVrR6m2dG3ilFE%2Bqoy47iYBdn8QZzLofxVO%2BwgTQ%2BlQw%2B1jALbxpnsiZzxKqrQeceURQBzOnJn2nPwgKZJ%2FMyxV4aKY%2BYhaJV9AFoTb4%2BLF4GPI4%2BbKxtxtnpKGsBXpeXQ3DJr6pFBZwPjMl%2FHQTVi2v87fJPjT%2FsjM8YDMVQ%2FpaQiaalZHQk3UpO4NvoAXFnhKrWlz5f50J5LHPXVhjQRyPv4PnyT%2Bg8j%2FKgLtD3At8cAM%2FRBpMFVgeiaoPih7E7fx%2FRHBlGl1SL%2BhAFBTiUrrfxwtlZlkDttiuMG50ubsMwIejrJExeMKC0QNIEVwGFIPfdb4qy6OsK04lMsrh2jifrjvFVRVZmRZm4h5iBoijkTsnpRKuSWvYlyYc%2FWY5zFTdoBwoOo4PrO%2FNAZzWcLleKKDp1WlSS2kLnvk2JvGpLTnxTvcegfU9GMI2S6inbfudYpEx3c6iwzL70hHAL7NTznC8MY2fjEepWzTBUzTxqOzndMLu0j9kGOqUBu9607KWPFp2gJb6amwD1kojno2zlPVbhWW9VDUY3brooe3wwsFrVG7dO5hMWLKh3W%2BAv71eLnZzup4cjmzobxGf3CGVjXoqEfMQmOP2DfY7spyedHJkOZ%2Bzam%2FY8Lz2SOgQP11CHhvTjhiAmFsZ%2BPKiE%2FJrRi%2B63feBZYW%2FDfU6q9kTMj7SebJ4ckyJKDvaqyA4WnL%2FwWqMdyqN%2FXPXD%2BhwbNcQZ&X-Amz-Signature=74a2f801c76061508ccb492e50e4b6df0e9160cbda5f50081f5b83b1c34ba4e3&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=c5505442bfbd6988&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph ">This should create 2 files main.py and manim.cfg inside the &lt;project-name&gt; folder.</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/55c49908-c7fa-4171-8825-e5c1e01434dc/file_explorer_manim_init_op.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466XIVJQMIT%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153914Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIAXYlBdI03zMTCj2CT8FpNonxRBVhDeSGJMvXxycFwQsAiEA4lQ5wmVPZy1rPAS%2BxSF5OqnldizVIMei0WHasWEinqAqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDDJIYPxZRjSAa%2FvCuSrcA%2FJ4TgdOHIK8AqSnMigp%2BYQJDEEl%2FZXdbhNfyljsdUxh7cmHApmFBFNMoWxXH8IpZVO5At9nBp%2Bmim5yigo%2B2Ww79kzyoGAZwQCHKsViVs0%2B5ddQ3KPyeB7tnggQ3jArdtq8xQ07FWoLVrR6m2dG3ilFE%2Bqoy47iYBdn8QZzLofxVO%2BwgTQ%2BlQw%2B1jALbxpnsiZzxKqrQeceURQBzOnJn2nPwgKZJ%2FMyxV4aKY%2BYhaJV9AFoTb4%2BLF4GPI4%2BbKxtxtnpKGsBXpeXQ3DJr6pFBZwPjMl%2FHQTVi2v87fJPjT%2FsjM8YDMVQ%2FpaQiaalZHQk3UpO4NvoAXFnhKrWlz5f50J5LHPXVhjQRyPv4PnyT%2Bg8j%2FKgLtD3At8cAM%2FRBpMFVgeiaoPih7E7fx%2FRHBlGl1SL%2BhAFBTiUrrfxwtlZlkDttiuMG50ubsMwIejrJExeMKC0QNIEVwGFIPfdb4qy6OsK04lMsrh2jifrjvFVRVZmRZm4h5iBoijkTsnpRKuSWvYlyYc%2FWY5zFTdoBwoOo4PrO%2FNAZzWcLleKKDp1WlSS2kLnvk2JvGpLTnxTvcegfU9GMI2S6inbfudYpEx3c6iwzL70hHAL7NTznC8MY2fjEepWzTBUzTxqOzndMLu0j9kGOqUBu9607KWPFp2gJb6amwD1kojno2zlPVbhWW9VDUY3brooe3wwsFrVG7dO5hMWLKh3W%2BAv71eLnZzup4cjmzobxGf3CGVjXoqEfMQmOP2DfY7spyedHJkOZ%2Bzam%2FY8Lz2SOgQP11CHhvTjhiAmFsZ%2BPKiE%2FJrRi%2B63feBZYW%2FDfU6q9kTMj7SebJ4ckyJKDvaqyA4WnL%2FwWqMdyqN%2FXPXD%2BhwbNcQZ&X-Amz-Signature=ee106854a656550ab1564ca2ba3f8bc59719c74f2c344f362c208aec9a3703d6&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=961d922259dc3945&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph ">contains the configuration files necessary for Manim. They can be overridden by command line flags.</p><p class="Paragraph "><code>manim.cfg</code>See the documentation for a tutorial on using them.</p><p class="Paragraph ">You would need to <code>cd</code> into <code>&lt;project-name&gt;</code> directory before continuing next steps.</p><pre class="Code"><code class="language-plaintext">cd &lt;project-name&gt;</code></pre><h2 id="heading-15cbfcb25b8a4a75ac7341556ca9f5cc" class="Heading Heading--2 "><a class="Anchor" href="#heading-15cbfcb25b8a4a75ac7341556ca9f5cc" aria-label="Anchor">#</a><span class="SemanticString">Configuring Visual Studio Code</span></h2><ol class="NumberedListWrapper">
+<p class="Paragraph ">If you followed the steps correctly you should see the version of manim when running <code>manim --version</code> in that terminal. Just don’t close the terminal yet, that will be used in the next steps.</p><h3 id="heading-78c0ac37389e435ab276587a9817ba5f" class="Heading Heading--3 "><a class="Anchor" href="#heading-78c0ac37389e435ab276587a9817ba5f" aria-label="Anchor">#</a><span class="SemanticString">Initializing a Manim project</span></h3><p class="Paragraph ">To initialize a manim project run:</p><pre class="Code"><code class="language-python">manim init project &lt;project-name&gt;</code></pre><p class="Paragraph ">where <code>&lt;project-name&gt;</code> should be replaced by the directory where you need to create a project (introduced in manim <code>v0.16.0</code>). Manim asks for some questions and creates the project accordingly with configuration files.</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/9a25a4a3-a3b1-4f83-b78c-2ad4c7ecf7b3/powershell_manim_init.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466SX4PB6Y5%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161402Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDzK%2B7RzyuI1iQr8MgpjlIuAds2CKiB%2FuJAPyVxMN%2Bi6AIgZ9aJ6gvR9I5YFYKqVA6WCPL%2BDyrUCCKivxsCIRnEcsQqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDMpHKZb9VluOK7dJiSrcAzv7yE9STufQZ5TbNmR5Tpvk90EAdHpDTjU1x8zC1voFKSV1l6S1ckow68GhFvSn69SJHQIeYJzV90G5hMc76LjkkKxOeSiQ6VJanyBpHt%2BcYNpx9Rb2T0z8ByXYSjm2wQMjJbisiW5gWaOhkavpn8UVyHdU1anhPcd5ixiwcCUuOk%2B9bON9RL%2FCivlGGG1nGa%2BFRB4x99fQMbJ1r3FizF7gN4jHFCLGoYqxkANVjKIVTyRnYD06glP%2BHU2%2FkuhqLENTBcIlalw3XS9HlFlMjmF3M7SPAzmv%2BWAv1FK4pU21TjswzKGPuiqqKx%2BYYtmH9VOBFpOyTId4QZyr4Hl1A5En6uYLIxEu2hDr0DrHjOppHV2kqW%2FKe%2BG%2B%2Bibx7vvymAAxLokVcHoYA0Tu5CLLPOh5xMabS5v3Xu7sZtQeFyRtwcaWTM57Crt3m3DGnLnlpQ5AuuSD7zsQqlnAskfXNMS9OZarGjTwbTgzh2cPFt2g%2B3c%2BsHXt6fSY3whld8PlU6%2FEigEVwMopHn45ZFTLz8BdSvpoU3m2WkGo6TxFjbF1sIXj6N4qx8o5uWvQ25BqdtVIBP%2BPufeg3d7UYNvyF5HMK7gqPNCFKoP2XXZVb6v2ugW6miBZ%2FyGLe%2F8pMNmzj9kGOqUBCT4A3cY576UzqN0BI6GiqP5Ftmh64fRs4kOWs4%2FQvZ4EqJIYaazkins5w%2BF1rjCxmsKfOrOc%2Fob6uUYJlXyycljz9l2fS%2FgDMQCsSXk%2BJmBC%2FaVMeu7z9xj4t2D7o8SuITlpTrhZJlNSHak%2FPfA1QzCsO%2BeJL%2FAOiy%2BOXC388YWDrUHaKb%2FMq8p6Qbi3YTdBOb3Ww7cXP5RDzhidxCu2AzlKwvf1&X-Amz-Signature=e58ab7e5ef050caaa5e91c0de1c5fff4fa032cc423746488fdfbb1a3454bc3e4&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=522a74c90621d103&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph ">This should create 2 files main.py and manim.cfg inside the &lt;project-name&gt; folder.</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/55c49908-c7fa-4171-8825-e5c1e01434dc/file_explorer_manim_init_op.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466SX4PB6Y5%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161402Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDzK%2B7RzyuI1iQr8MgpjlIuAds2CKiB%2FuJAPyVxMN%2Bi6AIgZ9aJ6gvR9I5YFYKqVA6WCPL%2BDyrUCCKivxsCIRnEcsQqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDMpHKZb9VluOK7dJiSrcAzv7yE9STufQZ5TbNmR5Tpvk90EAdHpDTjU1x8zC1voFKSV1l6S1ckow68GhFvSn69SJHQIeYJzV90G5hMc76LjkkKxOeSiQ6VJanyBpHt%2BcYNpx9Rb2T0z8ByXYSjm2wQMjJbisiW5gWaOhkavpn8UVyHdU1anhPcd5ixiwcCUuOk%2B9bON9RL%2FCivlGGG1nGa%2BFRB4x99fQMbJ1r3FizF7gN4jHFCLGoYqxkANVjKIVTyRnYD06glP%2BHU2%2FkuhqLENTBcIlalw3XS9HlFlMjmF3M7SPAzmv%2BWAv1FK4pU21TjswzKGPuiqqKx%2BYYtmH9VOBFpOyTId4QZyr4Hl1A5En6uYLIxEu2hDr0DrHjOppHV2kqW%2FKe%2BG%2B%2Bibx7vvymAAxLokVcHoYA0Tu5CLLPOh5xMabS5v3Xu7sZtQeFyRtwcaWTM57Crt3m3DGnLnlpQ5AuuSD7zsQqlnAskfXNMS9OZarGjTwbTgzh2cPFt2g%2B3c%2BsHXt6fSY3whld8PlU6%2FEigEVwMopHn45ZFTLz8BdSvpoU3m2WkGo6TxFjbF1sIXj6N4qx8o5uWvQ25BqdtVIBP%2BPufeg3d7UYNvyF5HMK7gqPNCFKoP2XXZVb6v2ugW6miBZ%2FyGLe%2F8pMNmzj9kGOqUBCT4A3cY576UzqN0BI6GiqP5Ftmh64fRs4kOWs4%2FQvZ4EqJIYaazkins5w%2BF1rjCxmsKfOrOc%2Fob6uUYJlXyycljz9l2fS%2FgDMQCsSXk%2BJmBC%2FaVMeu7z9xj4t2D7o8SuITlpTrhZJlNSHak%2FPfA1QzCsO%2BeJL%2FAOiy%2BOXC388YWDrUHaKb%2FMq8p6Qbi3YTdBOb3Ww7cXP5RDzhidxCu2AzlKwvf1&X-Amz-Signature=8a6e69ff9c6f5dec81f8ab35b16aea4395c536b017d17eae232296aebc0cd5c4&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=2c9edc942c07202e&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph ">contains the configuration files necessary for Manim. They can be overridden by command line flags.</p><p class="Paragraph "><code>manim.cfg</code>See the documentation for a tutorial on using them.</p><p class="Paragraph ">You would need to <code>cd</code> into <code>&lt;project-name&gt;</code> directory before continuing next steps.</p><pre class="Code"><code class="language-plaintext">cd &lt;project-name&gt;</code></pre><h2 id="heading-15cbfcb25b8a4a75ac7341556ca9f5cc" class="Heading Heading--2 "><a class="Anchor" href="#heading-15cbfcb25b8a4a75ac7341556ca9f5cc" aria-label="Anchor">#</a><span class="SemanticString">Configuring Visual Studio Code</span></h2><ol class="NumberedListWrapper">
 <li class="NumberedList "></li><div style="margin-left: 20px;"><p class="Paragraph ">Open VSCode. Typing <code>code .</code> in the same terminal should do the trick.</p></div>
-<li class="NumberedList "></li><div style="margin-left: 20px;"><p class="Paragraph ">Click “Yes” in the dialog box. (This is needed so that other extensions work correctly)</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/6c5c8b2e-defa-4799-84c5-fab6ab9cd339/code_confirmation.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB46664FYTJ75%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153921Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIEM%2BZC2X2CGMO1rjCvI3p3inyIrWX%2FQZksrCEGt48iwHAiEApyasJCO0F9QiKT8TBQVaH4oJxfiePWt3FmWFOrXrwYcqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDHGDcocFlw0l4ousNCrcA%2ByAkMljkzY%2F%2F8QEpMP4OKrkSrIpcHyspDWwZjmaOGIKQF0ZHbqJjGoB5%2BHo6bfigz7moOYzsjOGGVsum2ed4Ut0ikv9vA%2FO1oEaVlh9g35mMESUNxhWf9VKRbS2wjfHeQ8IqF9Uy3knj4j1FtAsI6qdv7TyklwaMIUNAPhKh%2FkC2%2F3D0gMN4aFrOAiIC0V95cYfls9UTAXnorfhU6cM6swJiMSu29bMFeD9ykwInUmAksSe3AHJRZQBgMPazj37eNPX1WAR8k7yKum8ySUs3w2%2Fvu2oYWZMfbKI4aMWKVNPOWHaUIl78gPRtkyDxTYtWG0U63GXPUwo4BaF%2Bba0TUAiHylJOaZxQXlUAqqigHGE71be%2BmzvpZxMyl1EisFM49I4tpBg1PMZunWW0fqYplC4ZETfid1M1TCpNpiG3zcoRBA32cja2fuT9oUGimFg3gG0hRvw%2BzGDtwXPglVrrJDsARAyqRjCDRAXtGZC0wn147P5NPWtjVFXLRDxQHjyWUp9ZvDadkRem12Id28I0DQFZ8DW3Y5qv5WYHGFwk5CndgFtxurxX6pifALt3hXKLk92R%2F15AyJ4c1P%2BzI2yKSB%2FNHoEUOqpH7EGN%2F7LtODk02Aacs5qDkynMC4rMIq1j9kGOqUBZbo8PWNvmxydt4x7yxD7NZxVc38HekezXqj2PjrF9fooGGW0D3NJ%2BQPRpXFhr1N5S7MyV285woZV%2FWafkYZ9W%2FbNQHp4XebiJmHJJ7jQYGPjSDb9jYPy%2BT90LG7bdhRfHUJk9s0h5wzryyQur9q0N0O02VBq%2FBZBOIZUp472pvRBl1%2F7eSPPSAYLlvbA21TBFxtAvbiDRPvev6JYXsXgIHBVnWFj&X-Amz-Signature=ff19a7258c7d3e8f5a2a0fae47f73bd476b48ca0a83fc1d015475ae23a7fdb8d&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=a2af41fcaf7412be&x-notion-source=api" alt="" loading="lazy" /></figure></div></div>
+<li class="NumberedList "></li><div style="margin-left: 20px;"><p class="Paragraph ">Click “Yes” in the dialog box. (This is needed so that other extensions work correctly)</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/6c5c8b2e-defa-4799-84c5-fab6ab9cd339/code_confirmation.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466S3Q2KTVB%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161411Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQDOBgWtjQRbdGRCN1vnRHY5vkrZq7OuUogdp7Lid3O%2BSwIhAIQZAyZUGMRxQP2oD5fXJDRZ66Opf%2Fi24ZALbFLoFZtWKogECLX%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1IgxM%2F5l0yZvrjUinzDMq3AN6Kc0nlQCScKPQUui6dC0ll5D5Tqh%2BW67I11pdVJ%2BxzFOjaIwZCrAA5J0wVTyj6wQYb54HX1CSUMHxOCJ4JhAwORe8DffX5n7VABCHASyzd%2BfAMxiHgb%2BZHQujC63JSLYO5m11BKBYImKCDjbjZ%2FhCnJcB3jaJZzG0qb7FnZEs0582rKkDqoFtwYnESf6FqDypa%2FGfC8XjKvQ96KG0t0EIax6qxLzL1CbTY7%2BRwDCz3LSqkesf4xCBN3eEzm6lr7hiyJ6v74BFqDfur38qPYewx9tLH8Y%2BK4sbXM39Qdxpc5IbgPQt732AR7rbTfMJhTfG%2FweYA7FjldjQ1k0lk%2BEQrOavT9qn0rWyAn2j0j5t71MlV6hZSMGh8rznI%2FX2trjmo8JadkML8v6rZ32HD%2B%2FxLBfVZ7M%2Bge5YjgtBhgx98L9XoyksEGF34LIFKhG6aw70RhczcbWG9Q7EGpnnJ7bJxnQAVhNkzXpLTPbL9fUe0yg94Bgk8Nf5tuFN23iadlc%2FMWtrYBGP3hbA5Kpv8Wz4eUSuAAVtHqI3fKdoqTmjTItY8Rf5Yc3u%2FalZic1DpqbxkkdX6XMq2UwRFcwb%2Ffbtys63LNPcfBgndKbNqgDTx1ZVrC%2FFmfR2%2BPH3vzCStI%2FZBjqkAcIypVo1HyySyvoXjCYx072GQR32jDadFpd1Vx21M8XvpXf0O%2FMp%2F9aHBmqpb8l%2FXyC78%2BiaaFP%2BL6oY8EUOW0sOCCe85NEOMOZfYSEbJVrQXXn68RpC2nKLakSe337ZCeop44%2BTWNf8LbaGDvHVN7OUOfAEsypsab1dMo5VAztfKSZUCpU8G5HwENPaG8RB5glKAhEZIJzfO9B4rpf%2Fft6ManF%2B&X-Amz-Signature=952b27d1214a4de9f65ab46e99d8e33f0513f2b7a0d91fa2bacb38baa4e73f41&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=1fde9ba3ff3697d2&x-notion-source=api" alt="" loading="lazy" /></figure></div></div>
 <li class="NumberedList "> </li><div style="margin-left: 20px;"><p class="Paragraph ">Install the following extensions.</p><ul class="BulletedListWrapper">
 <li class="BulletedList ">Python</li><li class="BulletedList ">Pylance</li><li class="BulletedList ">Jupyter (optional, for using manim on Jupyter)</li><li class="BulletedList ">Jupyter Keymap (optional, ignore if you like visual studio’s keymaps)</li><li class="BulletedList ">Color Highlight (optional, if you don’t want a color picker for colors)</li><li class="BulletedList ">Rainbow Brackets (optional, if you don’t want all brackets to be of same color)</li><li class="BulletedList ">Manim Sideview (optional, if you don’t want live preview of code video you generate)</li></ul>
 </div>
-<li class="NumberedList "></li><div style="margin-left: 20px;"><p class="Paragraph ">Select the Python interpreter by clicking F1 and searching for <code>Python: Select Interpreter</code>. Select the virtual environment previously created.</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/7d30e836-dc81-4c87-926d-cfdaf3fafb00/code_choose_python.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB46626QRNWPB%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153923Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDRfr4ILrW0Z5Pk99D0E9VNLNaPZ0nyGzrI47UOt8g8sQIgAQJsmx8XMll4CZCK%2B9UUUydhT%2B%2BU%2FI1ovXSd8kDu3T4qiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDE7Zw4Yu5t%2Fy11LdwyrcA55xCdOhx2xujMHULFE5Fyvkj7X88GOd7vEgNZr45E6gubfEXogs3KIw3r1EztC4YeXeNN1B0DB3XQZtigPNoi8ODQNUIxL3UkmQvJ8OML%2BVcqhBl5IKZBIBlNTKok%2FIdIEZEedFdcFK86Z9VLftD4F3OzByK62AjETM3oEYJdcHuPXzObxzY1P5E%2F%2FMIQrzetJRYa0GvNw%2BMyxM1i9HppevxbYwYzbtgi0IbTcQlWY7hsL%2FrKIPLc48IEWiXjC3ZF7BG4323dp3kVcFcEy3kHtN%2F1fGbVL8iRZPf3KZ8MQlVkmD7%2Bj%2BIhcWgPbGhZjqJigbr9CDoU5c08G1%2BySSo%2FdMinKbEt1qkBQdYn0FBlDZgs6tICZ4lLBzeiHjVNEVQ%2F3574yMNbLfw3tPMOoOpYJIRWKQA9h9s67GCESUbEs%2BUFrFLs9oQ2drwdlonRJNtrKjv%2B1AXnrGsGIuJHc1K0xGT0P5KBlonCDDes0EFWESpsYeVOjLgX41B%2FvyDdoqaRJf2BGhm8%2F%2BWbLEMW8tQE4xrdLzqdSa7GxDeXpbfsqNOYEkmHkMcXpswVteybM53pUl00%2FjLOnOKi%2BqRExCCGxuhVluBuM8xs7B9v9o2%2B8RhZyUnvqmJPkrmdxlMJu1j9kGOqUBzK8mp0Tc95xV7Io3hmDpVPy8Bdosa0yRhPzoBARTQiITRvdBnHPsTHdvu0uI%2B%2BU%2B62oFT5O%2FdFwgl%2BqSWQ0J75Srp1J9NVkHTFYXwkhT%2BMt1Lf6tOu8oDe%2FnWoRePDW6llSJr9a8ETFHffoYU4I3Q3MDeEb5kfmrC6UOQQ5Hb7HmuieNuncj5NjSzgUjMOAvmSyUCbIZWyvDOX0egMmORsfXt2pV&X-Amz-Signature=90f50ed9cffe8eae5876218b2764bca4405d4699352f6b85fb12abff4610282b&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=c1feb5cf9d1b20cb&x-notion-source=api" alt="" loading="lazy" /></figure></div></div>
-<li class="NumberedList "></li><div style="margin-left: 20px;"><p class="Paragraph ">If everything is configured correctly pressing Ctrl + Click should get to the corresponding definition of that class. Also, there would be no yellow swiggly lines.</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/c4f0557d-c09b-45bb-9573-cb457a81895e/vscode_manim_defn.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466VAWU4BBQ%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153924Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQCdyYNLdC2WWWIotMQfIOUerdaiADZggmbN%2F%2FNtLtLSQAIgVOLvM9YrxFjPiv10gXnc4Bjqmk5v8fU4cnW3zi1MldgqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDMfZnaUnM0Hd8QQpGyrcAzOqmD1r%2FQbycPnnh%2B4UDB4sTbn0KrnS7AVCdIFeVBCC1UhDEReAQ9rLgCfzaCU5llTHexa3gPEqqdaZshiNuBxHLsKJO%2FmWPMJOZa2X6IxE2cX0NwkBJqjikCVZeYMWUTUufNCrIS69L6G63SvKD2it8mg7KXJZBzemqurgnxf8LExXVKsmHcZqXb73E9zg7l1nb9EtzTqzZRR3I2QQHLpEReE%2BeNEdwbIiilbMvoEGc%2BjrGJKwfQ4RkAWwQWjLvVMmvR8rWfA47IrM%2BKjObeJ4awlKGazjK6UmETxT7R3%2FoyeIT8WkBOKWBHJC2bQGxZXDn4kHoLPIzdKcZRJalyvTy%2FXxJPbP%2BzvorCJUcLU81%2Bdj0Z7twm9yaTYWQBrYQ7pAKVprjV1kflRA79Ov0fjwprCLmYkBWqL4QgwBE340UwwKtPnlLcT1rF%2B58JqOrhEO6lA1tzka0Tx8Jq4%2FfmMw2S42mKYYG%2BvoaobzAIGZkK53kXfoB5U7RSfIYFw0l8ZgtQqZJyKT4CE9x05M%2BkaHhtqpnYGscMQrDSbX4Q2F6zXA7eQMP9yiVzcCRQmsYdS9fJbHJWsOKJ2bBbewL1%2Bh0vrjCGC0mowiEUVjvKmTraPV6Ib97JbKUO5XMO6zj9kGOqUBSUw3Czkg%2BdC46XNtbwr55A0XByCekcjvM8m7UR5LoeVmrBfnKpAfCkC%2ByZEoaK9CxOfFlUw1YdDclSVACOCEA51ymeyKu2KWRErJDRuCKXIeKBM9ZZEFpnwH3sFxwl32TKyyF4jYzE9JF7tMUlGcoGcu3PgR%2FLJ2%2By7eNEKob%2FliXORay3zyid6lyOiKBEA85ZuRH9Azj1LZflevvd7L5snqksKT&X-Amz-Signature=aa139a77194b98794d00a4ea607d448bcf3af906eb998388f7e8baa3e56bae91&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=9ea2b033b704088f&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph ">If you want to use Jupyter for working with Manim, then open the same terminal and run</p></div>
+<li class="NumberedList "></li><div style="margin-left: 20px;"><p class="Paragraph ">Select the Python interpreter by clicking F1 and searching for <code>Python: Select Interpreter</code>. Select the virtual environment previously created.</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/7d30e836-dc81-4c87-926d-cfdaf3fafb00/code_choose_python.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB4665F2XXCRF%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161412Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIDegGWsLcpTjIKqAdhSgDRbgtS7ljczS%2FDqi5%2BoKjX9qAiEAxKl49ShzUrEBLIHvb6VuKRV2nFgSt2d9NVvDERk6yiAqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDLL7Ui6NuL23MsqY5ircA46vy%2FiATkxerCp2PRdgqfyIsjFWP6sKfqM%2B0BMLIl0sxbTbI4YVDmQ33b87Z6PfwUSOqUEPqBhh6JhCI6pLp3zGccCqVxe1Wub%2FpNhTsY3CAgCPav%2Bnvueb9i%2BhF%2BH7%2BcYb3oiZldbvbJngCRoWWy0fWGR3wSM%2FJZM9Yfy47eY0S2y2SSAUGfQ53fjRCPNxHKzBCqOjnKlx6cRxmZ4wJ7okNPfOkShgUnRsVBLV8C9KTSriMneNRIB1Jm3xSJydeb1J5P6aurc7RsVFYLnWPBAk7d5r1gKOLdI%2FhLJNnAIKQpxna0U1OvsnaSfw2W5y%2FF3ozGgM0e3HwWHVzKI3VB0Mdry%2BrDVwRgIzZ5WleZuMHjj3YlTDZ4GCi9hQ0DTPXAHPLlrC69298iiOW79%2FSUx9%2F8bI%2FQcDYauiufThamNYn05NVIoym8jbx0w8%2FieIg26DhPTSOKHP8%2BKvkDT55iTQKkWF934pJn7NyFuKrpzYmlPtwGZxtaIGiZ4%2BnL%2Bnk14PAlLpHCZsWbpLkcS34I3A9K0%2Fbo2HKEVdLGElMyaOuKSQ8UQJTp9R3HrWP9QI0UBmKqeOB229uyA4nTldE785GsyxZ4qXxEZsrTO%2BuW73LN6sTyv995HPQSiKMM%2B0j9kGOqUBGRYHDr6Qup6pNVqAFn9GcsK8E6VVVkYOLYq1Mq7mPvyPC05mO18mfZYgHgntKwvBOb%2FENZH2waUe%2F%2BhiGqSL%2BkkOW1oQqSHHB5ujjIHgj4c%2FdX74ygnNj4yLJ3sffvgeVSUcUKBTqLph0N6dNizsSMcr1YZxboh571S%2BniKQ7e1mVI0VvylGoaxTy57mlORTiXJ20kEMU1NGz5AkOAqDT9W59MTk&X-Amz-Signature=8e0e6aa269235d8b622e79922816f650f42fc05674ef56e453744cb6ddcc5da3&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=bdb1cfe492cc34b3&x-notion-source=api" alt="" loading="lazy" /></figure></div></div>
+<li class="NumberedList "></li><div style="margin-left: 20px;"><p class="Paragraph ">If everything is configured correctly pressing Ctrl + Click should get to the corresponding definition of that class. Also, there would be no yellow swiggly lines.</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/c4f0557d-c09b-45bb-9573-cb457a81895e/vscode_manim_defn.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466RXDDPW6T%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161413Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCID6UKbwGZd90wyj7A4yPYSziNUtbjbE5TnO0nKBhQPa3AiEAnpnQkCphVuoV22kOKdun4ozc3t2nAXuxZe2j99tpL%2BcqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDFjriLrEYDApqHph1SrcAw5Et173lSy6umQyBq8Y3CmNOmJtsHebrgwlVuPAg1SnghBEKjt3AVh5d4oe4TDS7wgFtrMVEMQY9GGZejv1dzC412p96%2BpJwnMkPrsi%2FhPgCoRj81t0a0CMXf3Uk2Pk4AZK7AB7p5IRl6MQ5ydv75lQwsIanvAZq4uYAAZ0fR%2B2p0jO0DJYWp0COKMhS9M0GkYBa1I7vSi9z2rea6VhDiFaAR%2BQXTTxYtfKi%2B7jwnR2WmrXkOo89qhaHNtmyY%2F%2FXLkqIfb0c21KbS6K0BzWtIiXhKIs51%2BTuI1vd%2BL%2BzCZ3qmwlGep53WOlAjahWLx5GTJCjBX8ssWuja5zj1pB7J%2B6YODu4o08aGUgSukpw%2F9zyd6N2Rec%2BQawOeIDX%2Bzdc9PeMWGKVMA9oULnn%2BWO6SmxILUlh4VvDjIXPuxFf88KEE%2BXHklBDFShmi8kVUw9nE94xlYK82ei%2FQIeYG4VdaTWEZYQRS1Vcdm8W8Iv2tEP3%2Fwm%2BV1Y2vO4Al6pVp%2BYX%2BIC5rPChkGsS8i%2FgfHWLXe713RTOBooR1elms%2Bi2xUEKfDFLHMcbhQJ%2Fh2NKlsM5zIN7xu8B5HnR%2BP3XrhFPhzNa9KlELqScxjQT2Vvmm0535PMztCL5DU%2FchHsMNS2j9kGOqUB3vnM8sTwAqqZuLJerJ6GkLAfC5A9vdP2JFdxwSNHqO3%2F1KagLhnVxFv7CACHFYSO79eKM0w4xOFV1dMlbuUa9qUhbCjpVrn0wmwQgzBoQhOozWN9hHvLKZFMX5gZMLQTBI04CX%2Bk0cS3NdEh6KxrImcqY2uJAn%2B9269lUpYLH11yiAkIYO%2BJpqlSUNvQui6irTMlzl1EXa%2F9yQkawD5h4dGGiSmt&X-Amz-Signature=49f9906cf5d110ef1a762f1a227ea47f32bcfc4ba15dd03ce9986c18c8163830&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=2159d6ce581c8002&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph ">If you want to use Jupyter for working with Manim, then open the same terminal and run</p></div>
 <li class="NumberedList "></li><div style="margin-left: 20px;"><pre class="Code"><code class="language-python">python -m pip install manim[jupyterlab]</code></pre></div>
 <li class="NumberedList "></li><div style="margin-left: 20px;"><p class="Paragraph ">You can open a terminal in VSCode Ctrl + ` and run manim commands there.</p></div>
 </ol>

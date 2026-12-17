@@ -15,6 +15,7 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css">
 <!-- Favicon -->
 
 <style>
@@ -79,13 +80,37 @@
       return theme === "dark" ? "暗色" : "亮色";
     }
 
-    function getThemeSymbol(theme) {
-      return theme === "dark" ? "夜间" : "日间";
-    }
-
     function getOppositeTheme(theme) {
       return theme === "dark" ? "light" : "dark";
     }
+
+    const styleKey = "rsnotablog-style";
+    const root = document.documentElement;
+    function applyStyle(style, persist) {
+      root.dataset.style = style === "lines" ? "lines" : "moss";
+      if (persist) {
+        try { localStorage.setItem(styleKey, root.dataset.style); } catch (_) {}
+        const url = new URL(location.href);
+        if (url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+          try { history.replaceState(null, "", url); } catch (_) {}
+        }
+      }
+      const button = document.querySelector("[data-style-toggle]");
+      if (button) {
+        const lines = root.dataset.style === "lines";
+        button.title = lines ? "切换到苔藓绿" : "切换到线条风";
+        button.setAttribute("aria-label", button.title);
+        button.setAttribute("aria-pressed", String(lines));
+        button.querySelector("span").textContent = lines ? "苔藓" : "线条";
+      }
+    }
+
+    let style = new URL(location.href).searchParams.get("style");
+    if (!style) {
+      try { style = localStorage.getItem(styleKey); } catch (_) {}
+    }
+    applyStyle(style, false);
 
     function syncThemeLinks(theme) {
       document.querySelectorAll("a[href]").forEach(function (link) {
@@ -95,8 +120,13 @@
         }
 
         try {
-          var url = new URL(href, window.location.href);
+          var url = new URL(href, document.baseURI);
+          if (!url.pathname.endsWith(".html")) return;
+          if (url.protocol !== location.protocol || url.host !== location.host) return;
           url.searchParams.set("theme", theme);
+          if (location.protocol === "file:" || location.search.includes("style=")) {
+            url.searchParams.set("style", root.dataset.style);
+          }
           link.setAttribute("href", url.pathname + url.search + url.hash);
         } catch (_) {}
       });
@@ -118,8 +148,6 @@
     function syncThemeControls(theme) {
       var buttons = document.querySelectorAll("[data-theme-toggle]");
       buttons.forEach(function (button) {
-        var icon = button.querySelector("[data-theme-icon]");
-        var label = button.querySelector("[data-theme-label]");
         var currentThemeLabel = getThemeLabel(theme);
         var nextThemeLabel = getThemeLabel(getOppositeTheme(theme));
 
@@ -127,8 +155,6 @@
         button.setAttribute("title", "当前主题：" + currentThemeLabel + "。点击切换到" + nextThemeLabel);
         button.setAttribute("data-theme-current", theme);
 
-        if (icon) icon.textContent = getThemeSymbol(theme);
-        if (label) label.textContent = currentThemeLabel;
       });
     }
 
@@ -148,7 +174,7 @@
 
       var meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute("content", theme === "dark" ? "#101418" : "#fbfaf7");
+        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
       }
 
       if (shouldPersist) {
@@ -163,12 +189,22 @@
 
     window.__applyTheme = applyTheme;
     window.__toggleTheme = function () {
-      applyTheme(getResolvedTheme() === "dark" ? "light" : "dark", true);
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
     };
 
     applyTheme(getResolvedTheme(), false);
 
     document.addEventListener("DOMContentLoaded", function () {
+      applyStyle(root.dataset.style, false);
+      const styleButton = document.querySelector("[data-style-toggle]");
+      if (styleButton) styleButton.addEventListener("click", () => {
+        applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
+        applyTheme(root.dataset.theme, false);
+        window.dispatchEvent(new Event("resize"));
+      });
+      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
+        syncThemeLinks(root.dataset.theme);
+      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -263,220 +299,218 @@
   
     <meta property="og:image" content="https:&#x2F;&#x2F;upload.wikimedia.org&#x2F;wikipedia&#x2F;commons&#x2F;0&#x2F;0b&#x2F;Clash_Logo.png">
   
-  <style>
-    .DateTagBar {
-      margin-top: 1.0rem;
-    }
-  </style>
 </head>
 
 <body>
-  <nav class="Navbar">
-  <a href="..&#x2F;../index.html">
-    <div class="Navbar__Btn">
-      
+  <nav class="Navbar" aria-label="主导航">
+  <div class="Navbar__Inner">
+    <a class="Navbar__Home" href="..&#x2F;../index.html">
+      <svg width="36" height="26" viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         
-          <span class="inline-img-icon">🥥</span>&nbsp;
+        <path transform="translate(0 0)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
         
+        <path transform="translate(0 4)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 8)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 12)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+      </svg>
+      首页
+    </a>
+    <button type="button" class="Navbar__Menu" aria-expanded="false" aria-controls="nav-links" aria-label="栏目菜单">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
+    </button>
+    <div class="Navbar__Links" id="nav-links">
       
-      <span>Home</span>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">杂项</a>
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">About</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">OneDrive Vercel  立即上手</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">blog mark</a>
+      
+      
+      
+      
+      
+      
     </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">😷</span>&nbsp;
-        
-      
-      <span>杂项</span>
+    <div class="Navbar__Tools">
+      <a href="..&#x2F;../index.html#article-search" aria-label="搜索全部文章" title="搜索全部文章">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      </a>
+      <button type="button" data-style-toggle aria-label="切换到线条风">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 12 3 21 8 12 13Z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg>
+        <span>线条</span>
+      </button>
+      <button type="button" data-theme-toggle aria-label="切换明暗主题">
+        <svg class="Navbar__Moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></svg>
+        <svg class="Navbar__Sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+      </button>
     </div>
-  </a>
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🎶</span>&nbsp;
-        
-      
-      <span>Note</span>
-    </div>
-  </a>
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🤓</span>&nbsp;
-        
-      
-      <span>About</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">☁️</span>&nbsp;
-        
-      
-      <span>OneDrive Vercel  立即上手</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🥅</span>&nbsp;
-        
-      
-      <span>blog mark</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  <div class="Navbar__Spacer"></div>
-  <button class="Navbar__Btn Navbar__ThemeToggle" type="button" data-theme-toggle>
-    <span class="Navbar__ThemeToggleIcon" data-theme-icon>日间</span>
-    <span data-theme-label>亮色</span>
-  </button>
+  </div>
 </nav>
+<script>
+  (() => {
+    const nav = document.querySelector('.Navbar');
+    const menu = nav.querySelector('.Navbar__Menu');
+    const links = nav.querySelector('.Navbar__Links');
+    const path = location.pathname.replace(/\/$/, '/index.html');
+    for (const link of nav.querySelectorAll('.Navbar__Home, .Navbar__Links a')) {
+      if (new URL(link.href).pathname === path) link.setAttribute('aria-current', 'page');
+    }
+    function close() {
+      menu.setAttribute('aria-expanded', 'false');
+    }
+    menu.addEventListener('click', () => {
+      menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        close();
+        menu.focus();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!menu.contains(event.target)) close();
+    });
+    nav.addEventListener('focusout', event => {
+      if (!nav.contains(event.relatedTarget)) close();
+    });
+    // Long Notion page names can require a menu even on a wide screen.
+    function fit() {
+      nav.classList.remove('is-compact');
+      nav.classList.toggle('is-compact', links.scrollWidth > links.clientWidth + 1);
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    document.fonts.ready.then(fit);
+  })();
+</script>
 
-  <header class="Header">
+  <header class="Header PostHead">
+  
+  <div class="PostHead__Cover">
+    <img src="https:&#x2F;&#x2F;app.notion.com&#x2F;images&#x2F;page-cover&#x2F;met_william_morris_1875.jpg" alt="" onerror="this.parentElement.remove()">
+  </div>
+  
+  <h1>
     
-      <div class="Header__Cover">
-        <img src="https:&#x2F;&#x2F;app.notion.com&#x2F;images&#x2F;page-cover&#x2F;met_william_morris_1875.jpg">
-      </div>
+      
+        <img src="https:&#x2F;&#x2F;upload.wikimedia.org&#x2F;wikipedia&#x2F;commons&#x2F;0&#x2F;0b&#x2F;Clash_Logo.png" alt="">
+      
     
-    <div class="Header__Spacer ">
-    </div>
+    Clash Tun 共享网络
+  </h1>
+  
+  <div class="PostHead__Meta ArticleItem__Tags">
     
-      <div class="Header__Icon">
-        
-          <span><img class="inline-img-icon" src="https:&#x2F;&#x2F;upload.wikimedia.org&#x2F;wikipedia&#x2F;commons&#x2F;0&#x2F;0b&#x2F;Clash_Logo.png"></span>
-        
-      </div>
+      <time datetime="2024-04-13">2024-04-13</time>
     
-    <h1 class="Header__Title">Clash Tun 共享网络</h1>
     
-      <div class="DateTagBar">
-        
-          <span class="DateTagBar__Item DateTagBar__Date">Posted on 2024-04-13</span>
-        
-        
-          <span class="DateTagBar__Item DateTagBar__Tag">
-            <a href="..&#x2F;../tag/环境.html" class="tag tag-purple">环境</a>
-          </span>
-        
-      </div>
+      <a href="..&#x2F;../tag/环境.html" class="ArticleItem__Tag tag tag-purple">环境</a>
     
-  </header>
+  </div>
+  
+</header>
+
   <main class="PageRoot">
-    <p class="Paragraph ">本篇记录关于配置Clash-Tun的不太容易理解的点</p><aside class="TableOfContents"><div class="TableOfContents__Header">Contents</div><div class="TableOfContents__Item" data-level="3"><a href="#heading-cafccb348a9344b79af54a99ebb2868b">配置防火墙</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-9d3932a20c3d401a817de1b1e5cc2755">配置防火墙</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-a3f6505842c142a39d8c62662d18001a">Clash 配置</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-df1826be95084277b09d7191bbd272b7">网卡配置</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-eeadf77eb9c54a48acbcf2cdd6ebbae1">小结</a></div></aside><h3 id="heading-cafccb348a9344b79af54a99ebb2868b" class="Heading Heading--3 "><a class="Anchor" href="#heading-cafccb348a9344b79af54a99ebb2868b" aria-label="Anchor">#</a><span class="SemanticString">配置防火墙</span></h3><h3 id="heading-9d3932a20c3d401a817de1b1e5cc2755" class="Heading Heading--3 "><a class="Anchor" href="#heading-9d3932a20c3d401a817de1b1e5cc2755" aria-label="Anchor">#</a><span class="SemanticString">配置防火墙</span></h3><p class="Paragraph ">配置相关的代理软件</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/d7a233c5-004b-4efd-8b92-f21f8e4c82c3/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466Q2BH5ECM%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153911Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQCL6EzQfxXsPjSuNifhuoxUPFDS9xWi38wUMHcYdfwnNQIgEhchs4j2IwnzR5GDXAF2BH0t7iIMqNz4zShu6gUki%2BIqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDJZ%2Fiyc9jQ2vpYDVdircA%2B%2BhZvj8BpguyhVjTJM2tRBS6szPRqURoCo4ke6hzZrLaQpE5oj68zL%2B%2FasveH0cJfxaS3BG2LStXvmKukMiLPnmldLvHMKPEChSj9LX2E%2FERQO67%2FZjscYtaaZ8gG43Fa8Poo9zoklaIeZqKvii9ui7qdvbcWlardNMIzwtBC9r9hv%2FBPG6Vcc7Was566RHVPhYBUkz%2FDLU%2FngL5hhYh758jImeJcXLnXpllcF%2BPAnYr6ZHoEsRC%2Bbv6No8ib2zyp2mhwt20VYxyeRXNTPIGDK00MHGELdlhXg7cLwfQLWa0yAFrC0Y9tiibqSEZSauBy0D%2Bz2P3O46c0uuu9uJoZoxY6R4ZAL4oI43HyJ8VYVXlH1xiGB8fYMtFU3SmsyxbSC9UpavajwFe9t1Z%2BIX4cO8ZXnCfV7Fb3rHKuuGTAqnm3hYMg9T%2FKRB1McqLx2CVcs6AiSuko%2FQbG9gTPxha6Apuv2WBENxMT4xasv2pujikzwNOwQ6jWKi7Qlfad1un7I7C182Cbn3tUv%2BJt5raTc%2BSWTzM5adWQiwTB%2BJOfRiTVINaMnrNdS66St4lQ%2BTiJQk2ct3efyALwe3ygR5Sp%2F3AwiHLOtTFLx8Ymsf3g7WGqGwLAXCVtc4Z%2F7UMPa1j9kGOqUBG4ykxb9fkwpeIQ1QC4wIBik9SkB6ibAYHjCtJapICcPB4Yftg3XUfCnP2RUnO61r%2Fi%2FOUjMSJfW9bUfKfrHuoCvKkSgOynudZH2qS9cjxNoEW8pCOrlgUYPSXr1JvFWYrTOb577FqhR6Yp6FDdY57XYONp7xUt5l2SA7417Pt2wXxiJzSr9N%2BSp2x4idNEwuHEiPjHAzTVVA9Dh6dLPnw6DUyb1%2B&X-Amz-Signature=d26ea37a5a3bc73ed3cbece64d6eb466fe4c0905b57ccffa0da7190a5dd0d087&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=31f25683f2d06e0d&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph ">这一步是配置防火墙</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/6c9ec68e-ac6a-472f-84a7-f9d2da12c286/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466Q2BH5ECM%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153911Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQCL6EzQfxXsPjSuNifhuoxUPFDS9xWi38wUMHcYdfwnNQIgEhchs4j2IwnzR5GDXAF2BH0t7iIMqNz4zShu6gUki%2BIqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDJZ%2Fiyc9jQ2vpYDVdircA%2B%2BhZvj8BpguyhVjTJM2tRBS6szPRqURoCo4ke6hzZrLaQpE5oj68zL%2B%2FasveH0cJfxaS3BG2LStXvmKukMiLPnmldLvHMKPEChSj9LX2E%2FERQO67%2FZjscYtaaZ8gG43Fa8Poo9zoklaIeZqKvii9ui7qdvbcWlardNMIzwtBC9r9hv%2FBPG6Vcc7Was566RHVPhYBUkz%2FDLU%2FngL5hhYh758jImeJcXLnXpllcF%2BPAnYr6ZHoEsRC%2Bbv6No8ib2zyp2mhwt20VYxyeRXNTPIGDK00MHGELdlhXg7cLwfQLWa0yAFrC0Y9tiibqSEZSauBy0D%2Bz2P3O46c0uuu9uJoZoxY6R4ZAL4oI43HyJ8VYVXlH1xiGB8fYMtFU3SmsyxbSC9UpavajwFe9t1Z%2BIX4cO8ZXnCfV7Fb3rHKuuGTAqnm3hYMg9T%2FKRB1McqLx2CVcs6AiSuko%2FQbG9gTPxha6Apuv2WBENxMT4xasv2pujikzwNOwQ6jWKi7Qlfad1un7I7C182Cbn3tUv%2BJt5raTc%2BSWTzM5adWQiwTB%2BJOfRiTVINaMnrNdS66St4lQ%2BTiJQk2ct3efyALwe3ygR5Sp%2F3AwiHLOtTFLx8Ymsf3g7WGqGwLAXCVtc4Z%2F7UMPa1j9kGOqUBG4ykxb9fkwpeIQ1QC4wIBik9SkB6ibAYHjCtJapICcPB4Yftg3XUfCnP2RUnO61r%2Fi%2FOUjMSJfW9bUfKfrHuoCvKkSgOynudZH2qS9cjxNoEW8pCOrlgUYPSXr1JvFWYrTOb577FqhR6Yp6FDdY57XYONp7xUt5l2SA7417Pt2wXxiJzSr9N%2BSp2x4idNEwuHEiPjHAzTVVA9Dh6dLPnw6DUyb1%2B&X-Amz-Signature=1d8dd03a57d02e5f9d3229662703518d4927d02e3e2616c8cdb6ea0aadccc144&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=f997176b6ccf7ad2&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph ">勾选网络用到的种类</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/71e61063-a9e8-4b7a-adb2-03353856980d/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466Q2BH5ECM%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153911Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQCL6EzQfxXsPjSuNifhuoxUPFDS9xWi38wUMHcYdfwnNQIgEhchs4j2IwnzR5GDXAF2BH0t7iIMqNz4zShu6gUki%2BIqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDJZ%2Fiyc9jQ2vpYDVdircA%2B%2BhZvj8BpguyhVjTJM2tRBS6szPRqURoCo4ke6hzZrLaQpE5oj68zL%2B%2FasveH0cJfxaS3BG2LStXvmKukMiLPnmldLvHMKPEChSj9LX2E%2FERQO67%2FZjscYtaaZ8gG43Fa8Poo9zoklaIeZqKvii9ui7qdvbcWlardNMIzwtBC9r9hv%2FBPG6Vcc7Was566RHVPhYBUkz%2FDLU%2FngL5hhYh758jImeJcXLnXpllcF%2BPAnYr6ZHoEsRC%2Bbv6No8ib2zyp2mhwt20VYxyeRXNTPIGDK00MHGELdlhXg7cLwfQLWa0yAFrC0Y9tiibqSEZSauBy0D%2Bz2P3O46c0uuu9uJoZoxY6R4ZAL4oI43HyJ8VYVXlH1xiGB8fYMtFU3SmsyxbSC9UpavajwFe9t1Z%2BIX4cO8ZXnCfV7Fb3rHKuuGTAqnm3hYMg9T%2FKRB1McqLx2CVcs6AiSuko%2FQbG9gTPxha6Apuv2WBENxMT4xasv2pujikzwNOwQ6jWKi7Qlfad1un7I7C182Cbn3tUv%2BJt5raTc%2BSWTzM5adWQiwTB%2BJOfRiTVINaMnrNdS66St4lQ%2BTiJQk2ct3efyALwe3ygR5Sp%2F3AwiHLOtTFLx8Ymsf3g7WGqGwLAXCVtc4Z%2F7UMPa1j9kGOqUBG4ykxb9fkwpeIQ1QC4wIBik9SkB6ibAYHjCtJapICcPB4Yftg3XUfCnP2RUnO61r%2Fi%2FOUjMSJfW9bUfKfrHuoCvKkSgOynudZH2qS9cjxNoEW8pCOrlgUYPSXr1JvFWYrTOb577FqhR6Yp6FDdY57XYONp7xUt5l2SA7417Pt2wXxiJzSr9N%2BSp2x4idNEwuHEiPjHAzTVVA9Dh6dLPnw6DUyb1%2B&X-Amz-Signature=6a1c5f6fe37b2bbdb0d06abbfa3c92266522e908b084c1bbd1fd2a9199215402&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=d486e0a8a0dcefde&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><h3 id="heading-a3f6505842c142a39d8c62662d18001a" class="Heading Heading--3 "><a class="Anchor" href="#heading-a3f6505842c142a39d8c62662d18001a" aria-label="Anchor">#</a><span class="SemanticString">Clash 配置</span></h3><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/b2c2f5f7-db95-45c0-829d-d48e89a963bf/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466Q2BH5ECM%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153911Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQCL6EzQfxXsPjSuNifhuoxUPFDS9xWi38wUMHcYdfwnNQIgEhchs4j2IwnzR5GDXAF2BH0t7iIMqNz4zShu6gUki%2BIqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDJZ%2Fiyc9jQ2vpYDVdircA%2B%2BhZvj8BpguyhVjTJM2tRBS6szPRqURoCo4ke6hzZrLaQpE5oj68zL%2B%2FasveH0cJfxaS3BG2LStXvmKukMiLPnmldLvHMKPEChSj9LX2E%2FERQO67%2FZjscYtaaZ8gG43Fa8Poo9zoklaIeZqKvii9ui7qdvbcWlardNMIzwtBC9r9hv%2FBPG6Vcc7Was566RHVPhYBUkz%2FDLU%2FngL5hhYh758jImeJcXLnXpllcF%2BPAnYr6ZHoEsRC%2Bbv6No8ib2zyp2mhwt20VYxyeRXNTPIGDK00MHGELdlhXg7cLwfQLWa0yAFrC0Y9tiibqSEZSauBy0D%2Bz2P3O46c0uuu9uJoZoxY6R4ZAL4oI43HyJ8VYVXlH1xiGB8fYMtFU3SmsyxbSC9UpavajwFe9t1Z%2BIX4cO8ZXnCfV7Fb3rHKuuGTAqnm3hYMg9T%2FKRB1McqLx2CVcs6AiSuko%2FQbG9gTPxha6Apuv2WBENxMT4xasv2pujikzwNOwQ6jWKi7Qlfad1un7I7C182Cbn3tUv%2BJt5raTc%2BSWTzM5adWQiwTB%2BJOfRiTVINaMnrNdS66St4lQ%2BTiJQk2ct3efyALwe3ygR5Sp%2F3AwiHLOtTFLx8Ymsf3g7WGqGwLAXCVtc4Z%2F7UMPa1j9kGOqUBG4ykxb9fkwpeIQ1QC4wIBik9SkB6ibAYHjCtJapICcPB4Yftg3XUfCnP2RUnO61r%2Fi%2FOUjMSJfW9bUfKfrHuoCvKkSgOynudZH2qS9cjxNoEW8pCOrlgUYPSXr1JvFWYrTOb577FqhR6Yp6FDdY57XYONp7xUt5l2SA7417Pt2wXxiJzSr9N%2BSp2x4idNEwuHEiPjHAzTVVA9Dh6dLPnw6DUyb1%2B&X-Amz-Signature=4ea9abf9a93077f1a91b0de45000a927d7fb15df8c90bc5da4eeeef1cff98f54&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=be07e84c2067287d&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><h3 id="heading-df1826be95084277b09d7191bbd272b7" class="Heading Heading--3 "><a class="Anchor" href="#heading-df1826be95084277b09d7191bbd272b7" aria-label="Anchor">#</a><span class="SemanticString">网卡配置</span></h3><p class="Paragraph ">控制面板-网络共享-更改网卡配置</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/6cc29020-68cf-491d-9009-722a2da5eb5b/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466Q2BH5ECM%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153911Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQCL6EzQfxXsPjSuNifhuoxUPFDS9xWi38wUMHcYdfwnNQIgEhchs4j2IwnzR5GDXAF2BH0t7iIMqNz4zShu6gUki%2BIqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDJZ%2Fiyc9jQ2vpYDVdircA%2B%2BhZvj8BpguyhVjTJM2tRBS6szPRqURoCo4ke6hzZrLaQpE5oj68zL%2B%2FasveH0cJfxaS3BG2LStXvmKukMiLPnmldLvHMKPEChSj9LX2E%2FERQO67%2FZjscYtaaZ8gG43Fa8Poo9zoklaIeZqKvii9ui7qdvbcWlardNMIzwtBC9r9hv%2FBPG6Vcc7Was566RHVPhYBUkz%2FDLU%2FngL5hhYh758jImeJcXLnXpllcF%2BPAnYr6ZHoEsRC%2Bbv6No8ib2zyp2mhwt20VYxyeRXNTPIGDK00MHGELdlhXg7cLwfQLWa0yAFrC0Y9tiibqSEZSauBy0D%2Bz2P3O46c0uuu9uJoZoxY6R4ZAL4oI43HyJ8VYVXlH1xiGB8fYMtFU3SmsyxbSC9UpavajwFe9t1Z%2BIX4cO8ZXnCfV7Fb3rHKuuGTAqnm3hYMg9T%2FKRB1McqLx2CVcs6AiSuko%2FQbG9gTPxha6Apuv2WBENxMT4xasv2pujikzwNOwQ6jWKi7Qlfad1un7I7C182Cbn3tUv%2BJt5raTc%2BSWTzM5adWQiwTB%2BJOfRiTVINaMnrNdS66St4lQ%2BTiJQk2ct3efyALwe3ygR5Sp%2F3AwiHLOtTFLx8Ymsf3g7WGqGwLAXCVtc4Z%2F7UMPa1j9kGOqUBG4ykxb9fkwpeIQ1QC4wIBik9SkB6ibAYHjCtJapICcPB4Yftg3XUfCnP2RUnO61r%2Fi%2FOUjMSJfW9bUfKfrHuoCvKkSgOynudZH2qS9cjxNoEW8pCOrlgUYPSXr1JvFWYrTOb577FqhR6Yp6FDdY57XYONp7xUt5l2SA7417Pt2wXxiJzSr9N%2BSp2x4idNEwuHEiPjHAzTVVA9Dh6dLPnw6DUyb1%2B&X-Amz-Signature=633c648a0d94b638930a95d5952bb2642982651ff1d299ad615ac0d9dbcb5a02&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=3f8dd5416e31a400&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><p class="Paragraph ">接下来的是关于你想共享的网卡，一般为热点，如果找不到，可以开关一下你的热点，然后可以确定你要用的那个热点网络</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/7d0d7f05-e58e-4462-8697-b4c718048340/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466Q2BH5ECM%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153911Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQCL6EzQfxXsPjSuNifhuoxUPFDS9xWi38wUMHcYdfwnNQIgEhchs4j2IwnzR5GDXAF2BH0t7iIMqNz4zShu6gUki%2BIqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDJZ%2Fiyc9jQ2vpYDVdircA%2B%2BhZvj8BpguyhVjTJM2tRBS6szPRqURoCo4ke6hzZrLaQpE5oj68zL%2B%2FasveH0cJfxaS3BG2LStXvmKukMiLPnmldLvHMKPEChSj9LX2E%2FERQO67%2FZjscYtaaZ8gG43Fa8Poo9zoklaIeZqKvii9ui7qdvbcWlardNMIzwtBC9r9hv%2FBPG6Vcc7Was566RHVPhYBUkz%2FDLU%2FngL5hhYh758jImeJcXLnXpllcF%2BPAnYr6ZHoEsRC%2Bbv6No8ib2zyp2mhwt20VYxyeRXNTPIGDK00MHGELdlhXg7cLwfQLWa0yAFrC0Y9tiibqSEZSauBy0D%2Bz2P3O46c0uuu9uJoZoxY6R4ZAL4oI43HyJ8VYVXlH1xiGB8fYMtFU3SmsyxbSC9UpavajwFe9t1Z%2BIX4cO8ZXnCfV7Fb3rHKuuGTAqnm3hYMg9T%2FKRB1McqLx2CVcs6AiSuko%2FQbG9gTPxha6Apuv2WBENxMT4xasv2pujikzwNOwQ6jWKi7Qlfad1un7I7C182Cbn3tUv%2BJt5raTc%2BSWTzM5adWQiwTB%2BJOfRiTVINaMnrNdS66St4lQ%2BTiJQk2ct3efyALwe3ygR5Sp%2F3AwiHLOtTFLx8Ymsf3g7WGqGwLAXCVtc4Z%2F7UMPa1j9kGOqUBG4ykxb9fkwpeIQ1QC4wIBik9SkB6ibAYHjCtJapICcPB4Yftg3XUfCnP2RUnO61r%2Fi%2FOUjMSJfW9bUfKfrHuoCvKkSgOynudZH2qS9cjxNoEW8pCOrlgUYPSXr1JvFWYrTOb577FqhR6Yp6FDdY57XYONp7xUt5l2SA7417Pt2wXxiJzSr9N%2BSp2x4idNEwuHEiPjHAzTVVA9Dh6dLPnw6DUyb1%2B&X-Amz-Signature=09cb3a0c4e301f5c9f70ba9d0c5abbb1dedec3188530f6a3c32db66204f84071&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=c711a3b784845a2b&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/9288d8e1-aa37-4fb0-8406-0a45c368e151/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466Q2BH5ECM%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153911Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQCL6EzQfxXsPjSuNifhuoxUPFDS9xWi38wUMHcYdfwnNQIgEhchs4j2IwnzR5GDXAF2BH0t7iIMqNz4zShu6gUki%2BIqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDJZ%2Fiyc9jQ2vpYDVdircA%2B%2BhZvj8BpguyhVjTJM2tRBS6szPRqURoCo4ke6hzZrLaQpE5oj68zL%2B%2FasveH0cJfxaS3BG2LStXvmKukMiLPnmldLvHMKPEChSj9LX2E%2FERQO67%2FZjscYtaaZ8gG43Fa8Poo9zoklaIeZqKvii9ui7qdvbcWlardNMIzwtBC9r9hv%2FBPG6Vcc7Was566RHVPhYBUkz%2FDLU%2FngL5hhYh758jImeJcXLnXpllcF%2BPAnYr6ZHoEsRC%2Bbv6No8ib2zyp2mhwt20VYxyeRXNTPIGDK00MHGELdlhXg7cLwfQLWa0yAFrC0Y9tiibqSEZSauBy0D%2Bz2P3O46c0uuu9uJoZoxY6R4ZAL4oI43HyJ8VYVXlH1xiGB8fYMtFU3SmsyxbSC9UpavajwFe9t1Z%2BIX4cO8ZXnCfV7Fb3rHKuuGTAqnm3hYMg9T%2FKRB1McqLx2CVcs6AiSuko%2FQbG9gTPxha6Apuv2WBENxMT4xasv2pujikzwNOwQ6jWKi7Qlfad1un7I7C182Cbn3tUv%2BJt5raTc%2BSWTzM5adWQiwTB%2BJOfRiTVINaMnrNdS66St4lQ%2BTiJQk2ct3efyALwe3ygR5Sp%2F3AwiHLOtTFLx8Ymsf3g7WGqGwLAXCVtc4Z%2F7UMPa1j9kGOqUBG4ykxb9fkwpeIQ1QC4wIBik9SkB6ibAYHjCtJapICcPB4Yftg3XUfCnP2RUnO61r%2Fi%2FOUjMSJfW9bUfKfrHuoCvKkSgOynudZH2qS9cjxNoEW8pCOrlgUYPSXr1JvFWYrTOb577FqhR6Yp6FDdY57XYONp7xUt5l2SA7417Pt2wXxiJzSr9N%2BSp2x4idNEwuHEiPjHAzTVVA9Dh6dLPnw6DUyb1%2B&X-Amz-Signature=67761cd503828e300dc9477f5108dbf31895e00964c049603cfcc312f30a0528&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=d4fb87a873fef5b9&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/28d9f8e3-02cd-453c-9eb8-0598f370411f/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466Q2BH5ECM%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153911Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQCL6EzQfxXsPjSuNifhuoxUPFDS9xWi38wUMHcYdfwnNQIgEhchs4j2IwnzR5GDXAF2BH0t7iIMqNz4zShu6gUki%2BIqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDJZ%2Fiyc9jQ2vpYDVdircA%2B%2BhZvj8BpguyhVjTJM2tRBS6szPRqURoCo4ke6hzZrLaQpE5oj68zL%2B%2FasveH0cJfxaS3BG2LStXvmKukMiLPnmldLvHMKPEChSj9LX2E%2FERQO67%2FZjscYtaaZ8gG43Fa8Poo9zoklaIeZqKvii9ui7qdvbcWlardNMIzwtBC9r9hv%2FBPG6Vcc7Was566RHVPhYBUkz%2FDLU%2FngL5hhYh758jImeJcXLnXpllcF%2BPAnYr6ZHoEsRC%2Bbv6No8ib2zyp2mhwt20VYxyeRXNTPIGDK00MHGELdlhXg7cLwfQLWa0yAFrC0Y9tiibqSEZSauBy0D%2Bz2P3O46c0uuu9uJoZoxY6R4ZAL4oI43HyJ8VYVXlH1xiGB8fYMtFU3SmsyxbSC9UpavajwFe9t1Z%2BIX4cO8ZXnCfV7Fb3rHKuuGTAqnm3hYMg9T%2FKRB1McqLx2CVcs6AiSuko%2FQbG9gTPxha6Apuv2WBENxMT4xasv2pujikzwNOwQ6jWKi7Qlfad1un7I7C182Cbn3tUv%2BJt5raTc%2BSWTzM5adWQiwTB%2BJOfRiTVINaMnrNdS66St4lQ%2BTiJQk2ct3efyALwe3ygR5Sp%2F3AwiHLOtTFLx8Ymsf3g7WGqGwLAXCVtc4Z%2F7UMPa1j9kGOqUBG4ykxb9fkwpeIQ1QC4wIBik9SkB6ibAYHjCtJapICcPB4Yftg3XUfCnP2RUnO61r%2Fi%2FOUjMSJfW9bUfKfrHuoCvKkSgOynudZH2qS9cjxNoEW8pCOrlgUYPSXr1JvFWYrTOb577FqhR6Yp6FDdY57XYONp7xUt5l2SA7417Pt2wXxiJzSr9N%2BSp2x4idNEwuHEiPjHAzTVVA9Dh6dLPnw6DUyb1%2B&X-Amz-Signature=96f7f4660b45e314934ff87c14b7cec1750486bc0d402270b70fdca4f3695eb6&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=e9be9522d23d8849&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/96a38dbf-459b-472b-8803-8bf88aafee13/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466Q2BH5ECM%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153911Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQCL6EzQfxXsPjSuNifhuoxUPFDS9xWi38wUMHcYdfwnNQIgEhchs4j2IwnzR5GDXAF2BH0t7iIMqNz4zShu6gUki%2BIqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDJZ%2Fiyc9jQ2vpYDVdircA%2B%2BhZvj8BpguyhVjTJM2tRBS6szPRqURoCo4ke6hzZrLaQpE5oj68zL%2B%2FasveH0cJfxaS3BG2LStXvmKukMiLPnmldLvHMKPEChSj9LX2E%2FERQO67%2FZjscYtaaZ8gG43Fa8Poo9zoklaIeZqKvii9ui7qdvbcWlardNMIzwtBC9r9hv%2FBPG6Vcc7Was566RHVPhYBUkz%2FDLU%2FngL5hhYh758jImeJcXLnXpllcF%2BPAnYr6ZHoEsRC%2Bbv6No8ib2zyp2mhwt20VYxyeRXNTPIGDK00MHGELdlhXg7cLwfQLWa0yAFrC0Y9tiibqSEZSauBy0D%2Bz2P3O46c0uuu9uJoZoxY6R4ZAL4oI43HyJ8VYVXlH1xiGB8fYMtFU3SmsyxbSC9UpavajwFe9t1Z%2BIX4cO8ZXnCfV7Fb3rHKuuGTAqnm3hYMg9T%2FKRB1McqLx2CVcs6AiSuko%2FQbG9gTPxha6Apuv2WBENxMT4xasv2pujikzwNOwQ6jWKi7Qlfad1un7I7C182Cbn3tUv%2BJt5raTc%2BSWTzM5adWQiwTB%2BJOfRiTVINaMnrNdS66St4lQ%2BTiJQk2ct3efyALwe3ygR5Sp%2F3AwiHLOtTFLx8Ymsf3g7WGqGwLAXCVtc4Z%2F7UMPa1j9kGOqUBG4ykxb9fkwpeIQ1QC4wIBik9SkB6ibAYHjCtJapICcPB4Yftg3XUfCnP2RUnO61r%2Fi%2FOUjMSJfW9bUfKfrHuoCvKkSgOynudZH2qS9cjxNoEW8pCOrlgUYPSXr1JvFWYrTOb577FqhR6Yp6FDdY57XYONp7xUt5l2SA7417Pt2wXxiJzSr9N%2BSp2x4idNEwuHEiPjHAzTVVA9Dh6dLPnw6DUyb1%2B&X-Amz-Signature=254b8b0938154e147d44804ed8ae0773060d15f785a553c63c8f5422c2d79755&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=69387b7251b62ff9&x-notion-source=api" alt="" loading="lazy" /></figure></div><h3 id="heading-eeadf77eb9c54a48acbcf2cdd6ebbae1" class="Heading Heading--3 "><a class="Anchor" href="#heading-eeadf77eb9c54a48acbcf2cdd6ebbae1" aria-label="Anchor">#</a><span class="SemanticString">小结</span></h3><p class="Paragraph ">目前这种方式还存在bug比如共享Wi-Fi 可能连接不上，需要很麻烦的配置。不过我用这个Tun 模式仅仅是为了Arc 浏览器。</p>
+    <p class="Paragraph ">本篇记录关于配置Clash-Tun的不太容易理解的点</p><aside class="TableOfContents"><div class="TableOfContents__Header">Contents</div><div class="TableOfContents__Item" data-level="3"><a href="#heading-cafccb348a9344b79af54a99ebb2868b">配置防火墙</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-9d3932a20c3d401a817de1b1e5cc2755">配置防火墙</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-a3f6505842c142a39d8c62662d18001a">Clash 配置</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-df1826be95084277b09d7191bbd272b7">网卡配置</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-eeadf77eb9c54a48acbcf2cdd6ebbae1">小结</a></div></aside><h3 id="heading-cafccb348a9344b79af54a99ebb2868b" class="Heading Heading--3 "><a class="Anchor" href="#heading-cafccb348a9344b79af54a99ebb2868b" aria-label="Anchor">#</a><span class="SemanticString">配置防火墙</span></h3><h3 id="heading-9d3932a20c3d401a817de1b1e5cc2755" class="Heading Heading--3 "><a class="Anchor" href="#heading-9d3932a20c3d401a817de1b1e5cc2755" aria-label="Anchor">#</a><span class="SemanticString">配置防火墙</span></h3><p class="Paragraph ">配置相关的代理软件</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/d7a233c5-004b-4efd-8b92-f21f8e4c82c3/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466ZWPJCXTG%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDfMrw9QU6ll%2BoI8ET7JuJV4Qu5fHWZ7%2FFMUPYASiS3kgIgHWK0PDjHpWb3tE6%2BSOPEIRIwdBup9JMA9ia%2FmlN6%2FRoqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDFaPzrd4j7dyYCRMvCrcA6zOs26t9ocf5kDHsnIUIl%2BIDoD67mwpdnKBrj%2FkyUsrwDZVpthBEToLOd%2BQTGSaoOEcK4XxzL47d16YO0DR9oG5TyxcgsPNIY7F5BNoMZIQ29b2C0h1Q2scQm%2Fa10ZyE9cFINH90t4HUsbIXnZ1fw1XvZy2KH6zNZSd38pL6XfAzRr44joNvClpncbF5ePRU6W6I5F3L3tbZ%2F8hK20SQQcoaevOi8ELaHvRAxscNDlMUH76RIvDrhkjHgl5mEa7nlYXeIGo9nyfe4uYDjJvi5QDJw%2FL0aXl8ouTPX6D570UZVb4MJ4WalbTgm4fpyMGg5i%2BqeRKw%2FTE2RnFRpgaVzNbCibQ2SAg27f0x3XAG0ezaIixme5lMc9SnchNrvjDS2zmoJl5i0ljVF1O2vRoMOCZ%2Bki3xGhJUn3yR1Zprqpb89YrI5F6Dt1aXdsSx2B585BzXIKMSCtQ0t8XLuP4ZzZ3TOMbNkt66%2B7RgVqXDXCoJRho3xU9c7z0G9N93GhYgq%2FutOxhpDyvX%2F%2Fbu1bI0emjNyvYXvYQThiC1doWPhVmCqIZSE2hYZn2ghLTSJ%2Fz3oA23CJlCwitJbj9XM2IbpCD7iwYMcr3nw7qrwrtkoqiCOMMjCfvqTdZey5hMJ%2B1j9kGOqUBaDQuyO71XoBRJaVOAEhqYLRSMiri9N5uaXYYC3s3BvxsgrVxj9XI%2Bv0RUyOKy1VQ3cs%2B8zEIldsRnZ%2FfpVeuHqZ59BiqCISRMwmHNGaiDMYZaRAmKXdK8eAW5qcDOp8eZiS3n0KTi6GMwBxTJWpj1j9EastTAhkBlIU%2F6BH8od6VdNsSHJWLj%2BRVRF3TciFdKRhCzWW9i%2FACdFLXKvEhWG27IUzZ&X-Amz-Signature=4efa2f7dc5e61819a6ef761330474b03a7ee3b50e0b085b40ea6ad8fcd3c73fa&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=d86a458ff2c5d51e&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph ">这一步是配置防火墙</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/6c9ec68e-ac6a-472f-84a7-f9d2da12c286/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466ZWPJCXTG%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDfMrw9QU6ll%2BoI8ET7JuJV4Qu5fHWZ7%2FFMUPYASiS3kgIgHWK0PDjHpWb3tE6%2BSOPEIRIwdBup9JMA9ia%2FmlN6%2FRoqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDFaPzrd4j7dyYCRMvCrcA6zOs26t9ocf5kDHsnIUIl%2BIDoD67mwpdnKBrj%2FkyUsrwDZVpthBEToLOd%2BQTGSaoOEcK4XxzL47d16YO0DR9oG5TyxcgsPNIY7F5BNoMZIQ29b2C0h1Q2scQm%2Fa10ZyE9cFINH90t4HUsbIXnZ1fw1XvZy2KH6zNZSd38pL6XfAzRr44joNvClpncbF5ePRU6W6I5F3L3tbZ%2F8hK20SQQcoaevOi8ELaHvRAxscNDlMUH76RIvDrhkjHgl5mEa7nlYXeIGo9nyfe4uYDjJvi5QDJw%2FL0aXl8ouTPX6D570UZVb4MJ4WalbTgm4fpyMGg5i%2BqeRKw%2FTE2RnFRpgaVzNbCibQ2SAg27f0x3XAG0ezaIixme5lMc9SnchNrvjDS2zmoJl5i0ljVF1O2vRoMOCZ%2Bki3xGhJUn3yR1Zprqpb89YrI5F6Dt1aXdsSx2B585BzXIKMSCtQ0t8XLuP4ZzZ3TOMbNkt66%2B7RgVqXDXCoJRho3xU9c7z0G9N93GhYgq%2FutOxhpDyvX%2F%2Fbu1bI0emjNyvYXvYQThiC1doWPhVmCqIZSE2hYZn2ghLTSJ%2Fz3oA23CJlCwitJbj9XM2IbpCD7iwYMcr3nw7qrwrtkoqiCOMMjCfvqTdZey5hMJ%2B1j9kGOqUBaDQuyO71XoBRJaVOAEhqYLRSMiri9N5uaXYYC3s3BvxsgrVxj9XI%2Bv0RUyOKy1VQ3cs%2B8zEIldsRnZ%2FfpVeuHqZ59BiqCISRMwmHNGaiDMYZaRAmKXdK8eAW5qcDOp8eZiS3n0KTi6GMwBxTJWpj1j9EastTAhkBlIU%2F6BH8od6VdNsSHJWLj%2BRVRF3TciFdKRhCzWW9i%2FACdFLXKvEhWG27IUzZ&X-Amz-Signature=e90bacca4f82e2a57d36305f4d4c361edf9db7a0fb5d05faed267325fbce1fa5&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=85236784c9c74a78&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph ">勾选网络用到的种类</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/71e61063-a9e8-4b7a-adb2-03353856980d/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466ZWPJCXTG%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDfMrw9QU6ll%2BoI8ET7JuJV4Qu5fHWZ7%2FFMUPYASiS3kgIgHWK0PDjHpWb3tE6%2BSOPEIRIwdBup9JMA9ia%2FmlN6%2FRoqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDFaPzrd4j7dyYCRMvCrcA6zOs26t9ocf5kDHsnIUIl%2BIDoD67mwpdnKBrj%2FkyUsrwDZVpthBEToLOd%2BQTGSaoOEcK4XxzL47d16YO0DR9oG5TyxcgsPNIY7F5BNoMZIQ29b2C0h1Q2scQm%2Fa10ZyE9cFINH90t4HUsbIXnZ1fw1XvZy2KH6zNZSd38pL6XfAzRr44joNvClpncbF5ePRU6W6I5F3L3tbZ%2F8hK20SQQcoaevOi8ELaHvRAxscNDlMUH76RIvDrhkjHgl5mEa7nlYXeIGo9nyfe4uYDjJvi5QDJw%2FL0aXl8ouTPX6D570UZVb4MJ4WalbTgm4fpyMGg5i%2BqeRKw%2FTE2RnFRpgaVzNbCibQ2SAg27f0x3XAG0ezaIixme5lMc9SnchNrvjDS2zmoJl5i0ljVF1O2vRoMOCZ%2Bki3xGhJUn3yR1Zprqpb89YrI5F6Dt1aXdsSx2B585BzXIKMSCtQ0t8XLuP4ZzZ3TOMbNkt66%2B7RgVqXDXCoJRho3xU9c7z0G9N93GhYgq%2FutOxhpDyvX%2F%2Fbu1bI0emjNyvYXvYQThiC1doWPhVmCqIZSE2hYZn2ghLTSJ%2Fz3oA23CJlCwitJbj9XM2IbpCD7iwYMcr3nw7qrwrtkoqiCOMMjCfvqTdZey5hMJ%2B1j9kGOqUBaDQuyO71XoBRJaVOAEhqYLRSMiri9N5uaXYYC3s3BvxsgrVxj9XI%2Bv0RUyOKy1VQ3cs%2B8zEIldsRnZ%2FfpVeuHqZ59BiqCISRMwmHNGaiDMYZaRAmKXdK8eAW5qcDOp8eZiS3n0KTi6GMwBxTJWpj1j9EastTAhkBlIU%2F6BH8od6VdNsSHJWLj%2BRVRF3TciFdKRhCzWW9i%2FACdFLXKvEhWG27IUzZ&X-Amz-Signature=624c520bfef0d7aed0a6cd5871353c30182fdb5264cb2db98f8f5357ec11d8f4&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=b88004830c4b11b0&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><h3 id="heading-a3f6505842c142a39d8c62662d18001a" class="Heading Heading--3 "><a class="Anchor" href="#heading-a3f6505842c142a39d8c62662d18001a" aria-label="Anchor">#</a><span class="SemanticString">Clash 配置</span></h3><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/b2c2f5f7-db95-45c0-829d-d48e89a963bf/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466ZWPJCXTG%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDfMrw9QU6ll%2BoI8ET7JuJV4Qu5fHWZ7%2FFMUPYASiS3kgIgHWK0PDjHpWb3tE6%2BSOPEIRIwdBup9JMA9ia%2FmlN6%2FRoqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDFaPzrd4j7dyYCRMvCrcA6zOs26t9ocf5kDHsnIUIl%2BIDoD67mwpdnKBrj%2FkyUsrwDZVpthBEToLOd%2BQTGSaoOEcK4XxzL47d16YO0DR9oG5TyxcgsPNIY7F5BNoMZIQ29b2C0h1Q2scQm%2Fa10ZyE9cFINH90t4HUsbIXnZ1fw1XvZy2KH6zNZSd38pL6XfAzRr44joNvClpncbF5ePRU6W6I5F3L3tbZ%2F8hK20SQQcoaevOi8ELaHvRAxscNDlMUH76RIvDrhkjHgl5mEa7nlYXeIGo9nyfe4uYDjJvi5QDJw%2FL0aXl8ouTPX6D570UZVb4MJ4WalbTgm4fpyMGg5i%2BqeRKw%2FTE2RnFRpgaVzNbCibQ2SAg27f0x3XAG0ezaIixme5lMc9SnchNrvjDS2zmoJl5i0ljVF1O2vRoMOCZ%2Bki3xGhJUn3yR1Zprqpb89YrI5F6Dt1aXdsSx2B585BzXIKMSCtQ0t8XLuP4ZzZ3TOMbNkt66%2B7RgVqXDXCoJRho3xU9c7z0G9N93GhYgq%2FutOxhpDyvX%2F%2Fbu1bI0emjNyvYXvYQThiC1doWPhVmCqIZSE2hYZn2ghLTSJ%2Fz3oA23CJlCwitJbj9XM2IbpCD7iwYMcr3nw7qrwrtkoqiCOMMjCfvqTdZey5hMJ%2B1j9kGOqUBaDQuyO71XoBRJaVOAEhqYLRSMiri9N5uaXYYC3s3BvxsgrVxj9XI%2Bv0RUyOKy1VQ3cs%2B8zEIldsRnZ%2FfpVeuHqZ59BiqCISRMwmHNGaiDMYZaRAmKXdK8eAW5qcDOp8eZiS3n0KTi6GMwBxTJWpj1j9EastTAhkBlIU%2F6BH8od6VdNsSHJWLj%2BRVRF3TciFdKRhCzWW9i%2FACdFLXKvEhWG27IUzZ&X-Amz-Signature=de2df3c1e7572f14f4c1d122883c4eb35710800398abda4c7b14558abf11da08&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=305a9a4d6ae6a631&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><h3 id="heading-df1826be95084277b09d7191bbd272b7" class="Heading Heading--3 "><a class="Anchor" href="#heading-df1826be95084277b09d7191bbd272b7" aria-label="Anchor">#</a><span class="SemanticString">网卡配置</span></h3><p class="Paragraph ">控制面板-网络共享-更改网卡配置</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/6cc29020-68cf-491d-9009-722a2da5eb5b/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466ZWPJCXTG%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDfMrw9QU6ll%2BoI8ET7JuJV4Qu5fHWZ7%2FFMUPYASiS3kgIgHWK0PDjHpWb3tE6%2BSOPEIRIwdBup9JMA9ia%2FmlN6%2FRoqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDFaPzrd4j7dyYCRMvCrcA6zOs26t9ocf5kDHsnIUIl%2BIDoD67mwpdnKBrj%2FkyUsrwDZVpthBEToLOd%2BQTGSaoOEcK4XxzL47d16YO0DR9oG5TyxcgsPNIY7F5BNoMZIQ29b2C0h1Q2scQm%2Fa10ZyE9cFINH90t4HUsbIXnZ1fw1XvZy2KH6zNZSd38pL6XfAzRr44joNvClpncbF5ePRU6W6I5F3L3tbZ%2F8hK20SQQcoaevOi8ELaHvRAxscNDlMUH76RIvDrhkjHgl5mEa7nlYXeIGo9nyfe4uYDjJvi5QDJw%2FL0aXl8ouTPX6D570UZVb4MJ4WalbTgm4fpyMGg5i%2BqeRKw%2FTE2RnFRpgaVzNbCibQ2SAg27f0x3XAG0ezaIixme5lMc9SnchNrvjDS2zmoJl5i0ljVF1O2vRoMOCZ%2Bki3xGhJUn3yR1Zprqpb89YrI5F6Dt1aXdsSx2B585BzXIKMSCtQ0t8XLuP4ZzZ3TOMbNkt66%2B7RgVqXDXCoJRho3xU9c7z0G9N93GhYgq%2FutOxhpDyvX%2F%2Fbu1bI0emjNyvYXvYQThiC1doWPhVmCqIZSE2hYZn2ghLTSJ%2Fz3oA23CJlCwitJbj9XM2IbpCD7iwYMcr3nw7qrwrtkoqiCOMMjCfvqTdZey5hMJ%2B1j9kGOqUBaDQuyO71XoBRJaVOAEhqYLRSMiri9N5uaXYYC3s3BvxsgrVxj9XI%2Bv0RUyOKy1VQ3cs%2B8zEIldsRnZ%2FfpVeuHqZ59BiqCISRMwmHNGaiDMYZaRAmKXdK8eAW5qcDOp8eZiS3n0KTi6GMwBxTJWpj1j9EastTAhkBlIU%2F6BH8od6VdNsSHJWLj%2BRVRF3TciFdKRhCzWW9i%2FACdFLXKvEhWG27IUzZ&X-Amz-Signature=8407435d8a823801cac543c1f28cc0d48fbf7ffeb1683ee292423a53b81b8ec6&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=7cc9c1c1bc551807&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><p class="Paragraph ">接下来的是关于你想共享的网卡，一般为热点，如果找不到，可以开关一下你的热点，然后可以确定你要用的那个热点网络</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/7d0d7f05-e58e-4462-8697-b4c718048340/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466ZWPJCXTG%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDfMrw9QU6ll%2BoI8ET7JuJV4Qu5fHWZ7%2FFMUPYASiS3kgIgHWK0PDjHpWb3tE6%2BSOPEIRIwdBup9JMA9ia%2FmlN6%2FRoqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDFaPzrd4j7dyYCRMvCrcA6zOs26t9ocf5kDHsnIUIl%2BIDoD67mwpdnKBrj%2FkyUsrwDZVpthBEToLOd%2BQTGSaoOEcK4XxzL47d16YO0DR9oG5TyxcgsPNIY7F5BNoMZIQ29b2C0h1Q2scQm%2Fa10ZyE9cFINH90t4HUsbIXnZ1fw1XvZy2KH6zNZSd38pL6XfAzRr44joNvClpncbF5ePRU6W6I5F3L3tbZ%2F8hK20SQQcoaevOi8ELaHvRAxscNDlMUH76RIvDrhkjHgl5mEa7nlYXeIGo9nyfe4uYDjJvi5QDJw%2FL0aXl8ouTPX6D570UZVb4MJ4WalbTgm4fpyMGg5i%2BqeRKw%2FTE2RnFRpgaVzNbCibQ2SAg27f0x3XAG0ezaIixme5lMc9SnchNrvjDS2zmoJl5i0ljVF1O2vRoMOCZ%2Bki3xGhJUn3yR1Zprqpb89YrI5F6Dt1aXdsSx2B585BzXIKMSCtQ0t8XLuP4ZzZ3TOMbNkt66%2B7RgVqXDXCoJRho3xU9c7z0G9N93GhYgq%2FutOxhpDyvX%2F%2Fbu1bI0emjNyvYXvYQThiC1doWPhVmCqIZSE2hYZn2ghLTSJ%2Fz3oA23CJlCwitJbj9XM2IbpCD7iwYMcr3nw7qrwrtkoqiCOMMjCfvqTdZey5hMJ%2B1j9kGOqUBaDQuyO71XoBRJaVOAEhqYLRSMiri9N5uaXYYC3s3BvxsgrVxj9XI%2Bv0RUyOKy1VQ3cs%2B8zEIldsRnZ%2FfpVeuHqZ59BiqCISRMwmHNGaiDMYZaRAmKXdK8eAW5qcDOp8eZiS3n0KTi6GMwBxTJWpj1j9EastTAhkBlIU%2F6BH8od6VdNsSHJWLj%2BRVRF3TciFdKRhCzWW9i%2FACdFLXKvEhWG27IUzZ&X-Amz-Signature=59c950e229ae8b3b2def2a0e3a3eb712215973dc148c36ada5064bea929da35d&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=57ddf5243bff6284&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/9288d8e1-aa37-4fb0-8406-0a45c368e151/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466ZWPJCXTG%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDfMrw9QU6ll%2BoI8ET7JuJV4Qu5fHWZ7%2FFMUPYASiS3kgIgHWK0PDjHpWb3tE6%2BSOPEIRIwdBup9JMA9ia%2FmlN6%2FRoqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDFaPzrd4j7dyYCRMvCrcA6zOs26t9ocf5kDHsnIUIl%2BIDoD67mwpdnKBrj%2FkyUsrwDZVpthBEToLOd%2BQTGSaoOEcK4XxzL47d16YO0DR9oG5TyxcgsPNIY7F5BNoMZIQ29b2C0h1Q2scQm%2Fa10ZyE9cFINH90t4HUsbIXnZ1fw1XvZy2KH6zNZSd38pL6XfAzRr44joNvClpncbF5ePRU6W6I5F3L3tbZ%2F8hK20SQQcoaevOi8ELaHvRAxscNDlMUH76RIvDrhkjHgl5mEa7nlYXeIGo9nyfe4uYDjJvi5QDJw%2FL0aXl8ouTPX6D570UZVb4MJ4WalbTgm4fpyMGg5i%2BqeRKw%2FTE2RnFRpgaVzNbCibQ2SAg27f0x3XAG0ezaIixme5lMc9SnchNrvjDS2zmoJl5i0ljVF1O2vRoMOCZ%2Bki3xGhJUn3yR1Zprqpb89YrI5F6Dt1aXdsSx2B585BzXIKMSCtQ0t8XLuP4ZzZ3TOMbNkt66%2B7RgVqXDXCoJRho3xU9c7z0G9N93GhYgq%2FutOxhpDyvX%2F%2Fbu1bI0emjNyvYXvYQThiC1doWPhVmCqIZSE2hYZn2ghLTSJ%2Fz3oA23CJlCwitJbj9XM2IbpCD7iwYMcr3nw7qrwrtkoqiCOMMjCfvqTdZey5hMJ%2B1j9kGOqUBaDQuyO71XoBRJaVOAEhqYLRSMiri9N5uaXYYC3s3BvxsgrVxj9XI%2Bv0RUyOKy1VQ3cs%2B8zEIldsRnZ%2FfpVeuHqZ59BiqCISRMwmHNGaiDMYZaRAmKXdK8eAW5qcDOp8eZiS3n0KTi6GMwBxTJWpj1j9EastTAhkBlIU%2F6BH8od6VdNsSHJWLj%2BRVRF3TciFdKRhCzWW9i%2FACdFLXKvEhWG27IUzZ&X-Amz-Signature=df81f8c3126b7b2bb363240d45d43c446b5b3d6e4530028f6ff7a75e3e88bb70&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=3b968d2340a89a29&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/28d9f8e3-02cd-453c-9eb8-0598f370411f/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466ZWPJCXTG%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDfMrw9QU6ll%2BoI8ET7JuJV4Qu5fHWZ7%2FFMUPYASiS3kgIgHWK0PDjHpWb3tE6%2BSOPEIRIwdBup9JMA9ia%2FmlN6%2FRoqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDFaPzrd4j7dyYCRMvCrcA6zOs26t9ocf5kDHsnIUIl%2BIDoD67mwpdnKBrj%2FkyUsrwDZVpthBEToLOd%2BQTGSaoOEcK4XxzL47d16YO0DR9oG5TyxcgsPNIY7F5BNoMZIQ29b2C0h1Q2scQm%2Fa10ZyE9cFINH90t4HUsbIXnZ1fw1XvZy2KH6zNZSd38pL6XfAzRr44joNvClpncbF5ePRU6W6I5F3L3tbZ%2F8hK20SQQcoaevOi8ELaHvRAxscNDlMUH76RIvDrhkjHgl5mEa7nlYXeIGo9nyfe4uYDjJvi5QDJw%2FL0aXl8ouTPX6D570UZVb4MJ4WalbTgm4fpyMGg5i%2BqeRKw%2FTE2RnFRpgaVzNbCibQ2SAg27f0x3XAG0ezaIixme5lMc9SnchNrvjDS2zmoJl5i0ljVF1O2vRoMOCZ%2Bki3xGhJUn3yR1Zprqpb89YrI5F6Dt1aXdsSx2B585BzXIKMSCtQ0t8XLuP4ZzZ3TOMbNkt66%2B7RgVqXDXCoJRho3xU9c7z0G9N93GhYgq%2FutOxhpDyvX%2F%2Fbu1bI0emjNyvYXvYQThiC1doWPhVmCqIZSE2hYZn2ghLTSJ%2Fz3oA23CJlCwitJbj9XM2IbpCD7iwYMcr3nw7qrwrtkoqiCOMMjCfvqTdZey5hMJ%2B1j9kGOqUBaDQuyO71XoBRJaVOAEhqYLRSMiri9N5uaXYYC3s3BvxsgrVxj9XI%2Bv0RUyOKy1VQ3cs%2B8zEIldsRnZ%2FfpVeuHqZ59BiqCISRMwmHNGaiDMYZaRAmKXdK8eAW5qcDOp8eZiS3n0KTi6GMwBxTJWpj1j9EastTAhkBlIU%2F6BH8od6VdNsSHJWLj%2BRVRF3TciFdKRhCzWW9i%2FACdFLXKvEhWG27IUzZ&X-Amz-Signature=5068995b6dc0c14369ae93ce908aec335b3491bb004e1cb2c884a806da47ffa1&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=9ea07ec9a0f51e31&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/96a38dbf-459b-472b-8803-8bf88aafee13/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466ZWPJCXTG%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDfMrw9QU6ll%2BoI8ET7JuJV4Qu5fHWZ7%2FFMUPYASiS3kgIgHWK0PDjHpWb3tE6%2BSOPEIRIwdBup9JMA9ia%2FmlN6%2FRoqiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDFaPzrd4j7dyYCRMvCrcA6zOs26t9ocf5kDHsnIUIl%2BIDoD67mwpdnKBrj%2FkyUsrwDZVpthBEToLOd%2BQTGSaoOEcK4XxzL47d16YO0DR9oG5TyxcgsPNIY7F5BNoMZIQ29b2C0h1Q2scQm%2Fa10ZyE9cFINH90t4HUsbIXnZ1fw1XvZy2KH6zNZSd38pL6XfAzRr44joNvClpncbF5ePRU6W6I5F3L3tbZ%2F8hK20SQQcoaevOi8ELaHvRAxscNDlMUH76RIvDrhkjHgl5mEa7nlYXeIGo9nyfe4uYDjJvi5QDJw%2FL0aXl8ouTPX6D570UZVb4MJ4WalbTgm4fpyMGg5i%2BqeRKw%2FTE2RnFRpgaVzNbCibQ2SAg27f0x3XAG0ezaIixme5lMc9SnchNrvjDS2zmoJl5i0ljVF1O2vRoMOCZ%2Bki3xGhJUn3yR1Zprqpb89YrI5F6Dt1aXdsSx2B585BzXIKMSCtQ0t8XLuP4ZzZ3TOMbNkt66%2B7RgVqXDXCoJRho3xU9c7z0G9N93GhYgq%2FutOxhpDyvX%2F%2Fbu1bI0emjNyvYXvYQThiC1doWPhVmCqIZSE2hYZn2ghLTSJ%2Fz3oA23CJlCwitJbj9XM2IbpCD7iwYMcr3nw7qrwrtkoqiCOMMjCfvqTdZey5hMJ%2B1j9kGOqUBaDQuyO71XoBRJaVOAEhqYLRSMiri9N5uaXYYC3s3BvxsgrVxj9XI%2Bv0RUyOKy1VQ3cs%2B8zEIldsRnZ%2FfpVeuHqZ59BiqCISRMwmHNGaiDMYZaRAmKXdK8eAW5qcDOp8eZiS3n0KTi6GMwBxTJWpj1j9EastTAhkBlIU%2F6BH8od6VdNsSHJWLj%2BRVRF3TciFdKRhCzWW9i%2FACdFLXKvEhWG27IUzZ&X-Amz-Signature=0e3e5256a6d0c2e2dafa23993fc8b803ee97955562dfb94b214d762083a5f181&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=9a4662f34d717c03&x-notion-source=api" alt="" loading="lazy" /></figure></div><h3 id="heading-eeadf77eb9c54a48acbcf2cdd6ebbae1" class="Heading Heading--3 "><a class="Anchor" href="#heading-eeadf77eb9c54a48acbcf2cdd6ebbae1" aria-label="Anchor">#</a><span class="SemanticString">小结</span></h3><p class="Paragraph ">目前这种方式还存在bug比如共享Wi-Fi 可能连接不上，需要很麻烦的配置。不过我用这个Tun 模式仅仅是为了Arc 浏览器。</p>
   </main>
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"

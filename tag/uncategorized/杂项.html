@@ -15,6 +15,7 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css">
 <!-- Favicon -->
 
 <style>
@@ -79,13 +80,37 @@
       return theme === "dark" ? "暗色" : "亮色";
     }
 
-    function getThemeSymbol(theme) {
-      return theme === "dark" ? "夜间" : "日间";
-    }
-
     function getOppositeTheme(theme) {
       return theme === "dark" ? "light" : "dark";
     }
+
+    const styleKey = "rsnotablog-style";
+    const root = document.documentElement;
+    function applyStyle(style, persist) {
+      root.dataset.style = style === "lines" ? "lines" : "moss";
+      if (persist) {
+        try { localStorage.setItem(styleKey, root.dataset.style); } catch (_) {}
+        const url = new URL(location.href);
+        if (url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+          try { history.replaceState(null, "", url); } catch (_) {}
+        }
+      }
+      const button = document.querySelector("[data-style-toggle]");
+      if (button) {
+        const lines = root.dataset.style === "lines";
+        button.title = lines ? "切换到苔藓绿" : "切换到线条风";
+        button.setAttribute("aria-label", button.title);
+        button.setAttribute("aria-pressed", String(lines));
+        button.querySelector("span").textContent = lines ? "苔藓" : "线条";
+      }
+    }
+
+    let style = new URL(location.href).searchParams.get("style");
+    if (!style) {
+      try { style = localStorage.getItem(styleKey); } catch (_) {}
+    }
+    applyStyle(style, false);
 
     function syncThemeLinks(theme) {
       document.querySelectorAll("a[href]").forEach(function (link) {
@@ -95,8 +120,13 @@
         }
 
         try {
-          var url = new URL(href, window.location.href);
+          var url = new URL(href, document.baseURI);
+          if (!url.pathname.endsWith(".html")) return;
+          if (url.protocol !== location.protocol || url.host !== location.host) return;
           url.searchParams.set("theme", theme);
+          if (location.protocol === "file:" || location.search.includes("style=")) {
+            url.searchParams.set("style", root.dataset.style);
+          }
           link.setAttribute("href", url.pathname + url.search + url.hash);
         } catch (_) {}
       });
@@ -118,8 +148,6 @@
     function syncThemeControls(theme) {
       var buttons = document.querySelectorAll("[data-theme-toggle]");
       buttons.forEach(function (button) {
-        var icon = button.querySelector("[data-theme-icon]");
-        var label = button.querySelector("[data-theme-label]");
         var currentThemeLabel = getThemeLabel(theme);
         var nextThemeLabel = getThemeLabel(getOppositeTheme(theme));
 
@@ -127,8 +155,6 @@
         button.setAttribute("title", "当前主题：" + currentThemeLabel + "。点击切换到" + nextThemeLabel);
         button.setAttribute("data-theme-current", theme);
 
-        if (icon) icon.textContent = getThemeSymbol(theme);
-        if (label) label.textContent = currentThemeLabel;
       });
     }
 
@@ -148,7 +174,7 @@
 
       var meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute("content", theme === "dark" ? "#101418" : "#fbfaf7");
+        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
       }
 
       if (shouldPersist) {
@@ -163,12 +189,22 @@
 
     window.__applyTheme = applyTheme;
     window.__toggleTheme = function () {
-      applyTheme(getResolvedTheme() === "dark" ? "light" : "dark", true);
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
     };
 
     applyTheme(getResolvedTheme(), false);
 
     document.addEventListener("DOMContentLoaded", function () {
+      applyStyle(root.dataset.style, false);
+      const styleButton = document.querySelector("[data-style-toggle]");
+      if (styleButton) styleButton.addEventListener("click", () => {
+        applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
+        applyTheme(root.dataset.theme, false);
+        window.dispatchEvent(new Event("resize"));
+      });
+      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
+        syncThemeLinks(root.dataset.theme);
+      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -263,217 +299,217 @@
   
     <meta property="og:image" content="😷">
   
-  <style>
-    .DateTagBar {
-      margin-top: 1.0rem;
-    }
-  </style>
 </head>
 
 <body>
-  <nav class="Navbar">
-  <a href="..&#x2F;../index.html">
-    <div class="Navbar__Btn">
-      
+  <nav class="Navbar" aria-label="主导航">
+  <div class="Navbar__Inner">
+    <a class="Navbar__Home" href="..&#x2F;../index.html">
+      <svg width="36" height="26" viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         
-          <span class="inline-img-icon">🥥</span>&nbsp;
+        <path transform="translate(0 0)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
         
+        <path transform="translate(0 4)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 8)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 12)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+      </svg>
+      首页
+    </a>
+    <button type="button" class="Navbar__Menu" aria-expanded="false" aria-controls="nav-links" aria-label="栏目菜单">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
+    </button>
+    <div class="Navbar__Links" id="nav-links">
       
-      <span>Home</span>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">杂项</a>
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">About</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">OneDrive Vercel  立即上手</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">blog mark</a>
+      
+      
+      
+      
+      
+      
     </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">😷</span>&nbsp;
-        
-      
-      <span>杂项</span>
+    <div class="Navbar__Tools">
+      <a href="..&#x2F;../index.html#article-search" aria-label="搜索全部文章" title="搜索全部文章">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      </a>
+      <button type="button" data-style-toggle aria-label="切换到线条风">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 12 3 21 8 12 13Z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg>
+        <span>线条</span>
+      </button>
+      <button type="button" data-theme-toggle aria-label="切换明暗主题">
+        <svg class="Navbar__Moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></svg>
+        <svg class="Navbar__Sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+      </button>
     </div>
-  </a>
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🎶</span>&nbsp;
-        
-      
-      <span>Note</span>
-    </div>
-  </a>
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🤓</span>&nbsp;
-        
-      
-      <span>About</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">☁️</span>&nbsp;
-        
-      
-      <span>OneDrive Vercel  立即上手</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🥅</span>&nbsp;
-        
-      
-      <span>blog mark</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  <div class="Navbar__Spacer"></div>
-  <button class="Navbar__Btn Navbar__ThemeToggle" type="button" data-theme-toggle>
-    <span class="Navbar__ThemeToggleIcon" data-theme-icon>日间</span>
-    <span data-theme-label>亮色</span>
-  </button>
+  </div>
 </nav>
+<script>
+  (() => {
+    const nav = document.querySelector('.Navbar');
+    const menu = nav.querySelector('.Navbar__Menu');
+    const links = nav.querySelector('.Navbar__Links');
+    const path = location.pathname.replace(/\/$/, '/index.html');
+    for (const link of nav.querySelectorAll('.Navbar__Home, .Navbar__Links a')) {
+      if (new URL(link.href).pathname === path) link.setAttribute('aria-current', 'page');
+    }
+    function close() {
+      menu.setAttribute('aria-expanded', 'false');
+    }
+    menu.addEventListener('click', () => {
+      menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        close();
+        menu.focus();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!menu.contains(event.target)) close();
+    });
+    nav.addEventListener('focusout', event => {
+      if (!nav.contains(event.relatedTarget)) close();
+    });
+    // Long Notion page names can require a menu even on a wide screen.
+    function fit() {
+      nav.classList.remove('is-compact');
+      nav.classList.toggle('is-compact', links.scrollWidth > links.clientWidth + 1);
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    document.fonts.ready.then(fit);
+  })();
+</script>
 
-  <header class="Header">
+  <header class="Header PostHead">
+  
+  <div class="PostHead__Cover">
+    <img src="https:&#x2F;&#x2F;images.unsplash.com&#x2F;photo-1568667256549-094345857637?ixlib=rb-4.0.3&amp;q=85&amp;fm=jpg&amp;crop=entropy&amp;cs=srgb" alt="" onerror="this.parentElement.remove()">
+  </div>
+  
+  <h1>
     
-      <div class="Header__Cover">
-        <img src="https:&#x2F;&#x2F;images.unsplash.com&#x2F;photo-1568667256549-094345857637?ixlib=rb-4.0.3&amp;q=85&amp;fm=jpg&amp;crop=entropy&amp;cs=srgb">
-      </div>
+      
+        <span aria-hidden="true">😷</span>
+      
     
-    <div class="Header__Spacer ">
-    </div>
+    杂项
+  </h1>
+  
+  <div class="PostHead__Meta ArticleItem__Tags">
     
-      <div class="Header__Icon">
-        
-          <span class="inline-img-icon">😷</span>
-        
-      </div>
+      <time datetime="2025-05-13">2025-05-13</time>
     
-    <h1 class="Header__Title">杂项</h1>
     
-      <div class="DateTagBar">
-        
-          <span class="DateTagBar__Item DateTagBar__Date">Posted on 2025-05-13</span>
-        
-        
-      </div>
-    
-  </header>
+  </div>
+  
+</header>
+
   <main class="PageRoot">
     <div class="Callout ColorfulBlock--BgGray"><div class="Callout__Icon">💡</div><div class="Callout__Content"><strong>Ch549参考资料</strong>密码是vm51</div></div><p class="Paragraph "></p><p class="Paragraph ">答辩</p><div class="Divider"></div><div class="ColumnList"><div class="Column" style="flex: 0.5; width: 50%; min-width: 0;"><p class="Paragraph "><a class="Mention" href="https://app.notion.com/p/416f625ea0ed4a99b783141e7724c4bc">CH32V307的配置痛点</a>  学习经历</p><p class="Paragraph "></p></div>
-<div class="Column" style="flex: 0.5; width: 50%; min-width: 0;"><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/5d8874c0-4d1b-4e23-ac8b-5ee340fbb2b2/material.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466UPWGKLN3%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153839Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJGMEQCIEhUZfGVLFJg%2Bx%2BJY8CI0vulpnATFsww7dzdMXcNVp0cAiA70XqOtqlT6sDMwfV2Esj7Mh8Sw2r7Z5kXB6C6QGKmaSqIBAi2%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F8BEAAaDDYzNzQyMzE4MzgwNSIMi%2BHM3zu9DpdQgPp6KtwDO1LWajegxO%2FaXk4Y16wdnl0nryh%2FS5tJoZpEzfvHNY2Rs5pYXkgC7gUbNNt8J93ydVnEPVy0dF9iSlcF4KrIKttpUMaP%2FG%2FgsLiFnxeBkYr4dMetd4G08SBmxGaNJCxdloh3MizyMA45KQNqWfISLNZ8fJDd%2F26JPCkbGzLPVuSa417Y4u6w8Aw3pUSKa1bZulINqOAA2PCAPiXkm9zmqd9inaXL2wEkgnR8%2FXquw5QHqqwHESp4xwTBjgGqfmFbutkvmnEqWUFhBvbIuCAgfDB1jc0NI%2Bc30CtV%2BBPYbj4gLtBVOFSkPKFm%2BTVPH4QvJhcCxFZOnV%2FuxXgx0VIXF1SzhXmb8HZsMRjEjmDGbrd7PAUSQQ4Kh6jAPcw032jQ8L821k72yFPtG%2FxUcYSg3%2Bj1VasLYx6zlLkNn2XY4IJgHVCI0rd%2BL0OXmha%2Bj380f0gb6Gg16yzoiV1gok2as31e%2BoCdXJgaaEwj6WK1Tp20gJaMVcjeb4mYTKqxNl%2FC1WTtmNsf0L2T2uEyomsRxSzega3Z5rx56fmBj97XxvizgCaUBvKfMjEQ5mJ8Xh2YWutCqwCL3vIDuHLnix%2F%2FVkjzes27MX%2FlBgBpxSyqL0vLOjyS8b8xoM6q5UAwobaP2QY6pgFVMzyKnDMcUjFTiVB0BaN6kXtqJC6TT77zyO3JuvopOym5smBSFDcKw12YKl4G%2Bhe6bdLvpWbdKmnnr%2F14E8n3S7gp%2F4TIU8NAcyJsju5i40DXRenOvItysQEnCpvn1DuJ75KvclSRi%2BPUdmNQrew%2FvYbcxx%2F2hBeLfOCLgo4SXYtBNCOPnPYjbiB3LV0Q24nMemZh1u9mW058v1cWEJxHLYMwqhj6&X-Amz-Signature=7e76c6ebbf454817147df34399c4ad3e53ef4f296c07e5e1fbe9706c37a42f50&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=12f0de2a7b1535e0&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">material.zip</div></a></div><p class="Paragraph "></p></div>
+<div class="Column" style="flex: 0.5; width: 50%; min-width: 0;"><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/5d8874c0-4d1b-4e23-ac8b-5ee340fbb2b2/material.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466ZVSJDE7M%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161328Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQCOJtO5tLRsEClErNqpqGeOI0YTR1vz24jy4052o%2BxXngIgNo9q2CaH5u%2F6y4w9s3rcCOUJa9UcG4WklwRo5juyUmMqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDMPWL49%2Fap2z89qRpSrcA5FyRhp2A1P6yC6p404N7guv87YyudDuAWyjPDpMofX8HmtxeTUpSYLBmOi75H%2FnyfdHsimhZgg0EmsQUrjXv5ZkG1ezbtO6w9V54debWyP7ZmbJFZaHaoseHac6bz1feZweu10lte2q4JWrgfMpFs6MA1CBWiR1lbznA4OkAqNG2jFZ8QW6p2CRjRBBSTnFCk8tMTnqDnmKM18nu6kdfRWZU7qTjT5zzKKuHTw2%2FYjAFflLld3rl6CbweN83O4mCIM7uY6NqHkbRNmGS0tFTipxDljRuJOWAWt5x31DUrjU8SV5wyDjEViUmj5Cvhv29bMnXN%2BPuBW80M4imt9iFsV3PeCPhrJwYLhZs6W2n9K6aizxL5W7vr5XBVx1C%2FPxsCKuNHc2Vv93fSoiPyr%2FKG9MWcX3w57OXzCIBYIoFIgZbyHheLgmZvGhIRVkPAlc2kOTlIiFbll4aL5N%2Ft1%2FEOHTzi0eoUVxjjUS%2BER9JEUoj5oDJyBNdCP418YxeZO8O%2FCDx%2BwzrxtRHCkD098agp%2BwMQ88lMoFMu9UAp0dFy0rmoNl64%2B6pYvv092T3%2B2xN6xMTl2FG1aIi08Z9jndgS%2BO%2Fln8WZgEekh7kCTrDwnFJIz%2B5tZoVCpBc%2B6wMJC2j9kGOqUByvzoJG%2B70Te0az0G5W67OMAXpNsJZUdKf2F9V8X%2FL2wjsY6oGosK4PIIEY6iIVVLInIDSWj%2Fyp4G0Q%2F%2FRNgXhGsSIPwAxjVu4v2QWZ90pD8QGEae1XeY93S3MGMoFWseVuY7ZU%2B8Ak1CETcuz9DeRHT%2FT7EU6cLyuObzy3s4Y1qGs%2Fl5gKt9pqUcprLQAiqjCVG2B9u6rwyr5SBvpPTBpodAaH4a&X-Amz-Signature=d106013e63e9cc76fa4284935e169de2af21add708055e2093efd7845cbea5b3&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=d579397420c870cf&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">material.zip</div></a></div><p class="Paragraph "></p></div>
 </div>
 <p class="Paragraph "></p>
   </main>

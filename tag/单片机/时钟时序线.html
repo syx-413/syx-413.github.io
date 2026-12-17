@@ -15,6 +15,7 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css">
 <!-- Favicon -->
 
 <style>
@@ -79,13 +80,37 @@
       return theme === "dark" ? "暗色" : "亮色";
     }
 
-    function getThemeSymbol(theme) {
-      return theme === "dark" ? "夜间" : "日间";
-    }
-
     function getOppositeTheme(theme) {
       return theme === "dark" ? "light" : "dark";
     }
+
+    const styleKey = "rsnotablog-style";
+    const root = document.documentElement;
+    function applyStyle(style, persist) {
+      root.dataset.style = style === "lines" ? "lines" : "moss";
+      if (persist) {
+        try { localStorage.setItem(styleKey, root.dataset.style); } catch (_) {}
+        const url = new URL(location.href);
+        if (url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+          try { history.replaceState(null, "", url); } catch (_) {}
+        }
+      }
+      const button = document.querySelector("[data-style-toggle]");
+      if (button) {
+        const lines = root.dataset.style === "lines";
+        button.title = lines ? "切换到苔藓绿" : "切换到线条风";
+        button.setAttribute("aria-label", button.title);
+        button.setAttribute("aria-pressed", String(lines));
+        button.querySelector("span").textContent = lines ? "苔藓" : "线条";
+      }
+    }
+
+    let style = new URL(location.href).searchParams.get("style");
+    if (!style) {
+      try { style = localStorage.getItem(styleKey); } catch (_) {}
+    }
+    applyStyle(style, false);
 
     function syncThemeLinks(theme) {
       document.querySelectorAll("a[href]").forEach(function (link) {
@@ -95,8 +120,13 @@
         }
 
         try {
-          var url = new URL(href, window.location.href);
+          var url = new URL(href, document.baseURI);
+          if (!url.pathname.endsWith(".html")) return;
+          if (url.protocol !== location.protocol || url.host !== location.host) return;
           url.searchParams.set("theme", theme);
+          if (location.protocol === "file:" || location.search.includes("style=")) {
+            url.searchParams.set("style", root.dataset.style);
+          }
           link.setAttribute("href", url.pathname + url.search + url.hash);
         } catch (_) {}
       });
@@ -118,8 +148,6 @@
     function syncThemeControls(theme) {
       var buttons = document.querySelectorAll("[data-theme-toggle]");
       buttons.forEach(function (button) {
-        var icon = button.querySelector("[data-theme-icon]");
-        var label = button.querySelector("[data-theme-label]");
         var currentThemeLabel = getThemeLabel(theme);
         var nextThemeLabel = getThemeLabel(getOppositeTheme(theme));
 
@@ -127,8 +155,6 @@
         button.setAttribute("title", "当前主题：" + currentThemeLabel + "。点击切换到" + nextThemeLabel);
         button.setAttribute("data-theme-current", theme);
 
-        if (icon) icon.textContent = getThemeSymbol(theme);
-        if (label) label.textContent = currentThemeLabel;
       });
     }
 
@@ -148,7 +174,7 @@
 
       var meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute("content", theme === "dark" ? "#101418" : "#fbfaf7");
+        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
       }
 
       if (shouldPersist) {
@@ -163,12 +189,22 @@
 
     window.__applyTheme = applyTheme;
     window.__toggleTheme = function () {
-      applyTheme(getResolvedTheme() === "dark" ? "light" : "dark", true);
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
     };
 
     applyTheme(getResolvedTheme(), false);
 
     document.addEventListener("DOMContentLoaded", function () {
+      applyStyle(root.dataset.style, false);
+      const styleButton = document.querySelector("[data-style-toggle]");
+      if (styleButton) styleButton.addEventListener("click", () => {
+        applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
+        applyTheme(root.dataset.theme, false);
+        window.dispatchEvent(new Event("resize"));
+      });
+      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
+        syncThemeLinks(root.dataset.theme);
+      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -261,210 +297,210 @@
     <meta property="og:description" content="https:&#x2F;&#x2F;prod-files-secure.s3.us-west-2.amazonaws.com&#x2F;64aa22e9-0197-4842-9162-b3bb3494db5f&#x2F;ba49d3e3-3362-480e-b81d-ba4684b6ac6f&#x2F;Untitled.png?X-Amz-Algo...">
   
   
-  <style>
-    .DateTagBar {
-      margin-top: 1.0rem;
-    }
-  </style>
 </head>
 
 <body>
-  <nav class="Navbar">
-  <a href="..&#x2F;../index.html">
-    <div class="Navbar__Btn">
-      
+  <nav class="Navbar" aria-label="主导航">
+  <div class="Navbar__Inner">
+    <a class="Navbar__Home" href="..&#x2F;../index.html">
+      <svg width="36" height="26" viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         
-          <span class="inline-img-icon">🥥</span>&nbsp;
+        <path transform="translate(0 0)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
         
+        <path transform="translate(0 4)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 8)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 12)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+      </svg>
+      首页
+    </a>
+    <button type="button" class="Navbar__Menu" aria-expanded="false" aria-controls="nav-links" aria-label="栏目菜单">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
+    </button>
+    <div class="Navbar__Links" id="nav-links">
       
-      <span>Home</span>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">杂项</a>
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">About</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">OneDrive Vercel  立即上手</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">blog mark</a>
+      
+      
+      
+      
+      
+      
     </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">😷</span>&nbsp;
-        
-      
-      <span>杂项</span>
+    <div class="Navbar__Tools">
+      <a href="..&#x2F;../index.html#article-search" aria-label="搜索全部文章" title="搜索全部文章">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      </a>
+      <button type="button" data-style-toggle aria-label="切换到线条风">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 12 3 21 8 12 13Z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg>
+        <span>线条</span>
+      </button>
+      <button type="button" data-theme-toggle aria-label="切换明暗主题">
+        <svg class="Navbar__Moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></svg>
+        <svg class="Navbar__Sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+      </button>
     </div>
-  </a>
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🎶</span>&nbsp;
-        
-      
-      <span>Note</span>
-    </div>
-  </a>
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🤓</span>&nbsp;
-        
-      
-      <span>About</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">☁️</span>&nbsp;
-        
-      
-      <span>OneDrive Vercel  立即上手</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🥅</span>&nbsp;
-        
-      
-      <span>blog mark</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  <div class="Navbar__Spacer"></div>
-  <button class="Navbar__Btn Navbar__ThemeToggle" type="button" data-theme-toggle>
-    <span class="Navbar__ThemeToggleIcon" data-theme-icon>日间</span>
-    <span data-theme-label>亮色</span>
-  </button>
+  </div>
 </nav>
+<script>
+  (() => {
+    const nav = document.querySelector('.Navbar');
+    const menu = nav.querySelector('.Navbar__Menu');
+    const links = nav.querySelector('.Navbar__Links');
+    const path = location.pathname.replace(/\/$/, '/index.html');
+    for (const link of nav.querySelectorAll('.Navbar__Home, .Navbar__Links a')) {
+      if (new URL(link.href).pathname === path) link.setAttribute('aria-current', 'page');
+    }
+    function close() {
+      menu.setAttribute('aria-expanded', 'false');
+    }
+    menu.addEventListener('click', () => {
+      menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        close();
+        menu.focus();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!menu.contains(event.target)) close();
+    });
+    nav.addEventListener('focusout', event => {
+      if (!nav.contains(event.relatedTarget)) close();
+    });
+    // Long Notion page names can require a menu even on a wide screen.
+    function fit() {
+      nav.classList.remove('is-compact');
+      nav.classList.toggle('is-compact', links.scrollWidth > links.clientWidth + 1);
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    document.fonts.ready.then(fit);
+  })();
+</script>
 
-  <header class="Header">
+  <header class="Header PostHead">
+  
+  <h1>
     
-    <div class="Header__Spacer Header__Spacer--NoCover">
-    </div>
+    时钟时序线
+  </h1>
+  
+  <div class="PostHead__Meta ArticleItem__Tags">
     
-    <h1 class="Header__Title">时钟时序线</h1>
+      <time datetime="2024-02-17">2024-02-17</time>
     
-      <div class="DateTagBar">
-        
-          <span class="DateTagBar__Item DateTagBar__Date">Posted on 2024-02-17</span>
-        
-        
-          <span class="DateTagBar__Item DateTagBar__Tag">
-            <a href="..&#x2F;../tag/单片机.html" class="tag tag-red">单片机</a>
-          </span>
-        
-      </div>
     
-  </header>
+      <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+    
+  </div>
+  
+</header>
+
   <main class="PageRoot">
-    <div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/ba49d3e3-3362-480e-b81d-ba4684b6ac6f/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466VRWGPK2F%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153912Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCBzGnwlEBpNa3j5m%2Fsf3qu5jvzXQjIFtEL0eFOVM7R4AIhAPSmnOyzX90jPSZxKsuw9YHhJbsyLLsDD5EjDn%2FcYATZKogECLX%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1Igy%2FEZ%2Buwo6IdtSLD5Mq3ANzj2zaCaAfzHDpT972HRAvc3kVT6JP%2FPaopOrM35fWNw%2FUdzxeUGwyG8tYJlnbQzUfhaRfe5oiPu71gmG9Yzmk0WqUSsYCrqeW0tLvvdOpJ7tGXryumMnvxpM2udI4iNgYAq9d%2Flb66v8uVIuX2dUgftHy3GrAdzXS%2Btywd4nKPV6BJWOJLD1Z2wLDRsTM62aM6De9lDK35Tkkyd2SckGK7RpJIAMV4VL2pMw0CTqjiVUpkoQZ8IKoFWDl4Zp%2B44DMYt3zBlJFxg5QclDu8AmlvGw7JhrnDDhMNj3QL8IlRg7ywlxTyZbbgmmdO%2FWTkjmy%2BIySazKIqSgwFfpvW5QYgbOeziV3BNaDdSSMPOSWja3ZuOXHL9RIvxje%2Fa6JYYnCCSA5s5I2x6lmo9unJmlKkkc%2BaVyjZZAzq2DMaoBFvZki2Wn4273HbqMX6R3zDuzukMG2ieVKwoWlJoBl7vdOuVW3kd7YmqFDUSJCno1%2BUIPft%2BBsh7uPo%2BwLb3PQ%2BTLpMk16TBqvnj2jtHJ1Qa1uB7%2BgM7aQY2VaFYODy0w7us1CMGiN5VRxIjkDiKtIXcVmfLYAdej5nS2mRxsXeSbQVAjzpPGsY2O6xlBEMNvglEYUsYj%2BIq0kNVMffjCvtI%2FZBjqkATQR%2Fv0Z%2FJbxLO8ceB2JuNhERSqmhllpqiqhhX9nGy3y2y9TuMWz8bVFoZOfcEjITyPK03G4Aog6RWUZfC%2Bn893DFdFICIXUJx9N2ZdUQM9i8eIPHxWf%2Bnl0k6WTYj%2BO0%2F5RgjIBnm4L9THB3G5Qs8C0z1TyYd55lnWWMmgAAqAfcdRAvoXlNmS2R8wfdogAbbgsaJULfqhUMQ9JCt%2BuS9QeGXLf&X-Amz-Signature=7e95028eb8f72497605943e38c9807d1d37af827b30348a45a1ecf39af4d780f&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=1bb24e061eec5fe8&x-notion-source=api" alt="" loading="lazy" /></figure></div><h3 id="heading-920fb4d48c2740a6bf5cb2e548205370" class="Heading Heading--3 "><a class="Anchor" href="#heading-920fb4d48c2740a6bf5cb2e548205370" aria-label="Anchor">#</a><span class="SemanticString">缘由</span></h3><p class="Paragraph ">突发有一天想要一个高质量的时序图来表达自己的想法，就找到了一个开源的方案.</p><p class="Paragraph ">WAVEDROM</p><p class="Paragraph ">效果很好，语法简单，易于上手</p><p class="Paragraph "></p><p class="Paragraph "></p><h3 id="heading-ff243c1359a14dd7b1b8d0ea1383e38a" class="Heading Heading--3 "><a class="Anchor" href="#heading-ff243c1359a14dd7b1b8d0ea1383e38a" aria-label="Anchor">#</a><span class="SemanticString">信号的不同种类</span></h3><p class="Paragraph "><code>wave</code> 后面的每一个都是一个波形甚至<code>.</code> 都是一种表示方式</p><pre class="Code"><code class="language-json">{name:&#39;Alfa&#39;,wave:&#39;01.zx=ud.23.45678&#39;},</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/ab5e0c17-8d4c-4005-b983-c72080a2c6e6/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466VRWGPK2F%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153912Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCBzGnwlEBpNa3j5m%2Fsf3qu5jvzXQjIFtEL0eFOVM7R4AIhAPSmnOyzX90jPSZxKsuw9YHhJbsyLLsDD5EjDn%2FcYATZKogECLX%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1Igy%2FEZ%2Buwo6IdtSLD5Mq3ANzj2zaCaAfzHDpT972HRAvc3kVT6JP%2FPaopOrM35fWNw%2FUdzxeUGwyG8tYJlnbQzUfhaRfe5oiPu71gmG9Yzmk0WqUSsYCrqeW0tLvvdOpJ7tGXryumMnvxpM2udI4iNgYAq9d%2Flb66v8uVIuX2dUgftHy3GrAdzXS%2Btywd4nKPV6BJWOJLD1Z2wLDRsTM62aM6De9lDK35Tkkyd2SckGK7RpJIAMV4VL2pMw0CTqjiVUpkoQZ8IKoFWDl4Zp%2B44DMYt3zBlJFxg5QclDu8AmlvGw7JhrnDDhMNj3QL8IlRg7ywlxTyZbbgmmdO%2FWTkjmy%2BIySazKIqSgwFfpvW5QYgbOeziV3BNaDdSSMPOSWja3ZuOXHL9RIvxje%2Fa6JYYnCCSA5s5I2x6lmo9unJmlKkkc%2BaVyjZZAzq2DMaoBFvZki2Wn4273HbqMX6R3zDuzukMG2ieVKwoWlJoBl7vdOuVW3kd7YmqFDUSJCno1%2BUIPft%2BBsh7uPo%2BwLb3PQ%2BTLpMk16TBqvnj2jtHJ1Qa1uB7%2BgM7aQY2VaFYODy0w7us1CMGiN5VRxIjkDiKtIXcVmfLYAdej5nS2mRxsXeSbQVAjzpPGsY2O6xlBEMNvglEYUsYj%2BIq0kNVMffjCvtI%2FZBjqkATQR%2Fv0Z%2FJbxLO8ceB2JuNhERSqmhllpqiqhhX9nGy3y2y9TuMWz8bVFoZOfcEjITyPK03G4Aog6RWUZfC%2Bn893DFdFICIXUJx9N2ZdUQM9i8eIPHxWf%2Bnl0k6WTYj%2BO0%2F5RgjIBnm4L9THB3G5Qs8C0z1TyYd55lnWWMmgAAqAfcdRAvoXlNmS2R8wfdogAbbgsaJULfqhUMQ9JCt%2BuS9QeGXLf&X-Amz-Signature=af1df826d7d0ae6e229c2751ce62b24ff1fa7fc7835b6cde7b0660ba3cf32679&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=eb362403055a19f1&x-notion-source=api" alt="" loading="lazy" /></figure></div><h3 id="heading-e9c64ef1693f4b7b8de2a6e8d2d8809c" class="Heading Heading--3 "><a class="Anchor" href="#heading-e9c64ef1693f4b7b8de2a6e8d2d8809c" aria-label="Anchor">#</a><span class="SemanticString">时钟线的不同形式</span></h3><p class="Paragraph "></p><pre class="Code"><code class="language-json">{ signal: [
+    <div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/ba49d3e3-3362-480e-b81d-ba4684b6ac6f/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466X2MQ7S7G%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIC5T0xqCtwmHcrTve%2FCd0DGL5TP5rBYfCGUc3D3MTOD1AiEA55o5B9nIYqgZSWMov4e1wKm6Xy0ub2gcmpl8if5jZdkqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDO3ogXZ%2BiTUvgOi0AyrcA202T0wpSZPiIMY2mpsCgtNAI7fjgX7CMzRIZF2kxDk66Jl%2BNZp8%2FzX06uhC59g0QHfpdZLT896WdOFgktr%2B%2FtPfqxtW%2FDJWZi273VabBdhb0uuCx59SOq63Vgdy7ztvaU0%2BA%2Fb56KVsysnMgyQ51AiKJYyNWB4aPMAVqg%2BwWf4SBG9fyPH5MXdUCxdKhtxu1BVgIp4AynUa5rLpk65hINFm%2BCYlTxBxgEiXRtSUySKpATOdv%2F5ef19OSjj6sYI0rsLH6JcH2N21QvtVeFyFwirwcLLwfByL36bRahfQS93i7X0VT4SdVOVQStUXkW2rjf5IzPzF5cYhg8RRltkp2bHZHOBW%2FncY87L8F91I4gb4ADbK2qIfGkybjzSUks69ihQuPdph8p15SRaBE45W1CDnflrxK58X4N1SgJVPiOi%2BE4O6n4xrwh9cNOW8vMBwxYgH3vlKcr6jVGp8AT71UAlC3FzooaRjyZRA60Pqsr6wH1Xnf7RViTxpN4pLy%2FxT7TXSU4aj%2B6RSkx13c3uwWG5zXVxs55VZYVxphp8uVWUP5l76%2FqroRq8MVXRhwIJGxFwUp5rWaw5WnnsB3Z28Gd%2FM%2FmrLMkVRfCTaOmKQQqm%2BkswhLcrVk%2BMR1srKMKK2j9kGOqUBYHgyvH3T9p4I3ejrU2VjpMAvsBrkA9%2B9o05VFkTSsqdCHMghNXhAhtOsIKsxP9TQ192dgCLmm%2F%2FhfVOWbSU7znq%2Bwmk2xuuouSwDMRuniTC7GlDh2ujt28qg8akw1MlsFNwrkjJXsOM9WPYq4NXAxq3FD2pF3Ii06200%2FcmZaEQwt7wjkVtAF28tV6h3H61spM9eJgiU5bWgpw7Ek08W56frKkAS&X-Amz-Signature=016e5888f929c1968fb02f88e63f7675e642781e98f106369d22e81208a6c2e9&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=9dc5d1672f37ef80&x-notion-source=api" alt="" loading="lazy" /></figure></div><h3 id="heading-920fb4d48c2740a6bf5cb2e548205370" class="Heading Heading--3 "><a class="Anchor" href="#heading-920fb4d48c2740a6bf5cb2e548205370" aria-label="Anchor">#</a><span class="SemanticString">缘由</span></h3><p class="Paragraph ">突发有一天想要一个高质量的时序图来表达自己的想法，就找到了一个开源的方案.</p><p class="Paragraph ">WAVEDROM</p><p class="Paragraph ">效果很好，语法简单，易于上手</p><p class="Paragraph "></p><p class="Paragraph "></p><h3 id="heading-ff243c1359a14dd7b1b8d0ea1383e38a" class="Heading Heading--3 "><a class="Anchor" href="#heading-ff243c1359a14dd7b1b8d0ea1383e38a" aria-label="Anchor">#</a><span class="SemanticString">信号的不同种类</span></h3><p class="Paragraph "><code>wave</code> 后面的每一个都是一个波形甚至<code>.</code> 都是一种表示方式</p><pre class="Code"><code class="language-json">{name:&#39;Alfa&#39;,wave:&#39;01.zx=ud.23.45678&#39;},</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/ab5e0c17-8d4c-4005-b983-c72080a2c6e6/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466X2MQ7S7G%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIC5T0xqCtwmHcrTve%2FCd0DGL5TP5rBYfCGUc3D3MTOD1AiEA55o5B9nIYqgZSWMov4e1wKm6Xy0ub2gcmpl8if5jZdkqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDO3ogXZ%2BiTUvgOi0AyrcA202T0wpSZPiIMY2mpsCgtNAI7fjgX7CMzRIZF2kxDk66Jl%2BNZp8%2FzX06uhC59g0QHfpdZLT896WdOFgktr%2B%2FtPfqxtW%2FDJWZi273VabBdhb0uuCx59SOq63Vgdy7ztvaU0%2BA%2Fb56KVsysnMgyQ51AiKJYyNWB4aPMAVqg%2BwWf4SBG9fyPH5MXdUCxdKhtxu1BVgIp4AynUa5rLpk65hINFm%2BCYlTxBxgEiXRtSUySKpATOdv%2F5ef19OSjj6sYI0rsLH6JcH2N21QvtVeFyFwirwcLLwfByL36bRahfQS93i7X0VT4SdVOVQStUXkW2rjf5IzPzF5cYhg8RRltkp2bHZHOBW%2FncY87L8F91I4gb4ADbK2qIfGkybjzSUks69ihQuPdph8p15SRaBE45W1CDnflrxK58X4N1SgJVPiOi%2BE4O6n4xrwh9cNOW8vMBwxYgH3vlKcr6jVGp8AT71UAlC3FzooaRjyZRA60Pqsr6wH1Xnf7RViTxpN4pLy%2FxT7TXSU4aj%2B6RSkx13c3uwWG5zXVxs55VZYVxphp8uVWUP5l76%2FqroRq8MVXRhwIJGxFwUp5rWaw5WnnsB3Z28Gd%2FM%2FmrLMkVRfCTaOmKQQqm%2BkswhLcrVk%2BMR1srKMKK2j9kGOqUBYHgyvH3T9p4I3ejrU2VjpMAvsBrkA9%2B9o05VFkTSsqdCHMghNXhAhtOsIKsxP9TQ192dgCLmm%2F%2FhfVOWbSU7znq%2Bwmk2xuuouSwDMRuniTC7GlDh2ujt28qg8akw1MlsFNwrkjJXsOM9WPYq4NXAxq3FD2pF3Ii06200%2FcmZaEQwt7wjkVtAF28tV6h3H61spM9eJgiU5bWgpw7Ek08W56frKkAS&X-Amz-Signature=75a939b08754f6bffce0a4c6cf6e60c81aa8d948b0c2ea38b1c63269c830dd85&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=f34ffae029c79ca3&x-notion-source=api" alt="" loading="lazy" /></figure></div><h3 id="heading-e9c64ef1693f4b7b8de2a6e8d2d8809c" class="Heading Heading--3 "><a class="Anchor" href="#heading-e9c64ef1693f4b7b8de2a6e8d2d8809c" aria-label="Anchor">#</a><span class="SemanticString">时钟线的不同形式</span></h3><p class="Paragraph "></p><pre class="Code"><code class="language-json">{ signal: [
   { name: &quot;pclk&quot;, wave: &#39;p.......&#39; },
   { name: &quot;Pclk&quot;, wave: &#39;P.......&#39; },
   { name: &quot;nclk&quot;, wave: &#39;n.......&#39; },
@@ -475,17 +511,17 @@
   { name: &#39;clk2&#39;, wave: &#39;hpHplnLn&#39; },
   { name: &#39;clk3&#39;, wave: &#39;nhNhplPl&#39; },
   { name: &#39;clk4&#39;, wave: &#39;xlh.L.Hx&#39; },
-]}</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/1122fa8d-d39e-48ba-8aae-54ad271d6150/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466VRWGPK2F%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153912Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCBzGnwlEBpNa3j5m%2Fsf3qu5jvzXQjIFtEL0eFOVM7R4AIhAPSmnOyzX90jPSZxKsuw9YHhJbsyLLsDD5EjDn%2FcYATZKogECLX%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1Igy%2FEZ%2Buwo6IdtSLD5Mq3ANzj2zaCaAfzHDpT972HRAvc3kVT6JP%2FPaopOrM35fWNw%2FUdzxeUGwyG8tYJlnbQzUfhaRfe5oiPu71gmG9Yzmk0WqUSsYCrqeW0tLvvdOpJ7tGXryumMnvxpM2udI4iNgYAq9d%2Flb66v8uVIuX2dUgftHy3GrAdzXS%2Btywd4nKPV6BJWOJLD1Z2wLDRsTM62aM6De9lDK35Tkkyd2SckGK7RpJIAMV4VL2pMw0CTqjiVUpkoQZ8IKoFWDl4Zp%2B44DMYt3zBlJFxg5QclDu8AmlvGw7JhrnDDhMNj3QL8IlRg7ywlxTyZbbgmmdO%2FWTkjmy%2BIySazKIqSgwFfpvW5QYgbOeziV3BNaDdSSMPOSWja3ZuOXHL9RIvxje%2Fa6JYYnCCSA5s5I2x6lmo9unJmlKkkc%2BaVyjZZAzq2DMaoBFvZki2Wn4273HbqMX6R3zDuzukMG2ieVKwoWlJoBl7vdOuVW3kd7YmqFDUSJCno1%2BUIPft%2BBsh7uPo%2BwLb3PQ%2BTLpMk16TBqvnj2jtHJ1Qa1uB7%2BgM7aQY2VaFYODy0w7us1CMGiN5VRxIjkDiKtIXcVmfLYAdej5nS2mRxsXeSbQVAjzpPGsY2O6xlBEMNvglEYUsYj%2BIq0kNVMffjCvtI%2FZBjqkATQR%2Fv0Z%2FJbxLO8ceB2JuNhERSqmhllpqiqhhX9nGy3y2y9TuMWz8bVFoZOfcEjITyPK03G4Aog6RWUZfC%2Bn893DFdFICIXUJx9N2ZdUQM9i8eIPHxWf%2Bnl0k6WTYj%2BO0%2F5RgjIBnm4L9THB3G5Qs8C0z1TyYd55lnWWMmgAAqAfcdRAvoXlNmS2R8wfdogAbbgsaJULfqhUMQ9JCt%2BuS9QeGXLf&X-Amz-Signature=8e20eefc5ae03a0ceb9b88b832e6eaa2188b9db5c0bdd2b937de4a1aa2d506f8&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=f11b65afde05acf2&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><h3 id="heading-d4b6a1fae6b04355b3344661aaaca9a9" class="Heading Heading--3 "><a class="Anchor" href="#heading-d4b6a1fae6b04355b3344661aaaca9a9" aria-label="Anchor">#</a><span class="SemanticString">文字镶嵌</span></h3><pre class="Code"><code class="language-json">{ signal: [
+]}</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/1122fa8d-d39e-48ba-8aae-54ad271d6150/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466X2MQ7S7G%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIC5T0xqCtwmHcrTve%2FCd0DGL5TP5rBYfCGUc3D3MTOD1AiEA55o5B9nIYqgZSWMov4e1wKm6Xy0ub2gcmpl8if5jZdkqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDO3ogXZ%2BiTUvgOi0AyrcA202T0wpSZPiIMY2mpsCgtNAI7fjgX7CMzRIZF2kxDk66Jl%2BNZp8%2FzX06uhC59g0QHfpdZLT896WdOFgktr%2B%2FtPfqxtW%2FDJWZi273VabBdhb0uuCx59SOq63Vgdy7ztvaU0%2BA%2Fb56KVsysnMgyQ51AiKJYyNWB4aPMAVqg%2BwWf4SBG9fyPH5MXdUCxdKhtxu1BVgIp4AynUa5rLpk65hINFm%2BCYlTxBxgEiXRtSUySKpATOdv%2F5ef19OSjj6sYI0rsLH6JcH2N21QvtVeFyFwirwcLLwfByL36bRahfQS93i7X0VT4SdVOVQStUXkW2rjf5IzPzF5cYhg8RRltkp2bHZHOBW%2FncY87L8F91I4gb4ADbK2qIfGkybjzSUks69ihQuPdph8p15SRaBE45W1CDnflrxK58X4N1SgJVPiOi%2BE4O6n4xrwh9cNOW8vMBwxYgH3vlKcr6jVGp8AT71UAlC3FzooaRjyZRA60Pqsr6wH1Xnf7RViTxpN4pLy%2FxT7TXSU4aj%2B6RSkx13c3uwWG5zXVxs55VZYVxphp8uVWUP5l76%2FqroRq8MVXRhwIJGxFwUp5rWaw5WnnsB3Z28Gd%2FM%2FmrLMkVRfCTaOmKQQqm%2BkswhLcrVk%2BMR1srKMKK2j9kGOqUBYHgyvH3T9p4I3ejrU2VjpMAvsBrkA9%2B9o05VFkTSsqdCHMghNXhAhtOsIKsxP9TQ192dgCLmm%2F%2FhfVOWbSU7znq%2Bwmk2xuuouSwDMRuniTC7GlDh2ujt28qg8akw1MlsFNwrkjJXsOM9WPYq4NXAxq3FD2pF3Ii06200%2FcmZaEQwt7wjkVtAF28tV6h3H61spM9eJgiU5bWgpw7Ek08W56frKkAS&X-Amz-Signature=1c58bb313c13dae6393045bf7fb9ff18acb602f0bf06ebeb1c6bf92b54cf8bda&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=62f726760dadc6d3&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><h3 id="heading-d4b6a1fae6b04355b3344661aaaca9a9" class="Heading Heading--3 "><a class="Anchor" href="#heading-d4b6a1fae6b04355b3344661aaaca9a9" aria-label="Anchor">#</a><span class="SemanticString">文字镶嵌</span></h3><pre class="Code"><code class="language-json">{ signal: [
   { name: &quot;clk&quot;,  wave: &quot;P......&quot; },
   { name: &quot;bus&quot;,  wave: &quot;x.==.=x&quot;, data: [&quot;head&quot;, &quot;body&quot;, &quot;tail&quot;, &quot;data&quot;] },
   { name: &quot;wire&quot;, wave: &quot;0.1..0.&quot; }
-]}</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/73fc16a2-84e6-4990-98ad-3ecadfab5242/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466VRWGPK2F%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153912Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCBzGnwlEBpNa3j5m%2Fsf3qu5jvzXQjIFtEL0eFOVM7R4AIhAPSmnOyzX90jPSZxKsuw9YHhJbsyLLsDD5EjDn%2FcYATZKogECLX%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1Igy%2FEZ%2Buwo6IdtSLD5Mq3ANzj2zaCaAfzHDpT972HRAvc3kVT6JP%2FPaopOrM35fWNw%2FUdzxeUGwyG8tYJlnbQzUfhaRfe5oiPu71gmG9Yzmk0WqUSsYCrqeW0tLvvdOpJ7tGXryumMnvxpM2udI4iNgYAq9d%2Flb66v8uVIuX2dUgftHy3GrAdzXS%2Btywd4nKPV6BJWOJLD1Z2wLDRsTM62aM6De9lDK35Tkkyd2SckGK7RpJIAMV4VL2pMw0CTqjiVUpkoQZ8IKoFWDl4Zp%2B44DMYt3zBlJFxg5QclDu8AmlvGw7JhrnDDhMNj3QL8IlRg7ywlxTyZbbgmmdO%2FWTkjmy%2BIySazKIqSgwFfpvW5QYgbOeziV3BNaDdSSMPOSWja3ZuOXHL9RIvxje%2Fa6JYYnCCSA5s5I2x6lmo9unJmlKkkc%2BaVyjZZAzq2DMaoBFvZki2Wn4273HbqMX6R3zDuzukMG2ieVKwoWlJoBl7vdOuVW3kd7YmqFDUSJCno1%2BUIPft%2BBsh7uPo%2BwLb3PQ%2BTLpMk16TBqvnj2jtHJ1Qa1uB7%2BgM7aQY2VaFYODy0w7us1CMGiN5VRxIjkDiKtIXcVmfLYAdej5nS2mRxsXeSbQVAjzpPGsY2O6xlBEMNvglEYUsYj%2BIq0kNVMffjCvtI%2FZBjqkATQR%2Fv0Z%2FJbxLO8ceB2JuNhERSqmhllpqiqhhX9nGy3y2y9TuMWz8bVFoZOfcEjITyPK03G4Aog6RWUZfC%2Bn893DFdFICIXUJx9N2ZdUQM9i8eIPHxWf%2Bnl0k6WTYj%2BO0%2F5RgjIBnm4L9THB3G5Qs8C0z1TyYd55lnWWMmgAAqAfcdRAvoXlNmS2R8wfdogAbbgsaJULfqhUMQ9JCt%2BuS9QeGXLf&X-Amz-Signature=95fd97f2ba243aa3ce2d476abd84354e72e19f655146fb18cd8de1b2f34035a4&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=4e62d92e923d8b19&x-notion-source=api" alt="" loading="lazy" /></figure></div><h3 id="heading-51f2094c58a848b7a3ebf7ce44946d63" class="Heading Heading--3 "><a class="Anchor" href="#heading-51f2094c58a848b7a3ebf7ce44946d63" aria-label="Anchor">#</a><span class="SemanticString">截断中间不必要的部分</span></h3><p class="Paragraph ">使用 <code>|</code></p><pre class="Code"><code class="language-json">{ signal: [
+]}</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/73fc16a2-84e6-4990-98ad-3ecadfab5242/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466X2MQ7S7G%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIC5T0xqCtwmHcrTve%2FCd0DGL5TP5rBYfCGUc3D3MTOD1AiEA55o5B9nIYqgZSWMov4e1wKm6Xy0ub2gcmpl8if5jZdkqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDO3ogXZ%2BiTUvgOi0AyrcA202T0wpSZPiIMY2mpsCgtNAI7fjgX7CMzRIZF2kxDk66Jl%2BNZp8%2FzX06uhC59g0QHfpdZLT896WdOFgktr%2B%2FtPfqxtW%2FDJWZi273VabBdhb0uuCx59SOq63Vgdy7ztvaU0%2BA%2Fb56KVsysnMgyQ51AiKJYyNWB4aPMAVqg%2BwWf4SBG9fyPH5MXdUCxdKhtxu1BVgIp4AynUa5rLpk65hINFm%2BCYlTxBxgEiXRtSUySKpATOdv%2F5ef19OSjj6sYI0rsLH6JcH2N21QvtVeFyFwirwcLLwfByL36bRahfQS93i7X0VT4SdVOVQStUXkW2rjf5IzPzF5cYhg8RRltkp2bHZHOBW%2FncY87L8F91I4gb4ADbK2qIfGkybjzSUks69ihQuPdph8p15SRaBE45W1CDnflrxK58X4N1SgJVPiOi%2BE4O6n4xrwh9cNOW8vMBwxYgH3vlKcr6jVGp8AT71UAlC3FzooaRjyZRA60Pqsr6wH1Xnf7RViTxpN4pLy%2FxT7TXSU4aj%2B6RSkx13c3uwWG5zXVxs55VZYVxphp8uVWUP5l76%2FqroRq8MVXRhwIJGxFwUp5rWaw5WnnsB3Z28Gd%2FM%2FmrLMkVRfCTaOmKQQqm%2BkswhLcrVk%2BMR1srKMKK2j9kGOqUBYHgyvH3T9p4I3ejrU2VjpMAvsBrkA9%2B9o05VFkTSsqdCHMghNXhAhtOsIKsxP9TQ192dgCLmm%2F%2FhfVOWbSU7znq%2Bwmk2xuuouSwDMRuniTC7GlDh2ujt28qg8akw1MlsFNwrkjJXsOM9WPYq4NXAxq3FD2pF3Ii06200%2FcmZaEQwt7wjkVtAF28tV6h3H61spM9eJgiU5bWgpw7Ek08W56frKkAS&X-Amz-Signature=e49b43d9bd2d504549cb375ba8b3b9f84bfdf74520b192aba612e38d3c29a7ea&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=56f3930cd3440296&x-notion-source=api" alt="" loading="lazy" /></figure></div><h3 id="heading-51f2094c58a848b7a3ebf7ce44946d63" class="Heading Heading--3 "><a class="Anchor" href="#heading-51f2094c58a848b7a3ebf7ce44946d63" aria-label="Anchor">#</a><span class="SemanticString">截断中间不必要的部分</span></h3><p class="Paragraph ">使用 <code>|</code></p><pre class="Code"><code class="language-json">{ signal: [
   { name: &quot;clk&quot;,         wave: &quot;p.....|...&quot; },
   { name: &quot;Data&quot;,        wave: &quot;x.345x|=.x&quot;, data: [&quot;head&quot;, &quot;body&quot;, &quot;tail&quot;, &quot;data&quot;] },
   { name: &quot;Request&quot;,     wave: &quot;0.1..0|1.0&quot; },
   {},
   { name: &quot;Acknowledge&quot;, wave: &quot;1.....|01.&quot; }
-]}</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/33c78957-35e7-4e74-8cb7-db1a6d4a7fc0/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466VRWGPK2F%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153912Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCBzGnwlEBpNa3j5m%2Fsf3qu5jvzXQjIFtEL0eFOVM7R4AIhAPSmnOyzX90jPSZxKsuw9YHhJbsyLLsDD5EjDn%2FcYATZKogECLX%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1Igy%2FEZ%2Buwo6IdtSLD5Mq3ANzj2zaCaAfzHDpT972HRAvc3kVT6JP%2FPaopOrM35fWNw%2FUdzxeUGwyG8tYJlnbQzUfhaRfe5oiPu71gmG9Yzmk0WqUSsYCrqeW0tLvvdOpJ7tGXryumMnvxpM2udI4iNgYAq9d%2Flb66v8uVIuX2dUgftHy3GrAdzXS%2Btywd4nKPV6BJWOJLD1Z2wLDRsTM62aM6De9lDK35Tkkyd2SckGK7RpJIAMV4VL2pMw0CTqjiVUpkoQZ8IKoFWDl4Zp%2B44DMYt3zBlJFxg5QclDu8AmlvGw7JhrnDDhMNj3QL8IlRg7ywlxTyZbbgmmdO%2FWTkjmy%2BIySazKIqSgwFfpvW5QYgbOeziV3BNaDdSSMPOSWja3ZuOXHL9RIvxje%2Fa6JYYnCCSA5s5I2x6lmo9unJmlKkkc%2BaVyjZZAzq2DMaoBFvZki2Wn4273HbqMX6R3zDuzukMG2ieVKwoWlJoBl7vdOuVW3kd7YmqFDUSJCno1%2BUIPft%2BBsh7uPo%2BwLb3PQ%2BTLpMk16TBqvnj2jtHJ1Qa1uB7%2BgM7aQY2VaFYODy0w7us1CMGiN5VRxIjkDiKtIXcVmfLYAdej5nS2mRxsXeSbQVAjzpPGsY2O6xlBEMNvglEYUsYj%2BIq0kNVMffjCvtI%2FZBjqkATQR%2Fv0Z%2FJbxLO8ceB2JuNhERSqmhllpqiqhhX9nGy3y2y9TuMWz8bVFoZOfcEjITyPK03G4Aog6RWUZfC%2Bn893DFdFICIXUJx9N2ZdUQM9i8eIPHxWf%2Bnl0k6WTYj%2BO0%2F5RgjIBnm4L9THB3G5Qs8C0z1TyYd55lnWWMmgAAqAfcdRAvoXlNmS2R8wfdogAbbgsaJULfqhUMQ9JCt%2BuS9QeGXLf&X-Amz-Signature=ee6c12ac99342adab6a2c364412806d7b01807c21121126bfe41399122973de5&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=7f3a4924ac0c1ebf&x-notion-source=api" alt="" loading="lazy" /></figure></div><h3 id="heading-ded9ae3c752a4c15a357dd797d8a5849" class="Heading Heading--3 "><a class="Anchor" href="#heading-ded9ae3c752a4c15a357dd797d8a5849" aria-label="Anchor">#</a><span class="SemanticString">对于文字的标注</span></h3><p class="Paragraph "><code>[&#39;group name&#39;, {...}, {...}, ...]</code> 这样的方式</p><pre class="Code"><code class="language-json">{ signal: [
+]}</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/33c78957-35e7-4e74-8cb7-db1a6d4a7fc0/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466X2MQ7S7G%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIC5T0xqCtwmHcrTve%2FCd0DGL5TP5rBYfCGUc3D3MTOD1AiEA55o5B9nIYqgZSWMov4e1wKm6Xy0ub2gcmpl8if5jZdkqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDO3ogXZ%2BiTUvgOi0AyrcA202T0wpSZPiIMY2mpsCgtNAI7fjgX7CMzRIZF2kxDk66Jl%2BNZp8%2FzX06uhC59g0QHfpdZLT896WdOFgktr%2B%2FtPfqxtW%2FDJWZi273VabBdhb0uuCx59SOq63Vgdy7ztvaU0%2BA%2Fb56KVsysnMgyQ51AiKJYyNWB4aPMAVqg%2BwWf4SBG9fyPH5MXdUCxdKhtxu1BVgIp4AynUa5rLpk65hINFm%2BCYlTxBxgEiXRtSUySKpATOdv%2F5ef19OSjj6sYI0rsLH6JcH2N21QvtVeFyFwirwcLLwfByL36bRahfQS93i7X0VT4SdVOVQStUXkW2rjf5IzPzF5cYhg8RRltkp2bHZHOBW%2FncY87L8F91I4gb4ADbK2qIfGkybjzSUks69ihQuPdph8p15SRaBE45W1CDnflrxK58X4N1SgJVPiOi%2BE4O6n4xrwh9cNOW8vMBwxYgH3vlKcr6jVGp8AT71UAlC3FzooaRjyZRA60Pqsr6wH1Xnf7RViTxpN4pLy%2FxT7TXSU4aj%2B6RSkx13c3uwWG5zXVxs55VZYVxphp8uVWUP5l76%2FqroRq8MVXRhwIJGxFwUp5rWaw5WnnsB3Z28Gd%2FM%2FmrLMkVRfCTaOmKQQqm%2BkswhLcrVk%2BMR1srKMKK2j9kGOqUBYHgyvH3T9p4I3ejrU2VjpMAvsBrkA9%2B9o05VFkTSsqdCHMghNXhAhtOsIKsxP9TQ192dgCLmm%2F%2FhfVOWbSU7znq%2Bwmk2xuuouSwDMRuniTC7GlDh2ujt28qg8akw1MlsFNwrkjJXsOM9WPYq4NXAxq3FD2pF3Ii06200%2FcmZaEQwt7wjkVtAF28tV6h3H61spM9eJgiU5bWgpw7Ek08W56frKkAS&X-Amz-Signature=ad456fcaeb963031d8a0eb9a69574d1bce7525f9e1a127d3439a78155404fa01&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=7d362bfc2a2e623e&x-notion-source=api" alt="" loading="lazy" /></figure></div><h3 id="heading-ded9ae3c752a4c15a357dd797d8a5849" class="Heading Heading--3 "><a class="Anchor" href="#heading-ded9ae3c752a4c15a357dd797d8a5849" aria-label="Anchor">#</a><span class="SemanticString">对于文字的标注</span></h3><p class="Paragraph "><code>[&#39;group name&#39;, {...}, {...}, ...]</code> 这样的方式</p><pre class="Code"><code class="language-json">{ signal: [
    {name: &#39;clk&#39;,   wave: &#39;p..Pp..P&#39;},
   [&#39;Master&#39;,
     [&#39;ctrl&#39;,
@@ -502,13 +538,13 @@
     ],
     {  name: &#39;rdata&#39;, wave: &#39;x.....4x&#39;, data: &#39;Q2&#39;},
   ]
-]}</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/87567c7e-e020-4563-ac8f-271fb1bdc8f5/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466VRWGPK2F%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153912Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCBzGnwlEBpNa3j5m%2Fsf3qu5jvzXQjIFtEL0eFOVM7R4AIhAPSmnOyzX90jPSZxKsuw9YHhJbsyLLsDD5EjDn%2FcYATZKogECLX%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1Igy%2FEZ%2Buwo6IdtSLD5Mq3ANzj2zaCaAfzHDpT972HRAvc3kVT6JP%2FPaopOrM35fWNw%2FUdzxeUGwyG8tYJlnbQzUfhaRfe5oiPu71gmG9Yzmk0WqUSsYCrqeW0tLvvdOpJ7tGXryumMnvxpM2udI4iNgYAq9d%2Flb66v8uVIuX2dUgftHy3GrAdzXS%2Btywd4nKPV6BJWOJLD1Z2wLDRsTM62aM6De9lDK35Tkkyd2SckGK7RpJIAMV4VL2pMw0CTqjiVUpkoQZ8IKoFWDl4Zp%2B44DMYt3zBlJFxg5QclDu8AmlvGw7JhrnDDhMNj3QL8IlRg7ywlxTyZbbgmmdO%2FWTkjmy%2BIySazKIqSgwFfpvW5QYgbOeziV3BNaDdSSMPOSWja3ZuOXHL9RIvxje%2Fa6JYYnCCSA5s5I2x6lmo9unJmlKkkc%2BaVyjZZAzq2DMaoBFvZki2Wn4273HbqMX6R3zDuzukMG2ieVKwoWlJoBl7vdOuVW3kd7YmqFDUSJCno1%2BUIPft%2BBsh7uPo%2BwLb3PQ%2BTLpMk16TBqvnj2jtHJ1Qa1uB7%2BgM7aQY2VaFYODy0w7us1CMGiN5VRxIjkDiKtIXcVmfLYAdej5nS2mRxsXeSbQVAjzpPGsY2O6xlBEMNvglEYUsYj%2BIq0kNVMffjCvtI%2FZBjqkATQR%2Fv0Z%2FJbxLO8ceB2JuNhERSqmhllpqiqhhX9nGy3y2y9TuMWz8bVFoZOfcEjITyPK03G4Aog6RWUZfC%2Bn893DFdFICIXUJx9N2ZdUQM9i8eIPHxWf%2Bnl0k6WTYj%2BO0%2F5RgjIBnm4L9THB3G5Qs8C0z1TyYd55lnWWMmgAAqAfcdRAvoXlNmS2R8wfdogAbbgsaJULfqhUMQ9JCt%2BuS9QeGXLf&X-Amz-Signature=671bb997ca28468a04fbf3b1144bfbb786c9588fc5137ae7d188b4cb4ceb151a&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=e50d333df51d650c&x-notion-source=api" alt="" loading="lazy" /></figure></div><h3 id="heading-d92612df8586475698120d3144ecfa0c" class="Heading Heading--3 "><a class="Anchor" href="#heading-d92612df8586475698120d3144ecfa0c" aria-label="Anchor">#</a><span class="SemanticString">周期和相位的调整</span></h3><p class="Paragraph "><code><strong>Period </strong></code><strong> &amp;</strong><code><strong>Phase</strong></code><strong> </strong> 关键字来调整</p><pre class="Code"><code class="language-json">{ signal: [
+]}</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/87567c7e-e020-4563-ac8f-271fb1bdc8f5/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466X2MQ7S7G%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIC5T0xqCtwmHcrTve%2FCd0DGL5TP5rBYfCGUc3D3MTOD1AiEA55o5B9nIYqgZSWMov4e1wKm6Xy0ub2gcmpl8if5jZdkqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDO3ogXZ%2BiTUvgOi0AyrcA202T0wpSZPiIMY2mpsCgtNAI7fjgX7CMzRIZF2kxDk66Jl%2BNZp8%2FzX06uhC59g0QHfpdZLT896WdOFgktr%2B%2FtPfqxtW%2FDJWZi273VabBdhb0uuCx59SOq63Vgdy7ztvaU0%2BA%2Fb56KVsysnMgyQ51AiKJYyNWB4aPMAVqg%2BwWf4SBG9fyPH5MXdUCxdKhtxu1BVgIp4AynUa5rLpk65hINFm%2BCYlTxBxgEiXRtSUySKpATOdv%2F5ef19OSjj6sYI0rsLH6JcH2N21QvtVeFyFwirwcLLwfByL36bRahfQS93i7X0VT4SdVOVQStUXkW2rjf5IzPzF5cYhg8RRltkp2bHZHOBW%2FncY87L8F91I4gb4ADbK2qIfGkybjzSUks69ihQuPdph8p15SRaBE45W1CDnflrxK58X4N1SgJVPiOi%2BE4O6n4xrwh9cNOW8vMBwxYgH3vlKcr6jVGp8AT71UAlC3FzooaRjyZRA60Pqsr6wH1Xnf7RViTxpN4pLy%2FxT7TXSU4aj%2B6RSkx13c3uwWG5zXVxs55VZYVxphp8uVWUP5l76%2FqroRq8MVXRhwIJGxFwUp5rWaw5WnnsB3Z28Gd%2FM%2FmrLMkVRfCTaOmKQQqm%2BkswhLcrVk%2BMR1srKMKK2j9kGOqUBYHgyvH3T9p4I3ejrU2VjpMAvsBrkA9%2B9o05VFkTSsqdCHMghNXhAhtOsIKsxP9TQ192dgCLmm%2F%2FhfVOWbSU7znq%2Bwmk2xuuouSwDMRuniTC7GlDh2ujt28qg8akw1MlsFNwrkjJXsOM9WPYq4NXAxq3FD2pF3Ii06200%2FcmZaEQwt7wjkVtAF28tV6h3H61spM9eJgiU5bWgpw7Ek08W56frKkAS&X-Amz-Signature=9a063fc7ef4d5734948853dc2fc76663cb3d6b2b827b88ffc831b21e9d16390a&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=1c22f6ce77215386&x-notion-source=api" alt="" loading="lazy" /></figure></div><h3 id="heading-d92612df8586475698120d3144ecfa0c" class="Heading Heading--3 "><a class="Anchor" href="#heading-d92612df8586475698120d3144ecfa0c" aria-label="Anchor">#</a><span class="SemanticString">周期和相位的调整</span></h3><p class="Paragraph "><code><strong>Period </strong></code><strong> &amp;</strong><code><strong>Phase</strong></code><strong> </strong> 关键字来调整</p><pre class="Code"><code class="language-json">{ signal: [
   { name: &quot;CK&quot;,   wave: &quot;P.......&quot;,                                              period: 2  },
   { name: &quot;CMD&quot;,  wave: &quot;x.3x=x4x=x=x=x=x&quot;, data: &quot;RAS NOP CAS NOP NOP NOP NOP&quot;, phase: 0.5 },
   { name: &quot;ADDR&quot;, wave: &quot;x.=x..=x........&quot;, data: &quot;ROW COL&quot;,                     phase: 0.5 },
   { name: &quot;DQS&quot;,  wave: &quot;z.......0.1010z.&quot; },
   { name: &quot;DQ&quot;,   wave: &quot;z.........5555z.&quot;, data: &quot;D0 D1 D2 D3&quot; }
-]}</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/6e4a13dc-ba92-41cd-95d1-3929236fed18/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466VRWGPK2F%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153912Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCBzGnwlEBpNa3j5m%2Fsf3qu5jvzXQjIFtEL0eFOVM7R4AIhAPSmnOyzX90jPSZxKsuw9YHhJbsyLLsDD5EjDn%2FcYATZKogECLX%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1Igy%2FEZ%2Buwo6IdtSLD5Mq3ANzj2zaCaAfzHDpT972HRAvc3kVT6JP%2FPaopOrM35fWNw%2FUdzxeUGwyG8tYJlnbQzUfhaRfe5oiPu71gmG9Yzmk0WqUSsYCrqeW0tLvvdOpJ7tGXryumMnvxpM2udI4iNgYAq9d%2Flb66v8uVIuX2dUgftHy3GrAdzXS%2Btywd4nKPV6BJWOJLD1Z2wLDRsTM62aM6De9lDK35Tkkyd2SckGK7RpJIAMV4VL2pMw0CTqjiVUpkoQZ8IKoFWDl4Zp%2B44DMYt3zBlJFxg5QclDu8AmlvGw7JhrnDDhMNj3QL8IlRg7ywlxTyZbbgmmdO%2FWTkjmy%2BIySazKIqSgwFfpvW5QYgbOeziV3BNaDdSSMPOSWja3ZuOXHL9RIvxje%2Fa6JYYnCCSA5s5I2x6lmo9unJmlKkkc%2BaVyjZZAzq2DMaoBFvZki2Wn4273HbqMX6R3zDuzukMG2ieVKwoWlJoBl7vdOuVW3kd7YmqFDUSJCno1%2BUIPft%2BBsh7uPo%2BwLb3PQ%2BTLpMk16TBqvnj2jtHJ1Qa1uB7%2BgM7aQY2VaFYODy0w7us1CMGiN5VRxIjkDiKtIXcVmfLYAdej5nS2mRxsXeSbQVAjzpPGsY2O6xlBEMNvglEYUsYj%2BIq0kNVMffjCvtI%2FZBjqkATQR%2Fv0Z%2FJbxLO8ceB2JuNhERSqmhllpqiqhhX9nGy3y2y9TuMWz8bVFoZOfcEjITyPK03G4Aog6RWUZfC%2Bn893DFdFICIXUJx9N2ZdUQM9i8eIPHxWf%2Bnl0k6WTYj%2BO0%2F5RgjIBnm4L9THB3G5Qs8C0z1TyYd55lnWWMmgAAqAfcdRAvoXlNmS2R8wfdogAbbgsaJULfqhUMQ9JCt%2BuS9QeGXLf&X-Amz-Signature=ce07f286af4f23d84be04af72e3b411d888754c8ee5d21b5fbfd8a34dd83af70&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=0478e81ff4565e57&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "><code>{signal: [  {name:&#39;clk&#39;,         wave: &#39;p....&#39;</code> <code>},  {name:&#39;Data&#39;,        wave: &#39;x345x&#39;, data: &#39;a b c&#39;</code> <code>},  {name:&#39;Request&#39;,     wave: &#39;01..0&#39;</code> <code>}], head:{   text:&#39;WaveDrom example&#39;,   tick:0,   every:2 }, foot:{   text:&#39;Figure 100&#39;,   tock:9 },}</code></p><h2 id="heading-9b8341f7eb8040549bb52e4556679d5e" class="Heading Heading--2 "><a class="Anchor" href="#heading-9b8341f7eb8040549bb52e4556679d5e" aria-label="Anchor">#</a><span class="SemanticString">个性化的特别参数</span></h2><h3 id="heading-0518ea06844d4c21be18a2bb4f53cb6f" class="Heading Heading--3 "><a class="Anchor" href="#heading-0518ea06844d4c21be18a2bb4f53cb6f" aria-label="Anchor">#</a><span class="SemanticString"><code><strong>config:{...}</strong></code></span></h3><p class="Paragraph "></p><p class="Paragraph "><code><strong>hscale</strong></code><strong> —&gt;</strong><code><strong>config: { hscale: number }</strong></code></p><p class="Paragraph "><code><strong>skin</strong></code><strong> —&gt; </strong><code><strong>config:{skin:&#39;...&#39;}</strong></code><strong>  </strong><code><strong>&#39;default&#39;</strong></code> &amp;<code><strong>&#39;narrow&#39;</strong></code></p><p class="Paragraph "><code><strong>head/foot</strong></code><strong> —&gt;</strong><code><strong>head:{...}</strong></code><strong>&amp;</strong><code><strong>foot:{...}</strong></code></p><p class="Paragraph "><code><strong>tick</strong></code></p><p class="Paragraph "><code><strong>tock</strong></code></p><p class="Paragraph "><code><strong>text</strong></code></p><p class="Paragraph "><code><strong>every</strong></code></p><pre class="Code"><code class="language-json">{signal: [
+]}</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/6e4a13dc-ba92-41cd-95d1-3929236fed18/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466X2MQ7S7G%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIC5T0xqCtwmHcrTve%2FCd0DGL5TP5rBYfCGUc3D3MTOD1AiEA55o5B9nIYqgZSWMov4e1wKm6Xy0ub2gcmpl8if5jZdkqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDO3ogXZ%2BiTUvgOi0AyrcA202T0wpSZPiIMY2mpsCgtNAI7fjgX7CMzRIZF2kxDk66Jl%2BNZp8%2FzX06uhC59g0QHfpdZLT896WdOFgktr%2B%2FtPfqxtW%2FDJWZi273VabBdhb0uuCx59SOq63Vgdy7ztvaU0%2BA%2Fb56KVsysnMgyQ51AiKJYyNWB4aPMAVqg%2BwWf4SBG9fyPH5MXdUCxdKhtxu1BVgIp4AynUa5rLpk65hINFm%2BCYlTxBxgEiXRtSUySKpATOdv%2F5ef19OSjj6sYI0rsLH6JcH2N21QvtVeFyFwirwcLLwfByL36bRahfQS93i7X0VT4SdVOVQStUXkW2rjf5IzPzF5cYhg8RRltkp2bHZHOBW%2FncY87L8F91I4gb4ADbK2qIfGkybjzSUks69ihQuPdph8p15SRaBE45W1CDnflrxK58X4N1SgJVPiOi%2BE4O6n4xrwh9cNOW8vMBwxYgH3vlKcr6jVGp8AT71UAlC3FzooaRjyZRA60Pqsr6wH1Xnf7RViTxpN4pLy%2FxT7TXSU4aj%2B6RSkx13c3uwWG5zXVxs55VZYVxphp8uVWUP5l76%2FqroRq8MVXRhwIJGxFwUp5rWaw5WnnsB3Z28Gd%2FM%2FmrLMkVRfCTaOmKQQqm%2BkswhLcrVk%2BMR1srKMKK2j9kGOqUBYHgyvH3T9p4I3ejrU2VjpMAvsBrkA9%2B9o05VFkTSsqdCHMghNXhAhtOsIKsxP9TQ192dgCLmm%2F%2FhfVOWbSU7znq%2Bwmk2xuuouSwDMRuniTC7GlDh2ujt28qg8akw1MlsFNwrkjJXsOM9WPYq4NXAxq3FD2pF3Ii06200%2FcmZaEQwt7wjkVtAF28tV6h3H61spM9eJgiU5bWgpw7Ek08W56frKkAS&X-Amz-Signature=678a3d704deff7cc3ee193c58bae2bb2a36298a57a8ef86be8abafc83371e315&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=0bb1fed9a7fed205&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "><code>{signal: [  {name:&#39;clk&#39;,         wave: &#39;p....&#39;</code> <code>},  {name:&#39;Data&#39;,        wave: &#39;x345x&#39;, data: &#39;a b c&#39;</code> <code>},  {name:&#39;Request&#39;,     wave: &#39;01..0&#39;</code> <code>}], head:{   text:&#39;WaveDrom example&#39;,   tick:0,   every:2 }, foot:{   text:&#39;Figure 100&#39;,   tock:9 },}</code></p><h2 id="heading-9b8341f7eb8040549bb52e4556679d5e" class="Heading Heading--2 "><a class="Anchor" href="#heading-9b8341f7eb8040549bb52e4556679d5e" aria-label="Anchor">#</a><span class="SemanticString">个性化的特别参数</span></h2><h3 id="heading-0518ea06844d4c21be18a2bb4f53cb6f" class="Heading Heading--3 "><a class="Anchor" href="#heading-0518ea06844d4c21be18a2bb4f53cb6f" aria-label="Anchor">#</a><span class="SemanticString"><code><strong>config:{...}</strong></code></span></h3><p class="Paragraph "></p><p class="Paragraph "><code><strong>hscale</strong></code><strong> —&gt;</strong><code><strong>config: { hscale: number }</strong></code></p><p class="Paragraph "><code><strong>skin</strong></code><strong> —&gt; </strong><code><strong>config:{skin:&#39;...&#39;}</strong></code><strong>  </strong><code><strong>&#39;default&#39;</strong></code> &amp;<code><strong>&#39;narrow&#39;</strong></code></p><p class="Paragraph "><code><strong>head/foot</strong></code><strong> —&gt;</strong><code><strong>head:{...}</strong></code><strong>&amp;</strong><code><strong>foot:{...}</strong></code></p><p class="Paragraph "><code><strong>tick</strong></code></p><p class="Paragraph "><code><strong>tock</strong></code></p><p class="Paragraph "><code><strong>text</strong></code></p><p class="Paragraph "><code><strong>every</strong></code></p><pre class="Code"><code class="language-json">{signal: [
   {name:&#39;clk&#39;,         wave: &#39;p....&#39; },
   {name:&#39;Data&#39;,        wave: &#39;x345x&#39;, data: &#39;a b c&#39; },
   {name:&#39;Request&#39;,     wave: &#39;01..0&#39; }
@@ -522,7 +558,7 @@
    text:&#39;Figure 100&#39;,
    tock:9
  },
-}</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/640a8f2b-47bc-4d50-8c14-b6245d167bb2/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466VRWGPK2F%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153912Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCBzGnwlEBpNa3j5m%2Fsf3qu5jvzXQjIFtEL0eFOVM7R4AIhAPSmnOyzX90jPSZxKsuw9YHhJbsyLLsDD5EjDn%2FcYATZKogECLX%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1Igy%2FEZ%2Buwo6IdtSLD5Mq3ANzj2zaCaAfzHDpT972HRAvc3kVT6JP%2FPaopOrM35fWNw%2FUdzxeUGwyG8tYJlnbQzUfhaRfe5oiPu71gmG9Yzmk0WqUSsYCrqeW0tLvvdOpJ7tGXryumMnvxpM2udI4iNgYAq9d%2Flb66v8uVIuX2dUgftHy3GrAdzXS%2Btywd4nKPV6BJWOJLD1Z2wLDRsTM62aM6De9lDK35Tkkyd2SckGK7RpJIAMV4VL2pMw0CTqjiVUpkoQZ8IKoFWDl4Zp%2B44DMYt3zBlJFxg5QclDu8AmlvGw7JhrnDDhMNj3QL8IlRg7ywlxTyZbbgmmdO%2FWTkjmy%2BIySazKIqSgwFfpvW5QYgbOeziV3BNaDdSSMPOSWja3ZuOXHL9RIvxje%2Fa6JYYnCCSA5s5I2x6lmo9unJmlKkkc%2BaVyjZZAzq2DMaoBFvZki2Wn4273HbqMX6R3zDuzukMG2ieVKwoWlJoBl7vdOuVW3kd7YmqFDUSJCno1%2BUIPft%2BBsh7uPo%2BwLb3PQ%2BTLpMk16TBqvnj2jtHJ1Qa1uB7%2BgM7aQY2VaFYODy0w7us1CMGiN5VRxIjkDiKtIXcVmfLYAdej5nS2mRxsXeSbQVAjzpPGsY2O6xlBEMNvglEYUsYj%2BIq0kNVMffjCvtI%2FZBjqkATQR%2Fv0Z%2FJbxLO8ceB2JuNhERSqmhllpqiqhhX9nGy3y2y9TuMWz8bVFoZOfcEjITyPK03G4Aog6RWUZfC%2Bn893DFdFICIXUJx9N2ZdUQM9i8eIPHxWf%2Bnl0k6WTYj%2BO0%2F5RgjIBnm4L9THB3G5Qs8C0z1TyYd55lnWWMmgAAqAfcdRAvoXlNmS2R8wfdogAbbgsaJULfqhUMQ9JCt%2BuS9QeGXLf&X-Amz-Signature=9e07607a56fe4da0b0aabd26d24d99f82d6176030a346c91d7f44e81e20871ac&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=27b96d26f37c4908&x-notion-source=api" alt="" loading="lazy" /></figure></div><div class="Divider"></div><p class="Paragraph "><code><strong>tspan</strong></code></p><pre class="Code"><code class="language-json">{signal: [
+}</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/640a8f2b-47bc-4d50-8c14-b6245d167bb2/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466X2MQ7S7G%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIC5T0xqCtwmHcrTve%2FCd0DGL5TP5rBYfCGUc3D3MTOD1AiEA55o5B9nIYqgZSWMov4e1wKm6Xy0ub2gcmpl8if5jZdkqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDO3ogXZ%2BiTUvgOi0AyrcA202T0wpSZPiIMY2mpsCgtNAI7fjgX7CMzRIZF2kxDk66Jl%2BNZp8%2FzX06uhC59g0QHfpdZLT896WdOFgktr%2B%2FtPfqxtW%2FDJWZi273VabBdhb0uuCx59SOq63Vgdy7ztvaU0%2BA%2Fb56KVsysnMgyQ51AiKJYyNWB4aPMAVqg%2BwWf4SBG9fyPH5MXdUCxdKhtxu1BVgIp4AynUa5rLpk65hINFm%2BCYlTxBxgEiXRtSUySKpATOdv%2F5ef19OSjj6sYI0rsLH6JcH2N21QvtVeFyFwirwcLLwfByL36bRahfQS93i7X0VT4SdVOVQStUXkW2rjf5IzPzF5cYhg8RRltkp2bHZHOBW%2FncY87L8F91I4gb4ADbK2qIfGkybjzSUks69ihQuPdph8p15SRaBE45W1CDnflrxK58X4N1SgJVPiOi%2BE4O6n4xrwh9cNOW8vMBwxYgH3vlKcr6jVGp8AT71UAlC3FzooaRjyZRA60Pqsr6wH1Xnf7RViTxpN4pLy%2FxT7TXSU4aj%2B6RSkx13c3uwWG5zXVxs55VZYVxphp8uVWUP5l76%2FqroRq8MVXRhwIJGxFwUp5rWaw5WnnsB3Z28Gd%2FM%2FmrLMkVRfCTaOmKQQqm%2BkswhLcrVk%2BMR1srKMKK2j9kGOqUBYHgyvH3T9p4I3ejrU2VjpMAvsBrkA9%2B9o05VFkTSsqdCHMghNXhAhtOsIKsxP9TQ192dgCLmm%2F%2FhfVOWbSU7znq%2Bwmk2xuuouSwDMRuniTC7GlDh2ujt28qg8akw1MlsFNwrkjJXsOM9WPYq4NXAxq3FD2pF3Ii06200%2FcmZaEQwt7wjkVtAF28tV6h3H61spM9eJgiU5bWgpw7Ek08W56frKkAS&X-Amz-Signature=9a2428f8a8cc7ee30de79ff0026e0489742c43f43e16130b8cab837250d7b005&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=b09bef8b56d0457a&x-notion-source=api" alt="" loading="lazy" /></figure></div><div class="Divider"></div><p class="Paragraph "><code><strong>tspan</strong></code></p><pre class="Code"><code class="language-json">{signal: [
   {name:&#39;clk&#39;, wave: &#39;p.....PPPPp....&#39; },
   {name:&#39;dat&#39;, wave: &#39;x....2345x.....&#39;, data: &#39;a b c d&#39; },
   {name:&#39;req&#39;, wave: &#39;0....1...0.....&#39; }
@@ -550,7 +586,7 @@ foot: {text:
     [&#39;tspan&#39;, {&#39;baseline-shift&#39;:&#39;super&#39;}, &#39;super &#39;]
   ],tock:-5
 }
-}</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/038be59a-9ed3-4f0c-9961-00f9fd991ce1/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466VRWGPK2F%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153912Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCBzGnwlEBpNa3j5m%2Fsf3qu5jvzXQjIFtEL0eFOVM7R4AIhAPSmnOyzX90jPSZxKsuw9YHhJbsyLLsDD5EjDn%2FcYATZKogECLX%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1Igy%2FEZ%2Buwo6IdtSLD5Mq3ANzj2zaCaAfzHDpT972HRAvc3kVT6JP%2FPaopOrM35fWNw%2FUdzxeUGwyG8tYJlnbQzUfhaRfe5oiPu71gmG9Yzmk0WqUSsYCrqeW0tLvvdOpJ7tGXryumMnvxpM2udI4iNgYAq9d%2Flb66v8uVIuX2dUgftHy3GrAdzXS%2Btywd4nKPV6BJWOJLD1Z2wLDRsTM62aM6De9lDK35Tkkyd2SckGK7RpJIAMV4VL2pMw0CTqjiVUpkoQZ8IKoFWDl4Zp%2B44DMYt3zBlJFxg5QclDu8AmlvGw7JhrnDDhMNj3QL8IlRg7ywlxTyZbbgmmdO%2FWTkjmy%2BIySazKIqSgwFfpvW5QYgbOeziV3BNaDdSSMPOSWja3ZuOXHL9RIvxje%2Fa6JYYnCCSA5s5I2x6lmo9unJmlKkkc%2BaVyjZZAzq2DMaoBFvZki2Wn4273HbqMX6R3zDuzukMG2ieVKwoWlJoBl7vdOuVW3kd7YmqFDUSJCno1%2BUIPft%2BBsh7uPo%2BwLb3PQ%2BTLpMk16TBqvnj2jtHJ1Qa1uB7%2BgM7aQY2VaFYODy0w7us1CMGiN5VRxIjkDiKtIXcVmfLYAdej5nS2mRxsXeSbQVAjzpPGsY2O6xlBEMNvglEYUsYj%2BIq0kNVMffjCvtI%2FZBjqkATQR%2Fv0Z%2FJbxLO8ceB2JuNhERSqmhllpqiqhhX9nGy3y2y9TuMWz8bVFoZOfcEjITyPK03G4Aog6RWUZfC%2Bn893DFdFICIXUJx9N2ZdUQM9i8eIPHxWf%2Bnl0k6WTYj%2BO0%2F5RgjIBnm4L9THB3G5Qs8C0z1TyYd55lnWWMmgAAqAfcdRAvoXlNmS2R8wfdogAbbgsaJULfqhUMQ9JCt%2BuS9QeGXLf&X-Amz-Signature=19008ebf7a7fc17b0f0117ea98f09f041d61aef50285b63285eb711e1a60072f&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=534adb3c468b18bd&x-notion-source=api" alt="" loading="lazy" /></figure></div><h3 id="heading-58011a3721ea4bffb80b17374267793f" class="Heading Heading--3 "><a class="Anchor" href="#heading-58011a3721ea4bffb80b17374267793f" aria-label="Anchor">#</a><span class="SemanticString">箭头指向</span></h3><pre class="Code"><code class="language-json">~    -~
+}</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/038be59a-9ed3-4f0c-9961-00f9fd991ce1/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466X2MQ7S7G%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIC5T0xqCtwmHcrTve%2FCd0DGL5TP5rBYfCGUc3D3MTOD1AiEA55o5B9nIYqgZSWMov4e1wKm6Xy0ub2gcmpl8if5jZdkqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDO3ogXZ%2BiTUvgOi0AyrcA202T0wpSZPiIMY2mpsCgtNAI7fjgX7CMzRIZF2kxDk66Jl%2BNZp8%2FzX06uhC59g0QHfpdZLT896WdOFgktr%2B%2FtPfqxtW%2FDJWZi273VabBdhb0uuCx59SOq63Vgdy7ztvaU0%2BA%2Fb56KVsysnMgyQ51AiKJYyNWB4aPMAVqg%2BwWf4SBG9fyPH5MXdUCxdKhtxu1BVgIp4AynUa5rLpk65hINFm%2BCYlTxBxgEiXRtSUySKpATOdv%2F5ef19OSjj6sYI0rsLH6JcH2N21QvtVeFyFwirwcLLwfByL36bRahfQS93i7X0VT4SdVOVQStUXkW2rjf5IzPzF5cYhg8RRltkp2bHZHOBW%2FncY87L8F91I4gb4ADbK2qIfGkybjzSUks69ihQuPdph8p15SRaBE45W1CDnflrxK58X4N1SgJVPiOi%2BE4O6n4xrwh9cNOW8vMBwxYgH3vlKcr6jVGp8AT71UAlC3FzooaRjyZRA60Pqsr6wH1Xnf7RViTxpN4pLy%2FxT7TXSU4aj%2B6RSkx13c3uwWG5zXVxs55VZYVxphp8uVWUP5l76%2FqroRq8MVXRhwIJGxFwUp5rWaw5WnnsB3Z28Gd%2FM%2FmrLMkVRfCTaOmKQQqm%2BkswhLcrVk%2BMR1srKMKK2j9kGOqUBYHgyvH3T9p4I3ejrU2VjpMAvsBrkA9%2B9o05VFkTSsqdCHMghNXhAhtOsIKsxP9TQ192dgCLmm%2F%2FhfVOWbSU7znq%2Bwmk2xuuouSwDMRuniTC7GlDh2ujt28qg8akw1MlsFNwrkjJXsOM9WPYq4NXAxq3FD2pF3Ii06200%2FcmZaEQwt7wjkVtAF28tV6h3H61spM9eJgiU5bWgpw7Ek08W56frKkAS&X-Amz-Signature=cbed1424a8360e8ecc743190d3e28d4567874be8c1fbb663fccd11680ca99d3f&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=b346b931019f2048&x-notion-source=api" alt="" loading="lazy" /></figure></div><h3 id="heading-58011a3721ea4bffb80b17374267793f" class="Heading Heading--3 "><a class="Anchor" href="#heading-58011a3721ea4bffb80b17374267793f" aria-label="Anchor">#</a><span class="SemanticString">箭头指向</span></h3><pre class="Code"><code class="language-json">~    -~
 &lt;~&gt;  &lt;-~&gt;
  ~&gt;   -~&gt;  ~-&gt;</code></pre><pre class="Code"><code class="language-json">{ signal: [
   { name: &#39;A&#39;, wave: &#39;01........0....&#39;,  node: &#39;.a........j&#39; },
@@ -563,7 +599,7 @@ foot: {text:
     &#39;a~b t1&#39;, &#39;c-~a t2&#39;, &#39;c-~&gt;d time 3&#39;, &#39;d~-e&#39;,
     &#39;e~&gt;f&#39;, &#39;f-&gt;g&#39;, &#39;g-~&gt;h&#39;, &#39;h~&gt;i some text&#39;, &#39;h~-&gt;j&#39;
   ]
-}</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/a95be6a3-d95f-452f-84bb-dcfa10081620/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466VRWGPK2F%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153912Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCBzGnwlEBpNa3j5m%2Fsf3qu5jvzXQjIFtEL0eFOVM7R4AIhAPSmnOyzX90jPSZxKsuw9YHhJbsyLLsDD5EjDn%2FcYATZKogECLX%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1Igy%2FEZ%2Buwo6IdtSLD5Mq3ANzj2zaCaAfzHDpT972HRAvc3kVT6JP%2FPaopOrM35fWNw%2FUdzxeUGwyG8tYJlnbQzUfhaRfe5oiPu71gmG9Yzmk0WqUSsYCrqeW0tLvvdOpJ7tGXryumMnvxpM2udI4iNgYAq9d%2Flb66v8uVIuX2dUgftHy3GrAdzXS%2Btywd4nKPV6BJWOJLD1Z2wLDRsTM62aM6De9lDK35Tkkyd2SckGK7RpJIAMV4VL2pMw0CTqjiVUpkoQZ8IKoFWDl4Zp%2B44DMYt3zBlJFxg5QclDu8AmlvGw7JhrnDDhMNj3QL8IlRg7ywlxTyZbbgmmdO%2FWTkjmy%2BIySazKIqSgwFfpvW5QYgbOeziV3BNaDdSSMPOSWja3ZuOXHL9RIvxje%2Fa6JYYnCCSA5s5I2x6lmo9unJmlKkkc%2BaVyjZZAzq2DMaoBFvZki2Wn4273HbqMX6R3zDuzukMG2ieVKwoWlJoBl7vdOuVW3kd7YmqFDUSJCno1%2BUIPft%2BBsh7uPo%2BwLb3PQ%2BTLpMk16TBqvnj2jtHJ1Qa1uB7%2BgM7aQY2VaFYODy0w7us1CMGiN5VRxIjkDiKtIXcVmfLYAdej5nS2mRxsXeSbQVAjzpPGsY2O6xlBEMNvglEYUsYj%2BIq0kNVMffjCvtI%2FZBjqkATQR%2Fv0Z%2FJbxLO8ceB2JuNhERSqmhllpqiqhhX9nGy3y2y9TuMWz8bVFoZOfcEjITyPK03G4Aog6RWUZfC%2Bn893DFdFICIXUJx9N2ZdUQM9i8eIPHxWf%2Bnl0k6WTYj%2BO0%2F5RgjIBnm4L9THB3G5Qs8C0z1TyYd55lnWWMmgAAqAfcdRAvoXlNmS2R8wfdogAbbgsaJULfqhUMQ9JCt%2BuS9QeGXLf&X-Amz-Signature=f2f05df10ea5a0284aefc8cca1bbf494a3458922b70df9c58a660f4c8ec69c13&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=d5bec2eb76ad3d39&x-notion-source=api" alt="" loading="lazy" /></figure></div><h3 id="heading-8e38616a5263446cbcb9b43ac8f1c30c" class="Heading Heading--3 "><a class="Anchor" href="#heading-8e38616a5263446cbcb9b43ac8f1c30c" aria-label="Anchor">#</a><span class="SemanticString"><strong>Sharp lines</strong></span></h3><pre class="Code"><code class="language-json">-   -|   -|-
+}</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/a95be6a3-d95f-452f-84bb-dcfa10081620/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466X2MQ7S7G%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIC5T0xqCtwmHcrTve%2FCd0DGL5TP5rBYfCGUc3D3MTOD1AiEA55o5B9nIYqgZSWMov4e1wKm6Xy0ub2gcmpl8if5jZdkqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDO3ogXZ%2BiTUvgOi0AyrcA202T0wpSZPiIMY2mpsCgtNAI7fjgX7CMzRIZF2kxDk66Jl%2BNZp8%2FzX06uhC59g0QHfpdZLT896WdOFgktr%2B%2FtPfqxtW%2FDJWZi273VabBdhb0uuCx59SOq63Vgdy7ztvaU0%2BA%2Fb56KVsysnMgyQ51AiKJYyNWB4aPMAVqg%2BwWf4SBG9fyPH5MXdUCxdKhtxu1BVgIp4AynUa5rLpk65hINFm%2BCYlTxBxgEiXRtSUySKpATOdv%2F5ef19OSjj6sYI0rsLH6JcH2N21QvtVeFyFwirwcLLwfByL36bRahfQS93i7X0VT4SdVOVQStUXkW2rjf5IzPzF5cYhg8RRltkp2bHZHOBW%2FncY87L8F91I4gb4ADbK2qIfGkybjzSUks69ihQuPdph8p15SRaBE45W1CDnflrxK58X4N1SgJVPiOi%2BE4O6n4xrwh9cNOW8vMBwxYgH3vlKcr6jVGp8AT71UAlC3FzooaRjyZRA60Pqsr6wH1Xnf7RViTxpN4pLy%2FxT7TXSU4aj%2B6RSkx13c3uwWG5zXVxs55VZYVxphp8uVWUP5l76%2FqroRq8MVXRhwIJGxFwUp5rWaw5WnnsB3Z28Gd%2FM%2FmrLMkVRfCTaOmKQQqm%2BkswhLcrVk%2BMR1srKMKK2j9kGOqUBYHgyvH3T9p4I3ejrU2VjpMAvsBrkA9%2B9o05VFkTSsqdCHMghNXhAhtOsIKsxP9TQ192dgCLmm%2F%2FhfVOWbSU7znq%2Bwmk2xuuouSwDMRuniTC7GlDh2ujt28qg8akw1MlsFNwrkjJXsOM9WPYq4NXAxq3FD2pF3Ii06200%2FcmZaEQwt7wjkVtAF28tV6h3H61spM9eJgiU5bWgpw7Ek08W56frKkAS&X-Amz-Signature=a2a83d5c6321cdcc3986817c1f39d5da60e7e5a685c8e5fde8c022c865ac2b07&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=763a928de543db6c&x-notion-source=api" alt="" loading="lazy" /></figure></div><h3 id="heading-8e38616a5263446cbcb9b43ac8f1c30c" class="Heading Heading--3 "><a class="Anchor" href="#heading-8e38616a5263446cbcb9b43ac8f1c30c" aria-label="Anchor">#</a><span class="SemanticString"><strong>Sharp lines</strong></span></h3><pre class="Code"><code class="language-json">-   -|   -|-
 &lt;-&gt; &lt;-|&gt; &lt;-|-&gt;
  -&gt;  -|&gt;  -|-&gt;  |-&gt;
  +</code></pre><pre class="Code"><code class="language-json">{ signal: [
@@ -578,7 +614,7 @@ foot: {text:
     &#39;b-|a t1&#39;, &#39;a-|c t2&#39;, &#39;b-|-c t3&#39;, &#39;c-|-&gt;e t4&#39;, &#39;e-|&gt;f more text&#39;,
     &#39;e|-&gt;d t6&#39;, &#39;c-g&#39;, &#39;f-h&#39;, &#39;g&lt;-&gt;h 3 ms&#39;, &#39;I+J 5 ms&#39;
   ]
-}</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/63ccf6df-db99-44d5-9d1d-c900373bbbdd/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466VRWGPK2F%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153912Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCBzGnwlEBpNa3j5m%2Fsf3qu5jvzXQjIFtEL0eFOVM7R4AIhAPSmnOyzX90jPSZxKsuw9YHhJbsyLLsDD5EjDn%2FcYATZKogECLX%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1Igy%2FEZ%2Buwo6IdtSLD5Mq3ANzj2zaCaAfzHDpT972HRAvc3kVT6JP%2FPaopOrM35fWNw%2FUdzxeUGwyG8tYJlnbQzUfhaRfe5oiPu71gmG9Yzmk0WqUSsYCrqeW0tLvvdOpJ7tGXryumMnvxpM2udI4iNgYAq9d%2Flb66v8uVIuX2dUgftHy3GrAdzXS%2Btywd4nKPV6BJWOJLD1Z2wLDRsTM62aM6De9lDK35Tkkyd2SckGK7RpJIAMV4VL2pMw0CTqjiVUpkoQZ8IKoFWDl4Zp%2B44DMYt3zBlJFxg5QclDu8AmlvGw7JhrnDDhMNj3QL8IlRg7ywlxTyZbbgmmdO%2FWTkjmy%2BIySazKIqSgwFfpvW5QYgbOeziV3BNaDdSSMPOSWja3ZuOXHL9RIvxje%2Fa6JYYnCCSA5s5I2x6lmo9unJmlKkkc%2BaVyjZZAzq2DMaoBFvZki2Wn4273HbqMX6R3zDuzukMG2ieVKwoWlJoBl7vdOuVW3kd7YmqFDUSJCno1%2BUIPft%2BBsh7uPo%2BwLb3PQ%2BTLpMk16TBqvnj2jtHJ1Qa1uB7%2BgM7aQY2VaFYODy0w7us1CMGiN5VRxIjkDiKtIXcVmfLYAdej5nS2mRxsXeSbQVAjzpPGsY2O6xlBEMNvglEYUsYj%2BIq0kNVMffjCvtI%2FZBjqkATQR%2Fv0Z%2FJbxLO8ceB2JuNhERSqmhllpqiqhhX9nGy3y2y9TuMWz8bVFoZOfcEjITyPK03G4Aog6RWUZfC%2Bn893DFdFICIXUJx9N2ZdUQM9i8eIPHxWf%2Bnl0k6WTYj%2BO0%2F5RgjIBnm4L9THB3G5Qs8C0z1TyYd55lnWWMmgAAqAfcdRAvoXlNmS2R8wfdogAbbgsaJULfqhUMQ9JCt%2BuS9QeGXLf&X-Amz-Signature=aa70d5a7f42c40d1fa92e6bee9733fbc8cb88623bd3996de21e0f7bdc46c023b&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=d4840bb68b95772f&x-notion-source=api" alt="" loading="lazy" /></figure></div><h3 id="heading-4fa3d5bb9d3e491f95ab5666b8a7a0c7" class="Heading Heading--3 "><a class="Anchor" href="#heading-4fa3d5bb9d3e491f95ab5666b8a7a0c7" aria-label="Anchor">#</a><span class="SemanticString">可以镶嵌函数代替</span></h3><pre class="Code"><code class="language-json">(function (bits, ticks) {
+}</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/63ccf6df-db99-44d5-9d1d-c900373bbbdd/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466X2MQ7S7G%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIC5T0xqCtwmHcrTve%2FCd0DGL5TP5rBYfCGUc3D3MTOD1AiEA55o5B9nIYqgZSWMov4e1wKm6Xy0ub2gcmpl8if5jZdkqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDO3ogXZ%2BiTUvgOi0AyrcA202T0wpSZPiIMY2mpsCgtNAI7fjgX7CMzRIZF2kxDk66Jl%2BNZp8%2FzX06uhC59g0QHfpdZLT896WdOFgktr%2B%2FtPfqxtW%2FDJWZi273VabBdhb0uuCx59SOq63Vgdy7ztvaU0%2BA%2Fb56KVsysnMgyQ51AiKJYyNWB4aPMAVqg%2BwWf4SBG9fyPH5MXdUCxdKhtxu1BVgIp4AynUa5rLpk65hINFm%2BCYlTxBxgEiXRtSUySKpATOdv%2F5ef19OSjj6sYI0rsLH6JcH2N21QvtVeFyFwirwcLLwfByL36bRahfQS93i7X0VT4SdVOVQStUXkW2rjf5IzPzF5cYhg8RRltkp2bHZHOBW%2FncY87L8F91I4gb4ADbK2qIfGkybjzSUks69ihQuPdph8p15SRaBE45W1CDnflrxK58X4N1SgJVPiOi%2BE4O6n4xrwh9cNOW8vMBwxYgH3vlKcr6jVGp8AT71UAlC3FzooaRjyZRA60Pqsr6wH1Xnf7RViTxpN4pLy%2FxT7TXSU4aj%2B6RSkx13c3uwWG5zXVxs55VZYVxphp8uVWUP5l76%2FqroRq8MVXRhwIJGxFwUp5rWaw5WnnsB3Z28Gd%2FM%2FmrLMkVRfCTaOmKQQqm%2BkswhLcrVk%2BMR1srKMKK2j9kGOqUBYHgyvH3T9p4I3ejrU2VjpMAvsBrkA9%2B9o05VFkTSsqdCHMghNXhAhtOsIKsxP9TQ192dgCLmm%2F%2FhfVOWbSU7znq%2Bwmk2xuuouSwDMRuniTC7GlDh2ujt28qg8akw1MlsFNwrkjJXsOM9WPYq4NXAxq3FD2pF3Ii06200%2FcmZaEQwt7wjkVtAF28tV6h3H61spM9eJgiU5bWgpw7Ek08W56frKkAS&X-Amz-Signature=07fa60f11ffca34b64013bd77872ce6f4cc3e13d7e00be1320202e23b991719d&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=18e51e5c704d2c65&x-notion-source=api" alt="" loading="lazy" /></figure></div><h3 id="heading-4fa3d5bb9d3e491f95ab5666b8a7a0c7" class="Heading Heading--3 "><a class="Anchor" href="#heading-4fa3d5bb9d3e491f95ab5666b8a7a0c7" aria-label="Anchor">#</a><span class="SemanticString">可以镶嵌函数代替</span></h3><pre class="Code"><code class="language-json">(function (bits, ticks) {
   var i, t, gray, state, data = [], arr = [];
   for (i = 0; i &lt; bits; i++) {
     arr.push({name: i + &#39;&#39;, wave: &#39;&#39;});
@@ -594,7 +630,7 @@ foot: {text:
   return {signal: [
     {name: &#39;bin&#39;, wave: &#39;=&#39;.repeat(ticks), data: data}, arr
   ]};
-})(5, 16)</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/df90e2eb-5641-45af-a7a6-ed5762d73970/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466VRWGPK2F%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153912Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCBzGnwlEBpNa3j5m%2Fsf3qu5jvzXQjIFtEL0eFOVM7R4AIhAPSmnOyzX90jPSZxKsuw9YHhJbsyLLsDD5EjDn%2FcYATZKogECLX%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1Igy%2FEZ%2Buwo6IdtSLD5Mq3ANzj2zaCaAfzHDpT972HRAvc3kVT6JP%2FPaopOrM35fWNw%2FUdzxeUGwyG8tYJlnbQzUfhaRfe5oiPu71gmG9Yzmk0WqUSsYCrqeW0tLvvdOpJ7tGXryumMnvxpM2udI4iNgYAq9d%2Flb66v8uVIuX2dUgftHy3GrAdzXS%2Btywd4nKPV6BJWOJLD1Z2wLDRsTM62aM6De9lDK35Tkkyd2SckGK7RpJIAMV4VL2pMw0CTqjiVUpkoQZ8IKoFWDl4Zp%2B44DMYt3zBlJFxg5QclDu8AmlvGw7JhrnDDhMNj3QL8IlRg7ywlxTyZbbgmmdO%2FWTkjmy%2BIySazKIqSgwFfpvW5QYgbOeziV3BNaDdSSMPOSWja3ZuOXHL9RIvxje%2Fa6JYYnCCSA5s5I2x6lmo9unJmlKkkc%2BaVyjZZAzq2DMaoBFvZki2Wn4273HbqMX6R3zDuzukMG2ieVKwoWlJoBl7vdOuVW3kd7YmqFDUSJCno1%2BUIPft%2BBsh7uPo%2BwLb3PQ%2BTLpMk16TBqvnj2jtHJ1Qa1uB7%2BgM7aQY2VaFYODy0w7us1CMGiN5VRxIjkDiKtIXcVmfLYAdej5nS2mRxsXeSbQVAjzpPGsY2O6xlBEMNvglEYUsYj%2BIq0kNVMffjCvtI%2FZBjqkATQR%2Fv0Z%2FJbxLO8ceB2JuNhERSqmhllpqiqhhX9nGy3y2y9TuMWz8bVFoZOfcEjITyPK03G4Aog6RWUZfC%2Bn893DFdFICIXUJx9N2ZdUQM9i8eIPHxWf%2Bnl0k6WTYj%2BO0%2F5RgjIBnm4L9THB3G5Qs8C0z1TyYd55lnWWMmgAAqAfcdRAvoXlNmS2R8wfdogAbbgsaJULfqhUMQ9JCt%2BuS9QeGXLf&X-Amz-Signature=2d1034ded23de43ed21b343987fd8dacae3c617d2abe22ae7db785c41d6a143a&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=bc072728c26d56f0&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><div class="Bookmark"><a href="https://wavedrom.com/tutorial.html" target="_blank" rel="noopener noreferrer">
+})(5, 16)</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/df90e2eb-5641-45af-a7a6-ed5762d73970/Untitled.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466X2MQ7S7G%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161401Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIC5T0xqCtwmHcrTve%2FCd0DGL5TP5rBYfCGUc3D3MTOD1AiEA55o5B9nIYqgZSWMov4e1wKm6Xy0ub2gcmpl8if5jZdkqiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDO3ogXZ%2BiTUvgOi0AyrcA202T0wpSZPiIMY2mpsCgtNAI7fjgX7CMzRIZF2kxDk66Jl%2BNZp8%2FzX06uhC59g0QHfpdZLT896WdOFgktr%2B%2FtPfqxtW%2FDJWZi273VabBdhb0uuCx59SOq63Vgdy7ztvaU0%2BA%2Fb56KVsysnMgyQ51AiKJYyNWB4aPMAVqg%2BwWf4SBG9fyPH5MXdUCxdKhtxu1BVgIp4AynUa5rLpk65hINFm%2BCYlTxBxgEiXRtSUySKpATOdv%2F5ef19OSjj6sYI0rsLH6JcH2N21QvtVeFyFwirwcLLwfByL36bRahfQS93i7X0VT4SdVOVQStUXkW2rjf5IzPzF5cYhg8RRltkp2bHZHOBW%2FncY87L8F91I4gb4ADbK2qIfGkybjzSUks69ihQuPdph8p15SRaBE45W1CDnflrxK58X4N1SgJVPiOi%2BE4O6n4xrwh9cNOW8vMBwxYgH3vlKcr6jVGp8AT71UAlC3FzooaRjyZRA60Pqsr6wH1Xnf7RViTxpN4pLy%2FxT7TXSU4aj%2B6RSkx13c3uwWG5zXVxs55VZYVxphp8uVWUP5l76%2FqroRq8MVXRhwIJGxFwUp5rWaw5WnnsB3Z28Gd%2FM%2FmrLMkVRfCTaOmKQQqm%2BkswhLcrVk%2BMR1srKMKK2j9kGOqUBYHgyvH3T9p4I3ejrU2VjpMAvsBrkA9%2B9o05VFkTSsqdCHMghNXhAhtOsIKsxP9TQ192dgCLmm%2F%2FhfVOWbSU7znq%2Bwmk2xuuouSwDMRuniTC7GlDh2ujt28qg8akw1MlsFNwrkjJXsOM9WPYq4NXAxq3FD2pF3Ii06200%2FcmZaEQwt7wjkVtAF28tV6h3H61spM9eJgiU5bWgpw7Ek08W56frKkAS&X-Amz-Signature=974ca74bab16cff119a522dfb00224be716cf409d185fcd00dcedd5c136b35ee&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=d9fe673c2f5ed7fe&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><div class="Bookmark"><a href="https://wavedrom.com/tutorial.html" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">wavedrom.com</div>

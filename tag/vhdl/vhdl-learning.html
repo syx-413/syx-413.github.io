@@ -15,6 +15,7 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css">
 <!-- Favicon -->
 
 <style>
@@ -79,13 +80,37 @@
       return theme === "dark" ? "暗色" : "亮色";
     }
 
-    function getThemeSymbol(theme) {
-      return theme === "dark" ? "夜间" : "日间";
-    }
-
     function getOppositeTheme(theme) {
       return theme === "dark" ? "light" : "dark";
     }
+
+    const styleKey = "rsnotablog-style";
+    const root = document.documentElement;
+    function applyStyle(style, persist) {
+      root.dataset.style = style === "lines" ? "lines" : "moss";
+      if (persist) {
+        try { localStorage.setItem(styleKey, root.dataset.style); } catch (_) {}
+        const url = new URL(location.href);
+        if (url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+          try { history.replaceState(null, "", url); } catch (_) {}
+        }
+      }
+      const button = document.querySelector("[data-style-toggle]");
+      if (button) {
+        const lines = root.dataset.style === "lines";
+        button.title = lines ? "切换到苔藓绿" : "切换到线条风";
+        button.setAttribute("aria-label", button.title);
+        button.setAttribute("aria-pressed", String(lines));
+        button.querySelector("span").textContent = lines ? "苔藓" : "线条";
+      }
+    }
+
+    let style = new URL(location.href).searchParams.get("style");
+    if (!style) {
+      try { style = localStorage.getItem(styleKey); } catch (_) {}
+    }
+    applyStyle(style, false);
 
     function syncThemeLinks(theme) {
       document.querySelectorAll("a[href]").forEach(function (link) {
@@ -95,8 +120,13 @@
         }
 
         try {
-          var url = new URL(href, window.location.href);
+          var url = new URL(href, document.baseURI);
+          if (!url.pathname.endsWith(".html")) return;
+          if (url.protocol !== location.protocol || url.host !== location.host) return;
           url.searchParams.set("theme", theme);
+          if (location.protocol === "file:" || location.search.includes("style=")) {
+            url.searchParams.set("style", root.dataset.style);
+          }
           link.setAttribute("href", url.pathname + url.search + url.hash);
         } catch (_) {}
       });
@@ -118,8 +148,6 @@
     function syncThemeControls(theme) {
       var buttons = document.querySelectorAll("[data-theme-toggle]");
       buttons.forEach(function (button) {
-        var icon = button.querySelector("[data-theme-icon]");
-        var label = button.querySelector("[data-theme-label]");
         var currentThemeLabel = getThemeLabel(theme);
         var nextThemeLabel = getThemeLabel(getOppositeTheme(theme));
 
@@ -127,8 +155,6 @@
         button.setAttribute("title", "当前主题：" + currentThemeLabel + "。点击切换到" + nextThemeLabel);
         button.setAttribute("data-theme-current", theme);
 
-        if (icon) icon.textContent = getThemeSymbol(theme);
-        if (label) label.textContent = currentThemeLabel;
       });
     }
 
@@ -148,7 +174,7 @@
 
       var meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        meta.setAttribute("content", theme === "dark" ? "#101418" : "#fbfaf7");
+        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
       }
 
       if (shouldPersist) {
@@ -163,12 +189,22 @@
 
     window.__applyTheme = applyTheme;
     window.__toggleTheme = function () {
-      applyTheme(getResolvedTheme() === "dark" ? "light" : "dark", true);
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
     };
 
     applyTheme(getResolvedTheme(), false);
 
     document.addEventListener("DOMContentLoaded", function () {
+      applyStyle(root.dataset.style, false);
+      const styleButton = document.querySelector("[data-style-toggle]");
+      if (styleButton) styleButton.addEventListener("click", () => {
+        applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
+        applyTheme(root.dataset.theme, false);
+        window.dispatchEvent(new Event("resize"));
+      });
+      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
+        syncThemeLinks(root.dataset.theme);
+      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -261,212 +297,212 @@
     <meta property="og:description" content="https:&#x2F;&#x2F;miyo.github.io&#x2F;learning_fpga&#x2F;docs&#x2F;book01&#x2F;languages&#x2F; 两种基本处理方法——并发处理语句和顺序处理语句 重复一下，在硬件编程中，需要处理独立运行的模块。也就是说，用于描述硬件的语言需要能够描述独立运行的同时并行处理。然而，根据想要实现的...">
   
   
-  <style>
-    .DateTagBar {
-      margin-top: 1.0rem;
-    }
-  </style>
 </head>
 
 <body>
-  <nav class="Navbar">
-  <a href="..&#x2F;../index.html">
-    <div class="Navbar__Btn">
-      
+  <nav class="Navbar" aria-label="主导航">
+  <div class="Navbar__Inner">
+    <a class="Navbar__Home" href="..&#x2F;../index.html">
+      <svg width="36" height="26" viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         
-          <span class="inline-img-icon">🥥</span>&nbsp;
+        <path transform="translate(0 0)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
         
+        <path transform="translate(0 4)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 8)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 12)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+      </svg>
+      首页
+    </a>
+    <button type="button" class="Navbar__Menu" aria-expanded="false" aria-controls="nav-links" aria-label="栏目菜单">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
+    </button>
+    <div class="Navbar__Links" id="nav-links">
       
-      <span>Home</span>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">杂项</a>
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">About</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">OneDrive Vercel  立即上手</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">blog mark</a>
+      
+      
+      
+      
+      
+      
     </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">😷</span>&nbsp;
-        
-      
-      <span>杂项</span>
+    <div class="Navbar__Tools">
+      <a href="..&#x2F;../index.html#article-search" aria-label="搜索全部文章" title="搜索全部文章">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      </a>
+      <button type="button" data-style-toggle aria-label="切换到线条风">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 12 3 21 8 12 13Z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg>
+        <span>线条</span>
+      </button>
+      <button type="button" data-theme-toggle aria-label="切换明暗主题">
+        <svg class="Navbar__Moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></svg>
+        <svg class="Navbar__Sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+      </button>
     </div>
-  </a>
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🎶</span>&nbsp;
-        
-      
-      <span>Note</span>
-    </div>
-  </a>
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🤓</span>&nbsp;
-        
-      
-      <span>About</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">☁️</span>&nbsp;
-        
-      
-      <span>OneDrive Vercel  立即上手</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  <span class="Navbar__Delim">&centerdot;</span>
-  <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">
-    <div class="Navbar__Btn">
-      
-        
-          <span class="inline-img-icon">🥅</span>&nbsp;
-        
-      
-      <span>blog mark</span>
-    </div>
-  </a>
-  
-  
-  
-  
-  
-  
-  <div class="Navbar__Spacer"></div>
-  <button class="Navbar__Btn Navbar__ThemeToggle" type="button" data-theme-toggle>
-    <span class="Navbar__ThemeToggleIcon" data-theme-icon>日间</span>
-    <span data-theme-label>亮色</span>
-  </button>
+  </div>
 </nav>
+<script>
+  (() => {
+    const nav = document.querySelector('.Navbar');
+    const menu = nav.querySelector('.Navbar__Menu');
+    const links = nav.querySelector('.Navbar__Links');
+    const path = location.pathname.replace(/\/$/, '/index.html');
+    for (const link of nav.querySelectorAll('.Navbar__Home, .Navbar__Links a')) {
+      if (new URL(link.href).pathname === path) link.setAttribute('aria-current', 'page');
+    }
+    function close() {
+      menu.setAttribute('aria-expanded', 'false');
+    }
+    menu.addEventListener('click', () => {
+      menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        close();
+        menu.focus();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!menu.contains(event.target)) close();
+    });
+    nav.addEventListener('focusout', event => {
+      if (!nav.contains(event.relatedTarget)) close();
+    });
+    // Long Notion page names can require a menu even on a wide screen.
+    function fit() {
+      nav.classList.remove('is-compact');
+      nav.classList.toggle('is-compact', links.scrollWidth > links.clientWidth + 1);
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    document.fonts.ready.then(fit);
+  })();
+</script>
 
-  <header class="Header">
+  <header class="Header PostHead">
+  
+  <div class="PostHead__Cover">
+    <img src="https:&#x2F;&#x2F;is3-ssl.mzstatic.com&#x2F;image&#x2F;thumb&#x2F;Purple124&#x2F;v4&#x2F;41&#x2F;e5&#x2F;c6&#x2F;41e5c6ba-2868-669c-fc06-8a7b004751fe&#x2F;AppIcon-0-0-1x_U007emarketing-0-0-0-4-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png&#x2F;1200x630wa.png" alt="" onerror="this.parentElement.remove()">
+  </div>
+  
+  <h1>
     
-      <div class="Header__Cover">
-        <img src="https:&#x2F;&#x2F;is3-ssl.mzstatic.com&#x2F;image&#x2F;thumb&#x2F;Purple124&#x2F;v4&#x2F;41&#x2F;e5&#x2F;c6&#x2F;41e5c6ba-2868-669c-fc06-8a7b004751fe&#x2F;AppIcon-0-0-1x_U007emarketing-0-0-0-4-0-0-sRGB-0-0-0-GLES2_U002c0-512MB-85-220-0-0.png&#x2F;1200x630wa.png">
-      </div>
+    VHDL learning
+  </h1>
+  
+  <div class="PostHead__Meta ArticleItem__Tags">
     
-    <div class="Header__Spacer ">
-    </div>
+      <time datetime="2025-05-31T19:25:00+08:00">2025-05-31</time>
     
-    <h1 class="Header__Title">VHDL learning</h1>
     
-      <div class="DateTagBar">
-        
-          <span class="DateTagBar__Item DateTagBar__Date">Posted on 2025-05-31T19:25:00+08:00</span>
-        
-        
-          <span class="DateTagBar__Item DateTagBar__Tag">
-            <a href="..&#x2F;../tag/vhdl.html" class="tag tag-blue">VHDL</a>
-          </span>
-        
-      </div>
+      <a href="..&#x2F;../tag/vhdl.html" class="ArticleItem__Tag tag tag-blue">VHDL</a>
     
-  </header>
+  </div>
+  
+</header>
+
   <main class="PageRoot">
     <p class="Paragraph ">https://miyo.github.io/learning_fpga/docs/book01/languages/</p><h3 id="heading-205fc3f52a88803ab883ed35a0556718" class="Heading Heading--3 "><a class="Anchor" href="#heading-205fc3f52a88803ab883ed35a0556718" aria-label="Anchor">#</a><span class="SemanticString"><strong>两种基本处理方法——并发处理语句和顺序处理语句</strong></span></h3><p class="Paragraph ">重复一下，在硬件编程中，需要处理独立运行的模块。也就是说，用于描述硬件的语言需要能够描述独立运行的同时并行处理。然而，根据想要实现的处理，有时需要描述条件分支等具有依赖关系的处理。为了满足这些要求，<code>VHDL </code>和 <code>Verilog HDL</code> 都支持两种称为同时处理语句和顺序处理语句的描述方式。具体的描述方法将在后面说明，但请先记住这两种方式的思路。</p><h3 id="heading-205fc3f52a8880618549e27b0450375e" class="Heading Heading--3 "><a class="Anchor" href="#heading-205fc3f52a8880618549e27b0450375e" aria-label="Anchor">#</a><span class="SemanticString"><strong>并行语句</strong></span></h3><p class="Paragraph ">同时处理语句是指不受周围处理影响而独立运行的处理。多个同时处理语句会在某个特定的时间点同时处理。因此，描述顺序或各处理语句之间不存在语法顺序，而是根据“某个时间点”输入的值生成输出。输出确定之前的时间取决于物理上在设备中电流流动的速度或信号延迟。</p><h3 id="heading-205fc3f52a888019bdccdcfbbb6072bf" class="Heading Heading--3 "><a class="Anchor" href="#heading-205fc3f52a888019bdccdcfbbb6072bf" aria-label="Anchor">#</a><span class="SemanticString"><strong>顺序处理语句</strong></span></h3><p class="Paragraph ">顺序处理语句是指根据语法等规定多个处理之间顺序的处理。例如，软件中必不可少的分支等控制语句的表达需要顺序</p><p class="Paragraph ">在VHDL 和 Verilog HDL 中可以使用加减算、逻辑运算、比较等运算符。在软件编程中，使用运算符编写的处理会被转换为给处理器的指令，但在 HDL 中，这些运算会被合成成相应的硬件逻辑，如 LUT 或 FF 的组合。</p><p class="Paragraph ">在 FPGA 中，有些包含小型数字信号处理器或乘法器，如果条件合适，可以使用它们与软件编程类似，HDL中也可以使用赋值运算将运算结果赋值给其他（或相同）变量。</p><p class="Paragraph ">HDL 的赋值有阻塞赋值和非阻塞赋值两种类型。阻塞赋值是立即在该点赋值并继续的赋值。另一方面，非阻塞赋规定了多个赋值语句中的同时执行。C 语言等单线程软件编程中的赋值相当于 HDL 中的阻塞赋值。</p><p class="Paragraph "></p><p class="Paragraph "></p><h2 id="heading-204fc3f52a888089bc3be4089aa90f2e" class="Heading Heading--2 "><a class="Anchor" href="#heading-204fc3f52a888089bc3be4089aa90f2e" aria-label="Anchor">#</a><span class="SemanticString">语法注意点</span></h2><p class="Paragraph ">变量可以具有字母数字名称：它们必须以字母或 <code>“_”</code> 开头<em>，并且不能以 </em><code>“_” </code>结尾。 Verilog HDL 区分大小写。</p><h3 id="heading-205fc3f52a8880f4970dec131c921f38" class="Heading Heading--3 "><a class="Anchor" href="#heading-205fc3f52a8880f4970dec131c921f38" aria-label="Anchor">#</a><span class="SemanticString"><strong>值的基本类型 — &#39;0&#39;，&#39;1&#39;，&#39;Z&#39;，&#39;X&#39;</strong></span></h3><p class="Paragraph ">常常使用的数值 包括 <code>0</code> <code>1</code>  <code>z / Z</code>(高阻关断)  <code>x  X(0/1)</code></p><p class="Paragraph ">硬件的值取 <code>&#39;0&#39;</code> 和 <code>&#39;1&#39;</code> 的值。此外，硬件还存在高阻态，表示<span class="SemanticString__Fragment--ColorPink">“电阻无限大”</span>的状态，在 VHDL 或 Verilog HDL 中用 <code>&#39;Z&#39; </code> 表示。值“电阻无限大”可能有些难以理解。物理上，可以想象开关断开状态。当多个信号合并到一个时，<code>&#39;Z&#39; </code>表示“不影响其他值”。</p><blockquote class="Quote ">在 HDL 中可以使用高阻抗来表示开关关闭</blockquote><p class="Paragraph "></p><p class="Paragraph ">另外，&#39;0&#39; 或 &#39;1&#39; 都可以作为不定值的概念存在，这用 &#39;X&#39; 表示。</p><p class="Paragraph "><code>;</code>  非常重要</p><h2 id="heading-205fc3f52a88809d8162fff66c3a22c4" class="Heading Heading--2 "><a class="Anchor" href="#heading-205fc3f52a88809d8162fff66c3a22c4" aria-label="Anchor">#</a><span class="SemanticString"><strong>模块构成</strong></span></h2><p class="Paragraph ">VHDL 编写的模块的概要。在 VHDL 中，将目标模块大致分为 <code>entity</code> 和 <code>architecture</code> 来编写。 <code>entity</code> 定义了连接到外部的输入输出端口等电路的外部框架， <code>architecture</code> 定义了使用的函数定义和处理内容等电路的内部</p><h3 id="heading-204fc3f52a888070bfc7cfcd7044bca6" class="Heading Heading--3 "><a class="Anchor" href="#heading-204fc3f52a888070bfc7cfcd7044bca6" aria-label="Anchor">#</a><span class="SemanticString">library and package</span></h3><pre class="Code"><code class="language-vhdl">LIBRARY IEEE;
 USE IEEE.STD_LOGIC_1164.ALL;
@@ -526,7 +562,7 @@ d ---------------------|==== +</code></pre><h3 id="heading-205fc3f52a8880528f32e
 begin
   c &lt;= a and b;
   d &lt;= a or b;
-end process;</code></pre><p class="Paragraph "></p><p class="Paragraph ">这里， <code>process()</code> 中的 <code>()</code> 内的变量列表称为敏感列表。列出的变量的信号发生变化时， <code>process</code> 中的电路开始工作并改变输出值。<u><strong>非阻塞赋</strong></u>值是在 process 内的描述按顺序解释后，信号同时确定。这个 <code>process </code>语句会生成如图 7 所示的电路。需要注意的是，仅仅是文按顺序解释，并不一定能生成按顺序处理的电路</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/40eff115-d7e5-4f97-8598-efa26963317a/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB46626QRNWPB%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153836Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDRfr4ILrW0Z5Pk99D0E9VNLNaPZ0nyGzrI47UOt8g8sQIgAQJsmx8XMll4CZCK%2B9UUUydhT%2B%2BU%2FI1ovXSd8kDu3T4qiAQItf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDE7Zw4Yu5t%2Fy11LdwyrcA55xCdOhx2xujMHULFE5Fyvkj7X88GOd7vEgNZr45E6gubfEXogs3KIw3r1EztC4YeXeNN1B0DB3XQZtigPNoi8ODQNUIxL3UkmQvJ8OML%2BVcqhBl5IKZBIBlNTKok%2FIdIEZEedFdcFK86Z9VLftD4F3OzByK62AjETM3oEYJdcHuPXzObxzY1P5E%2F%2FMIQrzetJRYa0GvNw%2BMyxM1i9HppevxbYwYzbtgi0IbTcQlWY7hsL%2FrKIPLc48IEWiXjC3ZF7BG4323dp3kVcFcEy3kHtN%2F1fGbVL8iRZPf3KZ8MQlVkmD7%2Bj%2BIhcWgPbGhZjqJigbr9CDoU5c08G1%2BySSo%2FdMinKbEt1qkBQdYn0FBlDZgs6tICZ4lLBzeiHjVNEVQ%2F3574yMNbLfw3tPMOoOpYJIRWKQA9h9s67GCESUbEs%2BUFrFLs9oQ2drwdlonRJNtrKjv%2B1AXnrGsGIuJHc1K0xGT0P5KBlonCDDes0EFWESpsYeVOjLgX41B%2FvyDdoqaRJf2BGhm8%2F%2BWbLEMW8tQE4xrdLzqdSa7GxDeXpbfsqNOYEkmHkMcXpswVteybM53pUl00%2FjLOnOKi%2BqRExCCGxuhVluBuM8xs7B9v9o2%2B8RhZyUnvqmJPkrmdxlMJu1j9kGOqUBzK8mp0Tc95xV7Io3hmDpVPy8Bdosa0yRhPzoBARTQiITRvdBnHPsTHdvu0uI%2B%2BU%2B62oFT5O%2FdFwgl%2BqSWQ0J75Srp1J9NVkHTFYXwkhT%2BMt1Lf6tOu8oDe%2FnWoRePDW6llSJr9a8ETFHffoYU4I3Q3MDeEb5kfmrC6UOQQ5Hb7HmuieNuncj5NjSzgUjMOAvmSyUCbIZWyvDOX0egMmORsfXt2pV&X-Amz-Signature=a5f930edb8751d6573eb1f0f33339189d59a4017f066d77c2d7500a5a4595b3b&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=2fbe8becb2173a2b&x-notion-source=api" alt="顺序处理文中的多个非阻塞文是依次被解释，最后值同时确定" loading="lazy" /><figcaption>顺序处理文中的多个非阻塞文是依次被解释，最后值同时确定</figcaption></figure></div><p class="Paragraph "></p><p class="Paragraph ">当文中的输入变量（出现在式右边的变量）全部列在敏感度列表中时，每当输入变化时，电路就会动作，输出变量（式左边）的值会改变。也就是说，由该 <code>process</code> 语句生成的电路中，不需要保存任何状态。因此，会构成如图 8 所示的无需记忆元件的组合电路</p><p class="Paragraph ">不在敏感列表中的变量被用于右端。考虑如下 <code>process</code> 语句</p><pre class="Code"><code class="language-vhdl">process(a)
+end process;</code></pre><p class="Paragraph "></p><p class="Paragraph ">这里， <code>process()</code> 中的 <code>()</code> 内的变量列表称为敏感列表。列出的变量的信号发生变化时， <code>process</code> 中的电路开始工作并改变输出值。<u><strong>非阻塞赋</strong></u>值是在 process 内的描述按顺序解释后，信号同时确定。这个 <code>process </code>语句会生成如图 7 所示的电路。需要注意的是，仅仅是文按顺序解释，并不一定能生成按顺序处理的电路</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/40eff115-d7e5-4f97-8598-efa26963317a/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB4666CG7LW4D%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161324Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJGMEQCIB6p4keUILrf0trREt5gJauaos3wdEccq2NWTr48x4%2FhAiBjuh1iuaPxBjeXx8Kz9C0maalWXwEd6iAWsd5w1m5f5iqIBAi2%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F8BEAAaDDYzNzQyMzE4MzgwNSIMDh1LyM7Nm03pEffFKtwDSuq1SjGPfGze1ha%2BDna2L%2BlhOcExFDhMuBN64YSJ5Gs8D5TBOuyncTEPgeVrNc%2B6f1uqBx0uxaGjDZkOgWfuS5NC%2BmB2DU6J8%2BzdvzUrPt72x%2B6x2Tfa%2Bd8z5%2BPdQkyyAXJrLBaWd%2B%2BGqSj7uCcg12%2FwINCKEStIDZCUB%2FqWxF7codjRsg05owHO4gafY8nhwciwdQfzwl3fgaYbjfRWGRnRC4g43tX4QoJCMB3%2FEn52WmGrCf%2Fh7%2BV%2Bqk%2FXQYklZr05YLwIYEWqKl7Jo7ZxZIXQs%2Fqij%2B6xfoT930jZpNO9xXjy0dzUJH4OfWihy%2FqssWJ0YN8a06CZvblqnv3Xdf7nRImyJF85DcUTD3mvB842CvF1Hwb9%2BQOlsEmP6OK%2BTWGKrQ0Kosd29YiaeR7D2qL6W3cJfRgEftza%2Fpl3Iy3orxvP5uelOEiBBdQGT9hgH%2Fjba5itiIsM6W17UCA3TlPHq%2BVT7p2MkIs5mHWER%2Fc0zmrzQvrvi8UK8PrdFfT4p4ZDknaZNDHSo54LQO7HaAbaXi84w5NnB7qcHZngjQk7cXOV8D9BJGwECW%2B5OFD1f%2FXBWNBv0GvR0FrN6vtBKTp5JQsq26bweOPBqNr0YRkBd7h2J%2BCZRaExVBYw4rWP2QY6pgEDbe3hyZHozu7r5fGX7w2El%2Be5lX5ZNWb3T%2FlskFywmYZ4srFbqvkLVZgTHh%2FK%2FPTxSe1ZAgdI7q1cD1fE9AidFKS75nx0LnbRmgjZAEYaBUMmCkeNTE8vBBkcWMi5y8ucJtwJypdE5unb0e6Np6uNPyCdKNTjuOkt0fpqXWOuYohiSNGiEq3lAkyNHW75KcH3YO%2FiU6HmCGp864E2b9xAo7M3jxSC&X-Amz-Signature=c80079b3d61015036722b9d7e801592ea285f9de47e711c89dfdd946e620e760&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=8a07e44b6cb535ea&x-notion-source=api" alt="顺序处理文中的多个非阻塞文是依次被解释，最后值同时确定" loading="lazy" /><figcaption>顺序处理文中的多个非阻塞文是依次被解释，最后值同时确定</figcaption></figure></div><p class="Paragraph "></p><p class="Paragraph ">当文中的输入变量（出现在式右边的变量）全部列在敏感度列表中时，每当输入变化时，电路就会动作，输出变量（式左边）的值会改变。也就是说，由该 <code>process</code> 语句生成的电路中，不需要保存任何状态。因此，会构成如图 8 所示的无需记忆元件的组合电路</p><p class="Paragraph ">不在敏感列表中的变量被用于右端。考虑如下 <code>process</code> 语句</p><pre class="Code"><code class="language-vhdl">process(a)
 begin
   c &lt;= a and b;
   d &lt;= a or b;
@@ -617,7 +653,7 @@ use ieee.numeric_std.all;</code></pre><p class="Paragraph "></p><div class="Divi
 <p class="Paragraph "><code>/* 〜 */</code> 包围的部分或从 <code>//</code> 到行尾都是注释</p></div>
 </details>
 <details class="Toggle"><summary class="Toggle__Summary"><strong>模块构成</strong></summary><div class="Toggle__Content">
-<p class="Paragraph ">在 VHDL 中，外框定义 <code>entity</code> 和内部定义 <code>architecture</code> 是区分的，但在 Verilog HDL 中没有这种区分。在 <code>module</code> 中，可以编写与外部连接的端口、函数内使用的变量声明、处理内容等</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/346bdaef-9681-46ac-9a9e-134dd6fcfd8c/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB4665BRYBQS4%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T153839Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJGMEQCIDfrQIhx0fcYL48DNU6HUBcPwva7OBu9%2B%2Fz7FQjgZcnAAiAjIF51DtelysEKKl47nxsWei97Ii2pBLxTLb6AX3po4SqIBAi2%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F8BEAAaDDYzNzQyMzE4MzgwNSIM3RhCErDRh9O%2Bre%2FPKtwDxH%2BQMAL03UQGUWJsFxpZRnbrmGQ1jqFwuIpcO86R%2FNO5jcJjhxBuhEI0A1heqa58AAmCM7cY8DE9YSXSzybmmni8awNw3NbbDZm5LLuj4DJd5dRZdEPnmJ5QFY5k3MvUvneQRvx7tQD27ZdVD18osIK%2B2%2Bzq3ZFdeEOdU%2B%2BsJs0%2BcRBE3o5dVrYbjnKUA8vn0kxQDukOWyC2QezlkwC7oUT70a3LH7y7FUA8vJe60f7nV0N9vtH4k9A6SSWTk2Qo%2FzKpOoBjhrCeOg8LfcgLd%2BcPCarUv9jgJH8MZw4reNFnVRPqydWdgc0Mx13GNaL9WcTgHFEhF3yLJRqaaarZMxu48a0xwRm0WJAO%2B1Fuz2ayoKEqAf6PV7v9gyR8HFXHn12AjcOpbc%2BHAz5c6%2Fgo6p%2BA0seUUHwLOaidU%2BMWL1cjGhdIM9gIx9CvezCwoFUCRL39qBnKSHv4TnwZ9j7Y196jaTJTkYi6J2MhXOGr%2FlNNTvkyacm3rozkAK0k00mCoJch9lW4Eh42Am23PzGutEhfHC4i5t51%2B4qfqtAIo0FgO03%2BFVPFmkLrvMZYuMH%2B%2BipkEQqvFe9RYf75nQtLqG2kk64sFZIZKF4XaYuH5bJRC8H2jpwT7n5xk7Ew%2FbaP2QY6pgFrnjlNTIg1Y2g7UygZrxsz%2FO18sz3W2q01oS8B6HxS6H0KrVd87nV3%2F5Ky6pelN%2BrXHXDXa8pB3QnpZV4%2FoZsXBCwtzDuQciXXQMAyUfmZVkjoMsbtT2%2B5R%2BLZQCq2qdMo3c66wL5IuvkinC95Mtvur1JSy7aMlWKh%2Bvx4NHsqW%2FQvs%2BP8CH5nxLnhJTMLmXxu5RPpu6KdQzZZh%2Ba572wmgGFtordm&X-Amz-Signature=6de2aa81ac4479256c818caa397a8e05963dab80862c6a8dd1b02352b9de2d51&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=d6e3157e41f5c685&x-notion-source=api" alt="" loading="lazy" /></figure></div></div>
+<p class="Paragraph ">在 VHDL 中，外框定义 <code>entity</code> 和内部定义 <code>architecture</code> 是区分的，但在 Verilog HDL 中没有这种区分。在 <code>module</code> 中，可以编写与外部连接的端口、函数内使用的变量声明、处理内容等</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/346bdaef-9681-46ac-9a9e-134dd6fcfd8c/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466ZVV5WGQV%2F20261217%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261217T161328Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO3%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIHtxtNwKqvUGxxRp9HEIy5S6DawvU8lVs%2FDDsx63CwRhAiEAtFuIp3pLnCl383Z88sCbNfY1n2%2FRf3laEBCHADlTkC0qiAQItv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDJOjZOknLFDV26IDPircA8FGg26wi4AVSo6O98qjr%2BVSaISexT5AcjdmoBQAIdvwYs6bUc0XzpeP%2Fp4aXGQIHgFWSeDgvZe7RfFY%2BIEw0m6I33vjyvkugVetawcHqMf8nse7U%2FsZuyV%2FB3dZQzhyoNfDmVmzTAVlpAHLmuYl7UltNg0j7206GonkkBXKuaQ%2FTPD2uK82Lt2NjinECCezXKaQY8YiAAVv8SP0MkmCQ7WDTvne%2FKtMCRPfoS%2B2QBqcmI2JqMscSbkfVc3pv37RDfX%2BhMs6y0akzAb77tFRUAyx6dwI%2FJjADUl1SSAEqG8MHmCut%2FpNEHyLZ6XPmlR5k5MHQ9l%2FvLLatDru9ylXq6KL04Ywe5MIdF53bQETou72HNe%2FNt1F31DANNYk5qxrU8WR90e9WP3egCB%2B59S4Np03BMX1VxJQL%2BFEjy62QJKE1qqdPXdg86KZAHxxxYrxFbGtF9rhnosjjTChQlI26uoXw2nChv8zToCimDQrIi7mY%2BD6XOIeDX4AAElTq%2Fe3C9n5yGvaDV6QkfUOPqvdWaTqnODN4JJ9PXmMQT06OaIe%2F6wGAdT%2FXUot86WTO5d3QhotAZGE15%2FMuBllPSQCvs2TcLHL5DhQ8kxEOJtlDAUU8os0%2BFuKIX08jqS1MLe2j9kGOqUBC55bc9N0JXAC4mXXnB0ROaUL1o0NqYhNqACFl0RUKHhqXfZFbP26PAkHPx1N%2FagNS60vmjI8cvwBURV7Snppf7uh7kziMvgAKyMGNKGKxSkYe7UBQNeSXmuDiVv9j%2FC5VkGpzu9NR6BNnDIL8LesQnPv%2FtVSImIwFnRBCv0pvR%2BPbM0PlEnhRH3R4NtCBzX%2FbKP%2B4MaMkZbdwd2qqkchJYQXYoIX&X-Amz-Signature=03e00eab779d320d348c9f33851836791d1f56c82d7956f5ae1ea590abecfd05&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=e10b5e35860a63bd&x-notion-source=api" alt="" loading="lazy" /></figure></div></div>
 </details>
 <details class="Toggle"><summary class="Toggle__Summary"><strong>值的表达方法</strong></summary><div class="Toggle__Content">
 <p class="Paragraph ">在 Verilog HDL 中，需要指定位宽（ <code>w</code> ）和基数（ <code>f</code> ），以“ <code>w&#39;f値</code> ”的形式来表示立即数。位宽以十进制表示。如果省略位宽和基数，则默认为十进制、32 位的值。展示了基数、符号和表示数值之间的关系</p><p class="Paragraph "><u>进制数</u> <strong>| </strong><u>进制符号(f) </u> <strong>| </strong><u>例</u> <strong>| </strong><u>十进制表示的值</u></p><p class="Paragraph ">2       |    b                  | <code>8&#39;b10</code>      | 2
