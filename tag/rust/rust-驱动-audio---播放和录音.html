@@ -731,7 +731,252 @@ void WM8960_Record(String filename, char *buff, int record_time)
     Serial.println(&quot;Finish&quot;);
     Serial.println(millis() - recode_time);
     file.close();
-}</code></pre>
+}</code></pre><p class="Paragraph ">播放 <code>wav </code>文件：</p><p class="Paragraph "></p><pre class="Code"><code class="language-cplusplus">// https://www.makerfabs.com/blog/post/how-to-make-an-esp32-sound-recorder
+
+void WM8960_Play (String filename, char *buff)
+{
+    File file = SD.open(filename);
+    if (! file)
+        return；
+    Serial.println(&quot;Begin to play:&quot;);
+    Serial.println(filename);
+    file.seek(44);  // 跳过 wav header
+    while (file.readBytes(buff, sizeof(buff)))
+    {
+        I2S_Write(buff, sizeof(buff));
+    }
+    Serial.println(&quot;Finish&quot;);
+    file.close();
+}</code></pre><p class="Paragraph ">另一个使用 <code>I2S </code>从 <code>MIC </code>读取数据，存入 <code>wav </code>文件的例子： https://github.com/MhageGH/esp32_SoundRecorder/tree/master</p><p class="Paragraph "></p><pre class="Code"><code class="language-cplusplus">#include &quot;Arduino.h&quot;
+#include &lt;FS.h&gt;
+#include &quot;Wav.h&quot;
+#include &quot;I2S.h&quot;
+#include &lt;SD.h&gt;
+
+//comment the first line and uncomment the second if you use MAX9814
+//#define I2S_MODE I2S_MODE_RX
+#define I2S_MODE I2S_MODE_ADC_BUILT_IN
+
+const int record_time = 10;  // second
+const char filename[] = &quot;/sound.wav&quot;;
+
+const int headerSize = 44;
+const int waveDataSize = record_time * 88000;
+const int numCommunicationData = 8000;
+const int numPartWavData = numCommunicationData/4;
+byte header[headerSize];
+char communicationData[numCommunicationData];
+char partWavData[numPartWavData];
+File file;
+
+void setup() {
+  Serial.begin(115200);
+  if (!SD.begin()) Serial.println(&quot;SD begin failed&quot;);
+  while(!SD.begin()){
+    Serial.print(&quot;.&quot;);
+    delay(500);
+  }
+  CreateWavHeader(header, waveDataSize);
+  SD.remove(filename);
+  file = SD.open(filename, FILE_WRITE);
+  if (!file) return;
+  file.write(header, headerSize);
+  I2S_Init(I2S_MODE, I2S_BITS_PER_SAMPLE_32BIT);
+  for (int j = 0; j &lt; waveDataSize/numPartWavData; ++j) {
+    I2S_Read(communicationData, numCommunicationData);
+    for (int i = 0; i &lt; numCommunicationData/8; ++i) {
+      partWavData[2*i] = communicationData[8*i + 2];
+      partWavData[2*i + 1] = communicationData[8*i + 3];
+    }
+    file.write((const byte*)partWavData, numPartWavData);
+  }
+  file.close();
+  Serial.println(&quot;finish&quot;);
+}
+
+void loop() {
+}
+
+
+// wav 头文件
+#include &quot;Wav.h&quot;
+
+void CreateWavHeader(byte* header, int waveDataSize){
+  header[0] = &#39;R&#39;;
+  header[1] = &#39;I&#39;;
+  header[2] = &#39;F&#39;;
+  header[3] = &#39;F&#39;;
+  unsigned int fileSizeMinus8 = waveDataSize + 44 - 8;
+  header[4] = (byte)(fileSizeMinus8 &amp; 0xFF);
+  header[5] = (byte)((fileSizeMinus8 &gt;&gt; 8) &amp; 0xFF);
+  header[6] = (byte)((fileSizeMinus8 &gt;&gt; 16) &amp; 0xFF);
+  header[7] = (byte)((fileSizeMinus8 &gt;&gt; 24) &amp; 0xFF);
+  header[8] = &#39;W&#39;;
+  header[9] = &#39;A&#39;;
+  header[10] = &#39;V&#39;;
+  header[11] = &#39;E&#39;;
+  header[12] = &#39;f&#39;;
+  header[13] = &#39;m&#39;;
+  header[14] = &#39;t&#39;;
+  header[15] = &#39; &#39;;
+  header[16] = 0x10;  // linear PCM
+  header[17] = 0x00;
+  header[18] = 0x00;
+  header[19] = 0x00;
+  header[20] = 0x01;  // linear PCM
+  header[21] = 0x00;
+  header[22] = 0x01;  // monoral
+  header[23] = 0x00;
+  header[24] = 0x44;  // sampling rate 44100
+  header[25] = 0xAC;
+  header[26] = 0x00;
+  header[27] = 0x00;
+  header[28] = 0x88;  // Byte/sec = 44100x2x1 = 88200
+  header[29] = 0x58;
+  header[30] = 0x01;
+  header[31] = 0x00;
+  header[32] = 0x02;  // 16bit monoral
+  header[33] = 0x00;
+  header[34] = 0x10;  // 16bit
+  header[35] = 0x00;
+  header[36] = &#39;d&#39;;
+  header[37] = &#39;a&#39;;
+  header[38] = &#39;t&#39;;
+  header[39] = &#39;a&#39;;
+  header[40] = (byte)(waveDataSize &amp; 0xFF);
+  header[41] = (byte)((waveDataSize &gt;&gt; 8) &amp; 0xFF);
+  header[42] = (byte)((waveDataSize &gt;&gt; 16) &amp; 0xFF);
+  header[43] = (byte)((waveDataSize &gt;&gt; 24) &amp; 0xFF);
+}</code></pre><p class="Paragraph ">除了 <code>I2S </code>接口的数字 <code>MIC </code>外，常见的还有 模拟输出的 <code>MIC</code> ，这时可以使用 ESP32 的 <code>ADC</code> 引脚来进行模数转换 ，将结果以 <code>LPCM </code>编码的 <code>wav </code>文件保存：</p><div class="Image Image--Normal"><figure><img src="https://blog.opsnull.com/images/Audio/2024-05-07_22-25-35_screenshot.png" alt="" loading="lazy" /></figure></div><div class="Image Image--Normal"><figure><img src="https://blog.opsnull.com/images/Audio/2024-05-07_22-25-45_screenshot.png" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><pre class="Code"><code class="language-cplusplus">// https://github.com/AlirezaSalehy/WAVRecorder/blob/main/library/library.ino
+#include &lt;SD.h&gt;
+#include &lt;SPI.h&gt;
+#include &quot;src/WAVRecorder.h&quot;
+#include &quot;src/AudioSystem.h&quot;
+#include &quot;src/SoundActivityDetector.h&quot;
+
+#define SAMPLE_RATE 16000
+#define SAMPLE_LEN 8
+
+// Hardware SPI&#39;s CS pin which is different in each board
+#ifdef ESP8266
+  #define CS_PIN 16
+#elif ARDUINO_SAM_DUE
+  #define CS_PIN 4
+#elif ESP32
+  #define CS_PIN 5
+#endif
+
+// The analog pins (ADC inputs) which microphone outputs are connected to.
+#define MIC_PIN_1 34
+#define MIC_PIN_2 35
+
+#define NUM_CHANNELS 1
+channel_t channels[] = {{MIC_PIN_1}};
+
+char file_name[] = &quot;/sample.wav&quot;;
+File dataFile;
+
+#if defined(ESP32) || defined(ESP8266)
+  AudioSystem* as;
+#endif
+WAVRecorder* wr;
+//SoundActivityDetector* sadet;
+
+void recordAndPlayBack();
+
+void setup() {
+  for (int i = 0; i &lt; sizeof(channels)/sizeof(channel_t); i++)
+    pinMode(channels[i].ADCPin, INPUT);
+  //analogReadResolution(12); for ESP32
+
+  pinMode(LED_BUILTIN, OUTPUT);
+  Serial.begin(115200);
+  Serial.println();
+
+  // put your setup code here, to run once:
+  if (!SD.begin(CS_PIN)) {
+    Serial.println(&quot;Failes to initialize SD!&quot;);
+  }
+  else {
+    Serial.println(&quot;SD opened successfuly&quot;);
+  }
+  SPI.setClockDivider(SPI_CLOCK_DIV2); // This is becuase feeding SD Card with more than 40 Mhz, leads to unstable operation.
+                                       // (Also depends on SD class) ESP8266 &amp; ESP32 SPI clock with no division is 80 Mhz.
+
+  #if defined(ESP32) || defined(ESP8266)
+     as = new AudioSystem(CS_PIN);
+  #endif
+  //sadet = new SoundActivityDetector(channels[0].ADCPin, 2000, 10 * 512, 6 * 512, &amp;Serial);
+  wr = new WAVRecorder(12, channels, NUM_CHANNELS, SAMPLE_RATE, SAMPLE_LEN, &amp;Serial);
+
+}
+
+void loop() {
+  // put your main code here, to run repeatedly:
+  recordAndPlayBack();
+}
+
+void recordAndPlayBack() {
+    if (SD.exists(file_name)) {
+      SD.remove(file_name);
+      Serial.println(&quot;File removed!&quot;);
+    }
+
+    dataFile = SD.open(file_name, FILE_WRITE);
+    if (!dataFile) {
+      Serial.println(&quot;Failed to open the file!&quot;);
+      return;
+    }
+
+    // Setting file to store recodring
+    wr-&gt;setFile(&amp;dataFile);
+
+    Serial.println(&quot;Started&quot;);
+    // With checks Sound power level and it exceeds a threshold recording starts and stops recording when power fall behind another threshold.
+    //wr-&gt;startBlocking(sadet);
+
+    // Recording for 3000 ms
+    wr-&gt;startBlocking(3000);
+    Serial.println(&quot;File Created&quot;);
+
+    Serial.println(&quot;Playing file&quot;);
+
+    #if defined(ESP32) || defined(ESP8266)
+        as-&gt;playAudioBlocking(file_name);
+    #endif
+}</code></pre><p class="Paragraph "></p><p class="Paragraph ">另一个例子：Broadcasting Your Voice with ESP32-S3 &amp; INMP441</p><p class="Paragraph "></p><p class="Paragraph ">The ESP32-S3’s I2S interface is set up to handle the audio data using Direct Memory Access (DMA) buffers. DMA allows for efficient data transfer without involving the main processor, offloading the task to a dedicated DMA controller. By configuring the DMA buffer in I2S, the captured audio samples can be stored and transmitted seamlessly.</p><p class="Paragraph ">ESP32-S3_INMP441_WebSocket_Client.ino</p><p class="Paragraph "></p><pre class="Code"><code class="language-cplusplus">void i2s_install() {
+  // Set up I2S Processor configuration
+  const i2s_config_t i2s_config = {
+    .mode = i2s_mode_t(I2S_MODE_MASTER | I2S_MODE_RX),
+    .sample_rate = 44100,
+    //.sample_rate = 16000,
+    .bits_per_sample = i2s_bits_per_sample_t(16),
+    .channel_format = I2S_CHANNEL_FMT_ONLY_LEFT,
+    .communication_format = i2s_comm_format_t(I2S_COMM_FORMAT_STAND_I2S),
+    .intr_alloc_flags = 0,
+    .dma_buf_count = bufferCnt,
+    .dma_buf_len = bufferLen,
+    .use_apll = false
+  };
+  
+
+  i2s_driver_install(I2S_PORT, &amp;i2s_config, 0, NULL);
+}
+
+void micTask(void* parameter) {
+
+  i2s_install();
+  i2s_setpin();
+  i2s_start(I2S_PORT);
+
+  size_t bytesIn = 0;
+  while (1) {
+    esp_err_t result = i2s_read(I2S_PORT, &amp;sBuffer, bufferLen, &amp;bytesIn, portMAX_DELAY);
+    if (result == ESP_OK &amp;&amp; isWebSocketConnected) {
+      client.sendBinary((const char*)sBuffer, bytesIn);
+    }
+  }
+}</code></pre><p class="Paragraph ">参考：https://diyi0t.com/i2s-sound-tutorial-for-esp32/</p><p class="Paragraph "></p><aside class="TableOfContents"><div class="TableOfContents__Header">Contents</div><div class="TableOfContents__Item" data-level="2"><a href="#heading-609d73b80c684fbeb23fd76032cfb034">1 音频格式 #</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-9f6d1f9c15374a6d80615e2983f80670">总结</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-c1db010d2f604a02aec50cbf85f7ddfd">2 I2S 接口和播放声音 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-7fa6c972d3e84186a4d9b5e2d3af47a3">3 记录声音 #</a></div></aside><p class="Paragraph "></p>
   </main>
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
