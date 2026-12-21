@@ -293,8 +293,8 @@
   <meta property="og:type" content="blog">
   <meta property="og:title" content="Testbench 测试文件写法">
   
-    <meta name="description" content="iVerilog 与 ModelSim 的差异：开源与商业仿真器的全面对比 在数字电路设计和验证领域，仿真器是不可或缺的工具。iVerilog（Icarus Verilog）和 ModelSim 是两个广泛使用的 Verilog 仿真器，它们分别代表了开源和商业解决方案的典型。本文将深入探讨这两个工...">
-    <meta property="og:description" content="iVerilog 与 ModelSim 的差异：开源与商业仿真器的全面对比 在数字电路设计和验证领域，仿真器是不可或缺的工具。iVerilog（Icarus Verilog）和 ModelSim 是两个广泛使用的 Verilog 仿真器，它们分别代表了开源和商业解决方案的典型。本文将深入探讨这两个工...">
+    <meta name="description" content="Verilog Testbench 怎么写？ 用同一个计数器对比 Icarus Verilog 与 ModelSim  刚开始做 FPGA，最实用的 Testbench 不需要很复杂：给模块一组输入，在正确的时刻检查输出，对不上就报错。波形适合定位问题，但不用每次都手动数波形。 本文用一个 2 位计...">
+    <meta property="og:description" content="Verilog Testbench 怎么写？ 用同一个计数器对比 Icarus Verilog 与 ModelSim  刚开始做 FPGA，最实用的 Testbench 不需要很复杂：给模块一组输入，在正确的时刻检查输出，对不上就报错。波形适合定位问题，但不用每次都手动数波形。 本文用一个 2 位计...">
   
   
 </head>
@@ -320,6 +320,8 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
     </button>
     <div class="Navbar__Links" id="nav-links">
+      
+      
       
       
       
@@ -375,8 +377,6 @@
       
       
       <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">OneDrive Vercel  立即上手</a>
-      
-      
       
       
       
@@ -498,16 +498,97 @@
 </header>
 
   <main class="PageRoot">
-    <h1 id="heading-25ffc3f52a888082b31af0512a4b39fa" class="Heading Heading--1 "><a class="Anchor" href="#heading-25ffc3f52a888082b31af0512a4b39fa" aria-label="Anchor">#</a><span class="SemanticString">iVerilog 与 ModelSim 的差异：开源与商业仿真器的全面对比</span></h1><p class="Paragraph ">在数字电路设计和验证领域，仿真器是不可或缺的工具。iVerilog（Icarus Verilog）和 ModelSim 是两个广泛使用的 Verilog 仿真器，它们分别代表了开源和商业解决方案的典型。本文将深入探讨这两个工具的差异，帮助工程师根据项目需求做出合适的选择。</p><h2 id="heading-25ffc3f52a88808d8e82c52c96407561" class="Heading Heading--2 "><a class="Anchor" href="#heading-25ffc3f52a88808d8e82c52c96407561" aria-label="Anchor">#</a><span class="SemanticString">基本概述</span></h2><p class="Paragraph "><strong>iVerilog</strong> 是一个开源的 Verilog 仿真器，由 Stephen Williams 开发并维护。它遵循 GPL 许可证，完全免费使用。iVerilog 的设计目标是提供一个符合 IEEE 1364 标准的 Verilog 编译器和仿真器，支持从 Verilog-95 到部分 SystemVerilog 的语法。</p><p class="Paragraph "><strong>ModelSim</strong> 是 Mentor Graphics（现为 Siemens EDA）开发的商业仿真器，在业界享有很高的声誉。它提供了完整的 HDL 仿真解决方案，支持 Verilog、VHDL 和 SystemVerilog，并且有多个版本可供选择，从学生版到企业版都有覆盖。</p><h2 id="heading-25ffc3f52a8880448b81cdb7f34f3da8" class="Heading Heading--2 "><a class="Anchor" href="#heading-25ffc3f52a8880448b81cdb7f34f3da8" aria-label="Anchor">#</a><span class="SemanticString">功能特性对比</span></h2><h3 id="heading-25ffc3f52a88807385d1dd6bfdba6608" class="Heading Heading--3 "><a class="Anchor" href="#heading-25ffc3f52a88807385d1dd6bfdba6608" aria-label="Anchor">#</a><span class="SemanticString">语言支持</span></h3><p class="Paragraph ">iVerilog 主要支持 Verilog-95、Verilog-2001 和 Verilog-2005 标准，对 SystemVerilog 的支持相对有限。它能够处理大多数常见的 Verilog 构造，包括模块、任务、函数、generate 语句等。然而，一些高级的 SystemVerilog 特性，如类、接口、断言等，支持并不完整。</p><p class="Paragraph ">ModelSim 提供了更全面的语言支持。除了完整的 Verilog 支持外，它还支持 VHDL 和 SystemVerilog 的大部分特性。这种多语言支持使得 ModelSim 在混合语言项目中特别有用，可以同时仿真 Verilog 和 VHDL 模块。</p><h3 id="heading-25ffc3f52a8880029bb0ead3eeb24ce5" class="Heading Heading--3 "><a class="Anchor" href="#heading-25ffc3f52a8880029bb0ead3eeb24ce5" aria-label="Anchor">#</a><span class="SemanticString">仿真性能</span></h3><p class="Paragraph ">在仿真性能方面，两者存在明显差异。iVerilog 的仿真速度对于小到中等规模的设计来说是可以接受的，但在处理大型设计时可能会显得力不从心。它采用解释执行的方式，这在一定程度上限制了其性能。</p><p class="Paragraph ">ModelSim 采用了优化的编译技术，能够将 HDL 代码编译成高效的机器码，因此在仿真大型设计时具有明显的性能优势。特别是 ModelSim SE（Special Edition）和 PE（Professional Edition）版本，包含了更多的性能优化特性。</p><h3 id="heading-25ffc3f52a8880f2bd61cf8d715aeae9" class="Heading Heading--3 "><a class="Anchor" href="#heading-25ffc3f52a8880f2bd61cf8d715aeae9" aria-label="Anchor">#</a><span class="SemanticString">调试功能</span></h3><p class="Paragraph ">iVerilog 的调试功能相对基础。它主要通过 VCD（Value Change Dump）文件输出波形数据，需要配合外部波形查看器（如 GTKWave）使用。虽然这种组合能够满足基本的调试需求，但在交互式调试方面不如集成解决方案方便。</p><p class="Paragraph ">ModelSim 内置了强大的图形化调试环境，包括：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">集成的波形查看器，支持多种显示格式和测量功能</li><li class="BulletedList ">源代码调试器，可以设置断点、单步执行</li><li class="BulletedList ">数据流窗口，显示信号之间的连接关系</li><li class="BulletedList ">内存查看器，方便查看和修改存储器内容</li><li class="BulletedList ">代码覆盖率分析工具</li></ul>
-<h2 id="heading-25ffc3f52a8880a686f2d613ae4dd00d" class="Heading Heading--2 "><a class="Anchor" href="#heading-25ffc3f52a8880a686f2d613ae4dd00d" aria-label="Anchor">#</a><span class="SemanticString">使用体验差异</span></h2><h3 id="heading-25ffc3f52a8880938ebefbc18fecaa4e" class="Heading Heading--3 "><a class="Anchor" href="#heading-25ffc3f52a8880938ebefbc18fecaa4e" aria-label="Anchor">#</a><span class="SemanticString">安装和配置</span></h3><p class="Paragraph ">iVerilog 的安装非常简单。在 Linux 系统上，通常可以通过包管理器直接安装；在 Windows 上也有预编译的安装包。配置过程minimal，基本上安装完成后就可以直接使用。</p><p class="Paragraph ">ModelSim 的安装过程相对复杂，需要处理许可证配置。商业版本需要购买许可证，而免费的学生版虽然不需要付费，但有功能和性能限制。安装包体积也比 iVerilog 大得多。</p><h3 id="heading-25ffc3f52a8880aaa4b7f8136ff7d090" class="Heading Heading--3 "><a class="Anchor" href="#heading-25ffc3f52a8880aaa4b7f8136ff7d090" aria-label="Anchor">#</a><span class="SemanticString">命令行与图形界面</span></h3><p class="Paragraph ">iVerilog 主要通过命令行使用，这对于熟悉 Linux 环境的用户来说非常自然。典型的使用流程是：</p><pre class="Code"><code class="language-verilog">iverilog -o testbench.vvp testbench.v design.v
-vvp testbench.vvp
-gtkwave waveform.vcd
-</code></pre><p class="Paragraph ">ModelSim 提供了完整的图形用户界面，同时也支持命令行和脚本操作。GUI 环境对新手更友好，而经验丰富的用户可以通过 TCL 脚本实现自动化仿真流程。</p><h3 id="heading-25ffc3f52a8880f6ab97c9144d4ae7d3" class="Heading Heading--3 "><a class="Anchor" href="#heading-25ffc3f52a8880f6ab97c9144d4ae7d3" aria-label="Anchor">#</a><span class="SemanticString">与其他工具的集成</span></h3><p class="Paragraph ">iVerilog 作为开源工具，很容易与其他开源 EDA 工具集成。它可以与 Yosys（综合工具）、GTKWave（波形查看器）等工具无缝配合，形成完整的开源 EDA 工具链。</p><p class="Paragraph ">ModelSim 与商业 EDA 工具的集成更加紧密，特别是与 Mentor/Siemens 的其他工具。它也被许多 FPGA 厂商选为默认的仿真器，如 Intel（Altera）和 Lattice 都提供了定制版本的 ModelSim。</p><h2 id="heading-25ffc3f52a88807e847cd79b5f221837" class="Heading Heading--2 "><a class="Anchor" href="#heading-25ffc3f52a88807e847cd79b5f221837" aria-label="Anchor">#</a><span class="SemanticString">适用场景分析</span></h2><h3 id="heading-25ffc3f52a8880bcbed1eaf91c1603b0" class="Heading Heading--3 "><a class="Anchor" href="#heading-25ffc3f52a8880bcbed1eaf91c1603b0" aria-label="Anchor">#</a><span class="SemanticString">iVerilog 适合的场景</span></h3><p class="Paragraph "><strong>教育和学习</strong>：对于学习 Verilog 语言和数字电路设计的学生，iVerilog 是理想选择。免费、轻量级、易于安装的特点降低了学习门槛。</p><p class="Paragraph "><strong>小型项目和原型验证</strong>：对于个人项目或小规模的设计验证，iVerilog 完全能够胜任。它的快速迭代能力在概念验证阶段特别有用。</p><p class="Paragraph "><strong>开源项目</strong>：如果你的项目是开源的，使用 iVerilog 可以确保其他贡献者无需购买昂贵的商业工具就能参与开发。</p><p class="Paragraph "><strong>自动化测试</strong>：在持续集成环境中，iVerilog 的命令行特性和免许可证要求使其成为自动化测试的好选择。</p><h3 id="heading-25ffc3f52a8880c38cfbf17657485656" class="Heading Heading--3 "><a class="Anchor" href="#heading-25ffc3f52a8880c38cfbf17657485656" aria-label="Anchor">#</a><span class="SemanticString">ModelSim 适合的场景</span></h3><p class="Paragraph "><strong>商业项目</strong>：对于需要可靠性保证和技术支持的商业项目，ModelSim 是更稳妥的选择。</p><p class="Paragraph "><strong>大型复杂设计</strong>：当设计规模增大，仿真性能成为瓶颈时，ModelSim 的优化引擎能够显著提高工作效率。</p><p class="Paragraph "><strong>混合语言项目</strong>：如果项目中同时使用 Verilog 和 VHDL，ModelSim 的多语言支持能够避免工具切换的麻烦。</p><p class="Paragraph "><strong>高级验证</strong>：需要使用 SystemVerilog 的高级验证特性（如 UVM）时，ModelSim 的完整语言支持是必需的。</p><h2 id="heading-25ffc3f52a8880c0bba7f10c5e4cab36" class="Heading Heading--2 "><a class="Anchor" href="#heading-25ffc3f52a8880c0bba7f10c5e4cab36" aria-label="Anchor">#</a><span class="SemanticString">实际使用建议</span></h2><p class="Paragraph ">对于初学者，建议从 iVerilog 开始。它能够帮助你专注于 Verilog 语言本身，而不被复杂的工具配置分散注意力。配合 GTKWave，可以完成大部分基础的设计和验证工作。</p><p class="Paragraph ">随着项目复杂度的增加，可以考虑过渡到 ModelSim。许多 FPGA 厂商提供的免费版本（如 ModelSim-Intel FPGA Starter Edition）是很好的中间选择，既提供了商业工具的功能，又不需要高昂的许可费用。</p><p class="Paragraph ">对于专业工程师，建议同时掌握两种工具。iVerilog 可以用于快速原型验证和脚本化测试，而 ModelSim 用于详细的调试和最终验证。这种组合可以充分发挥两者的优势。</p><h2 id="heading-25ffc3f52a88802aad37c44a4bcb05b7" class="Heading Heading--2 "><a class="Anchor" href="#heading-25ffc3f52a88802aad37c44a4bcb05b7" aria-label="Anchor">#</a><span class="SemanticString">性能优化技巧</span></h2><p class="Paragraph ">使用 iVerilog 时，可以通过以下方式提高性能：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">减少不必要的信号转储，只记录关键信号</li><li class="BulletedList ">使用 <code>$dumpvars</code> 的深度参数限制记录范围</li><li class="BulletedList ">合理使用 <code>$dumpoff</code> 和 <code>$dumpon</code> 控制记录时段</li></ul>
-<p class="Paragraph ">使用 ModelSim 时的优化建议：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">使用优化编译选项（-O2 或更高）</li><li class="BulletedList ">对于大型设计，考虑使用增量编译</li><li class="BulletedList ">合理设置仿真分辨率，避免过度精确</li><li class="BulletedList ">使用 <code>vsim -novopt</code> 可以加快编译速度（牺牲一些运行性能）</li></ul>
-<h2 id="heading-25ffc3f52a8880b9945ed0cb381e102d" class="Heading Heading--2 "><a class="Anchor" href="#heading-25ffc3f52a8880b9945ed0cb381e102d" aria-label="Anchor">#</a><span class="SemanticString">总结</span></h2><p class="Paragraph ">iVerilog 和 ModelSim 代表了两种不同的设计理念：开源免费 vs 商业专业。iVerilog 以其简洁、免费、开源的特点，成为学习和小型项目的首选；而 ModelSim 凭借全面的功能、优秀的性能和专业的支持，在商业项目中占据重要地位。</p><p class="Paragraph ">选择哪个工具并没有绝对的对错，关键是要根据项目需求、预算限制和团队技能来做决定。在很多情况下，两者可以互补使用：用 iVerilog 进行日常开发和回归测试，用 ModelSim 进行最终验证和复杂调试。</p><p class="Paragraph "></p><p class="Paragraph "></p><p class="Paragraph "></p><p class="Paragraph "></p><p class="Paragraph "></p><p class="Paragraph "></p>
+    <h1 id="heading-25ffc3f52a888082b31af0512a4b39fa" class="Heading Heading--1 "><a class="Anchor" href="#heading-25ffc3f52a888082b31af0512a4b39fa" aria-label="Anchor">#</a><span class="SemanticString">Verilog Testbench 怎么写？</span></h1><p class="Paragraph ">用同一个计数器对比 Icarus Verilog 与 ModelSim</p><p class="Paragraph "></p><p class="Paragraph ">刚开始做 FPGA，最实用的 Testbench 不需要很复杂：给模块一组输入，在正确的时刻检查输出，对不上就报错。波形适合定位问题，但不用每次都手动数波形。</p><p class="Paragraph ">本文用一个 2 位计数器演示：怎么测复位、计数、保持和溢出回绕，以及怎么在 <strong>Icarus Verilog</strong> 和 <strong>ModelSim / Questa</strong> 里运行同一份测试。</p><h2 id="heading-13b07f6fbf06475e8e0261d07cbf5112" class="Heading Heading--2 "><a class="Anchor" href="#heading-13b07f6fbf06475e8e0261d07cbf5112" aria-label="Anchor">#</a><span class="SemanticString">1. 先确定要测什么</span></h2><p class="Paragraph ">计数器只在时钟上升沿更新。复位低有效、同步生效，并且优先级高于计数使能：</p><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">上升沿时的条件</td><td class="Table__Cell">预期行为</td></tr><tr><td class="Table__Cell"><code>rst_n = 0</code></td><td class="Table__Cell">清零，不管 <code>en</code> 是多少</td></tr><tr><td class="Table__Cell"><code>rst_n = 1</code>，<code>en = 1</code></td><td class="Table__Cell">加 1；2 位计数从 3 回到 0</td></tr><tr><td class="Table__Cell"><code>rst_n = 1</code>，<code>en = 0</code></td><td class="Table__Cell">保持原值</td></tr></table></div>
+<p class="Paragraph ">目录里先放两个文件：</p><pre class="Code"><code class="language-bash">counter-demo/
+├── counter.v       # DUT：被测模块，可综合
+└── counter_tb.sv    # Testbench：产生输入、检查输出，只用于仿真</code></pre><h2 id="heading-f7a381ad47074305a95117cfe7212664" class="Heading Heading--2 "><a class="Anchor" href="#heading-f7a381ad47074305a95117cfe7212664" aria-label="Anchor">#</a><span class="SemanticString">2. 编写被测模块</span></h2><p class="Paragraph "><code><strong>counter.v</strong></code></p><pre class="Code"><code class="language-verilog">`timescale 1ns/1ps
+
+module counter (
+    input  wire       clk,
+    input  wire       rst_n,
+    input  wire       en,
+    output reg  [1:0] count
+);
+    always @(posedge clk) begin
+        if (!rst_n)
+            count &lt;= 2&#39;d0;
+        else if (en)
+            count &lt;= count + 2&#39;d1;
+    end
+endmodule</code></pre><p class="Paragraph ">这里的复位是<strong>同步</strong>的，因为敏感列表里只有 <code>posedge clk</code>。即使 <code>rst_n</code> 变低，计数值也要等到下一个上升沿才清零。计数器只有 2 位，<code>3 + 1</code> 的进位不会保留，因此结果回到 0。</p><h2 id="heading-c5f8af3fc0ae4206b00e8fd1ac7231d1" class="Heading Heading--2 "><a class="Anchor" href="#heading-c5f8af3fc0ae4206b00e8fd1ac7231d1" aria-label="Anchor">#</a><span class="SemanticString">3. 编写带自动检查的 Testbench</span></h2><p class="Paragraph "><code><strong>counter_tb.sv</strong></code></p><pre class="Code"><code class="language-verilog">`timescale 1ns/1ps
+
+module counter_tb;
+    reg clk   = 1&#39;b0;
+    reg rst_n = 1&#39;b1;
+    reg en    = 1&#39;b0;
+    wire [1:0] count;
+
+    counter dut (
+        .clk   (clk),
+        .rst_n (rst_n),
+        .en    (en),
+        .count (count)
+    );
+
+    // 每 5 ns 翻转一次，时钟周期为 10 ns。
+    always #5 clk = ~clk;
+
+    task automatic step(
+        input bit reset_n,
+        input bit enable,
+        input logic [1:0] expected,
+        input string test_name
+    );
+        @(negedge clk);
+        rst_n = reset_n;
+        en    = enable;
+
+        @(posedge clk);
+        #1;  // 等 DUT 的非阻塞赋值更新后再检查。
+        if (count !== expected)
+            $fatal(1, &quot;[%0t] %s: expected=%0d actual=%b&quot;,
+                   $time, test_name, expected, count);
+    endtask
+
+    initial begin
+        if ($test$plusargs(&quot;VCD&quot;)) begin
+            $dumpfile(&quot;counter.vcd&quot;);
+            $dumpvars(0, counter_tb);
+        end
+
+        step(0, 0, 2&#39;d0, &quot;reset&quot;);
+        step(1, 1, 2&#39;d1, &quot;count to 1&quot;);
+        step(1, 1, 2&#39;d2, &quot;count to 2&quot;);
+        step(1, 0, 2&#39;d2, &quot;hold&quot;);
+        step(1, 1, 2&#39;d3, &quot;count to 3&quot;);
+        step(1, 1, 2&#39;d0, &quot;wrap 3 to 0&quot;);
+        step(1, 1, 2&#39;d1, &quot;count after wrap&quot;);
+        step(0, 1, 2&#39;d0, &quot;reset overrides enable&quot;);
+        step(1, 1, 2&#39;d1, &quot;count after reset&quot;);
+
+        $display(&quot;PASS: all 9 counter checks passed&quot;);
+        $finish;
+    end
+
+    // 如果时钟或等待条件写错，避免仿真无限等待。
+    initial begin
+        #1000;
+        $fatal(1, &quot;TIMEOUT&quot;);
+    end
+endmodule</code></pre><p class="Paragraph ">这份 Testbench 有三个地方值得保留：</p><ol class="NumberedListWrapper">
+<li class="NumberedList "><strong>下降沿给输入，上升沿后检查。</strong> DUT 在上升沿采样，用 <code>&lt;=</code> 更新寄存器。如果 Testbench 也在同一个上升沿立刻改输入或读输出，可能遇到调度竞争或读到旧值。本例用 <code>#1</code> 简化采样，等 1 ns 再检查；它属于 Testbench，不是硬件延时。</li><li class="NumberedList "><strong>用 </strong><code><strong>!==</strong></code><strong> 检查。</strong> 如果输出是 <code>X</code>（未知）或 <code>Z</code>（高阻），而预期是确定值，测试会报错，不会把未知结果放过去。第一次有效复位之前看到 <code>X</code>，对这个没有初始值的寄存器来说是正常的。</li><li class="NumberedList "><strong>失败就报出哪一项错了。</strong> $fatal 给出测试名、期望值和实际值。小测试里用人工列出的期望值就够了，不需要在 Testbench 里再抄一遍 DUT 的实现。</li></ol>
+<h2 id="heading-87dc69636c3844c68bfc07044ab8ad46" class="Heading Heading--2 "><a class="Anchor" href="#heading-87dc69636c3844c68bfc07044ab8ad46" aria-label="Anchor">#</a><span class="SemanticString">4. 用 Icarus Verilog 跑测试</span></h2><p class="Paragraph ">在两个文件所在的目录执行：</p><pre class="Code"><code class="language-bash">iverilog -g2012 -s counter_tb -o counter_tb.vvp counter.v counter_tb.sv
+vvp counter_tb.vvp +VCD
+gtkwave counter.vcd</code></pre><ul class="BulletedListWrapper">
+<li class="BulletedList "><code>iverilog</code> 编译，<code>vvp</code> 执行仿真；<code>-s counter_tb</code> 明确指定仿真顶层。</li><li class="BulletedList ">Testbench 用到 <code>logic</code>、<code>string</code> 和 $fatal，所以这里用 <code>-g2012</code>。这个选项开启相应的语言模式，不代表 Icarus 实现了 SystemVerilog 的全部功能。</li><li class="BulletedList "><code>+VCD</code> 是这个示例定义的参数。只想跑回归时，用 <code>vvp counter_tb.vvp</code> 即可，不生成波形文件。GTKWave 负责看波形，不负责仿真。</li></ul>
+<p class="Paragraph ">示例用 Icarus Verilog 12.0 实测通过，终端输出：</p><pre class="Code"><code class="language-plaintext">PASS: all 9 counter checks passed</code></pre><p class="Paragraph ">在 GTKWave 里把 <code>clk</code>、<code>rst_n</code>、<code>en</code> 和 <code>count</code> 加到一起看。先找到 <code>en = 0</code> 的那拍：即使时钟来了，<code>count</code> 仍然保持 2。接下来再看 <code>3 → 0</code>，就能把用例和波形对应起来。</p><p class="Paragraph ">参考：Icarus 快速入门 · 编译选项 · GTKWave 文档</p><h2 id="heading-7e7c52b5f2654e8ea2b6def3b30f7ebe" class="Heading Heading--2 "><a class="Anchor" href="#heading-7e7c52b5f2654e8ea2b6def3b30f7ebe" aria-label="Anchor">#</a><span class="SemanticString">5. 用 ModelSim / Questa 跑同一份测试</span></h2><p class="Paragraph ">在一个还没有 <code>work</code> 库的目录，执行：</p><pre class="Code"><code class="language-plaintext">vlib work
+vmap work work
+vlog -work work counter.v
+vlog -sv -work work counter_tb.sv
+vsim -onfinish stop work.counter_tb</code></pre><p class="Paragraph ">在仿真器的 <strong>Transcript</strong> 里输入：</p><pre class="Code"><code class="language-plaintext">add wave sim:/counter_tb/clk sim:/counter_tb/rst_n
+add wave sim:/counter_tb/en sim:/counter_tb/count
+run -all</code></pre><p class="Paragraph "><code>vlib</code> 创建编译库，<code>vmap</code> 建立逻辑库映射，<code>vlog</code> 编译源码，<code>vsim</code> 加载 Testbench。这里单独给 <code>counter_tb.sv</code> 加了 <code>-sv</code>。这里给的是厂商文档所示流程的最小示例；本文未在 ModelSim / Questa 实机运行。先添加信号再跑，便于在 Wave 窗口从头看变化；<code>-onfinish stop</code> 让仿真结束后留在会话里查看结果。命令行模式可用 <code>vsim -c</code>，进一步可以把命令写入 <code>.do</code> 脚本；接入 CI 时，记得验证失败是否确实向外返回非零退出码，不要只验证 PASS 路径。</p><p class="Paragraph ">参考：Altera 的 RTL 仿真流程</p><h2 id="heading-187e6b59d76f4f34b66f44bcad024fda" class="Heading Heading--2 "><a class="Anchor" href="#heading-187e6b59d76f4f34b66f44bcad024fda" aria-label="Anchor">#</a><span class="SemanticString">6. 两种仿真器怎么选？</span></h2><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">比较项</td><td class="Table__Cell">Icarus Verilog</td><td class="Table__Cell">ModelSim / Questa</td></tr><tr><td class="Table__Cell">上手</td><td class="Table__Cell">开源、免商业许可证；适合命令行和自动化</td><td class="Table__Cell">商业工具家族；安装、许可和功能取决于产品版本</td></tr><tr><td class="Table__Cell">语言</td><td class="Table__Cell">适合 Verilog 和常见的 SystemVerilog 子集</td><td class="Table__Cell">混合语言、高级验证能力随版本和许可变化</td></tr><tr><td class="Table__Cell">调试</td><td class="Table__Cell">常见做法是输出 VCD，再用 GTKWave 打开</td><td class="Table__Cell">集成波形、层次和源码调试，适合交互定位</td></tr><tr><td class="Table__Cell">厂商 IP</td><td class="Table__Cell">纯 RTL 测试方便；不保证能跑指定的加密模型或仿真库</td><td class="Table__Cell">按 FPGA 厂商支持列表和生成的仿真脚本选版本</td></tr><tr><td class="Table__Cell">性能</td><td class="Table__Cell">小模块够用；关掉不需要的波形转储再测速度</td><td class="Table__Cell">可用优化和调试功能随版本变化；用自己的设计和测试比较速度</td></tr></table></div>
+<p class="Paragraph "><strong>我的建议：先用 Icarus 把自检跑通，遇到明确的需求再换。</strong> 写分频器、状态机或自己的 SPI 接收模块，这套方式就很好用。如果工程要用厂商 IP、混合语言或者 UVM，再看对应仿真库和版本支持。比如，Siemens 的 Questa 产品资料列有 UVM 和混合语言支持，但不能把这个能力直接套到每个 ModelSim 版本上。旧 Quartus 教程里的 <strong>ModelSim-Intel FPGA Starter Edition</strong> 也不要与后续的 <strong>Questa-Intel FPGA Starter Edition</strong> 混淆，后者免费但仍需要零成本许可证。</p><p class="Paragraph ">比较速度时，别一边开全量波形一边关波形，也别把 <code>vsim -novopt</code> 当成通用的加速参数。先用同样的设计、用例和波形记录范围，再分别看编译和仿真耗时，才知道瓶颈在哪里。</p><p class="Paragraph ">参考：Siemens Questa One Sim · ModelSim Intel FPGA Edition 替换公告 · Questa Starter 许可说明</p><h2 id="heading-ef3e730127894c13815314977e2781b0" class="Heading Heading--2 "><a class="Anchor" href="#heading-ef3e730127894c13815314977e2781b0" aria-label="Anchor">#</a><span class="SemanticString">7. 最后做一次反向验证</span></h2><p class="Paragraph ">把 <code>else if (en)</code> 暂时改成 <code>else if (!en)</code>，重新跑一遍。实测在 <code>count to 1</code> 报错：期望为 1，实际为 <code>00</code>，并返回退出码 1。复现后记得改回原来的实现。</p><p class="Paragraph "><strong>能通过正确实现，也能抓住故意引入的错误，这比只看一张正常波形更能说明 Testbench 写对了。</strong> 下一步可以用同样的思路测试 SPI 接收模块：先检查完整帧，再加一条截断帧，确认输出不会被半帧数据更新。</p><p class="Paragraph "></p><p class="Paragraph "></p><p class="Paragraph "></p><aside class="TableOfContents"><div class="TableOfContents__Header">Contents</div><div class="TableOfContents__Item" data-level="1"><a href="#heading-25ffc3f52a888082b31af0512a4b39fa">Verilog Testbench 怎么写？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-13b07f6fbf06475e8e0261d07cbf5112">1. 先确定要测什么</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-f7a381ad47074305a95117cfe7212664">2. 编写被测模块</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-c5f8af3fc0ae4206b00e8fd1ac7231d1">3. 编写带自动检查的 Testbench</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-87dc69636c3844c68bfc07044ab8ad46">4. 用 Icarus Verilog 跑测试</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-7e7c52b5f2654e8ea2b6def3b30f7ebe">5. 用 ModelSim / Questa 跑同一份测试</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-187e6b59d76f4f34b66f44bcad024fda">6. 两种仿真器怎么选？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-ef3e730127894c13815314977e2781b0">7. 最后做一次反向验证</a></div></aside><p class="Paragraph "></p><p class="Paragraph "></p>
   </main>
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
