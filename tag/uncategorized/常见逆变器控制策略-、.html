@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- Chrome, Firefox OS and Opera Status Bar Color -->
+<meta name="theme-color" content="#FFFFFF">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.11.1/katex.min.css">
+<link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<!-- Favicon -->
+
+<style>
+  :root {
+    font-size: 20px;
+  }
+</style>
+<script>
+  (function () {
+    var storageKey = "rsnotablog-theme";
+    var windowNamePrefix = "__rsnotablog_theme__:";
+    var darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+    function getSystemTheme() {
+      return darkQuery && darkQuery.matches ? "dark" : "light";
+    }
+
+    function getWindowNameTheme() {
+      try {
+        if (typeof window.name !== "string") return null;
+        if (!window.name.startsWith(windowNamePrefix)) return null;
+        var value = window.name.slice(windowNamePrefix.length);
+        return value === "dark" || value === "light" ? value : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function setWindowNameTheme(theme) {
+      try {
+        window.name = windowNamePrefix + theme;
+      } catch (_) {}
+    }
+
+    function getStoredTheme() {
+      try {
+        var saved = localStorage.getItem(storageKey);
+        if (saved === "dark" || saved === "light") return saved;
+      } catch (_) {
+      }
+
+      return getWindowNameTheme();
+    }
+
+    function persistTheme(theme) {
+      setWindowNameTheme(theme);
+
+      try {
+        localStorage.setItem(storageKey, theme);
+      } catch (_) {}
+    }
+
+    function clearPersistedTheme() {
+      setWindowNameTheme(getSystemTheme());
+
+      try {
+        localStorage.removeItem(storageKey);
+      } catch (_) {}
+    }
+
+    function getThemeLabel(theme) {
+      return theme === "dark" ? "暗色" : "亮色";
+    }
+
+    function getOppositeTheme(theme) {
+      return theme === "dark" ? "light" : "dark";
+    }
+
+    const styleKey = "rsnotablog-style";
+    const root = document.documentElement;
+    function applyStyle(style, persist) {
+      root.dataset.style = style === "lines" ? "lines" : "moss";
+      if (persist) {
+        try { localStorage.setItem(styleKey, root.dataset.style); } catch (_) {}
+        const url = new URL(location.href);
+        if (url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+          try { history.replaceState(null, "", url); } catch (_) {}
+        }
+      }
+      const button = document.querySelector("[data-style-toggle]");
+      if (button) {
+        const lines = root.dataset.style === "lines";
+        button.title = lines ? "切换到苔藓绿" : "切换到线条风";
+        button.setAttribute("aria-label", button.title);
+        button.setAttribute("aria-pressed", String(lines));
+        button.querySelector("span").textContent = lines ? "苔藓" : "线条";
+      }
+    }
+
+    let style = new URL(location.href).searchParams.get("style");
+    if (!style) {
+      try { style = localStorage.getItem(styleKey); } catch (_) {}
+    }
+    applyStyle(style, false);
+
+    function syncThemeLinks(theme) {
+      document.querySelectorAll("a[href]").forEach(function (link) {
+        var href = link.getAttribute("href");
+        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
+          return;
+        }
+
+        try {
+          var url = new URL(href, document.baseURI);
+          if (!url.pathname.endsWith(".html")) return;
+          if (url.protocol !== location.protocol || url.host !== location.host) return;
+          url.searchParams.set("theme", theme);
+          if (location.protocol === "file:" || location.search.includes("style=")) {
+            url.searchParams.set("style", root.dataset.style);
+          }
+          link.setAttribute("href", url.pathname + url.search + url.hash);
+        } catch (_) {}
+      });
+    }
+
+    function getResolvedTheme() {
+      try {
+        var urlTheme = new URL(window.location.href).searchParams.get("theme");
+        if (urlTheme === "dark" || urlTheme === "light") return urlTheme;
+      } catch (_) {}
+
+      return getStoredTheme() || getSystemTheme();
+    }
+
+    function getUtterancesTheme(theme) {
+      return theme === "dark" ? "github-dark" : "github-light";
+    }
+
+    function syncThemeControls(theme) {
+      var buttons = document.querySelectorAll("[data-theme-toggle]");
+      buttons.forEach(function (button) {
+        var currentThemeLabel = getThemeLabel(theme);
+        var nextThemeLabel = getThemeLabel(getOppositeTheme(theme));
+
+        button.setAttribute("aria-label", "当前主题：" + currentThemeLabel + "。点击切换到" + nextThemeLabel);
+        button.setAttribute("title", "当前主题：" + currentThemeLabel + "。点击切换到" + nextThemeLabel);
+        button.setAttribute("data-theme-current", theme);
+
+      });
+    }
+
+    function syncUtterances(theme) {
+      var frame = document.querySelector(".utterances-frame");
+      if (!frame || !frame.contentWindow) return;
+
+      frame.contentWindow.postMessage(
+        { type: "set-theme", theme: getUtterancesTheme(theme) },
+        "https://utteranc.es"
+      );
+    }
+
+    function applyTheme(theme, shouldPersist) {
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.style.colorScheme = theme;
+
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      }
+
+      if (shouldPersist) {
+        persistTheme(theme);
+      }
+
+      syncThemeControls(theme);
+      syncUtterances(theme);
+      syncThemeLinks(theme);
+      document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
+    }
+
+    window.__applyTheme = applyTheme;
+    window.__toggleTheme = function () {
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
+    };
+
+    applyTheme(getResolvedTheme(), false);
+
+    document.addEventListener("DOMContentLoaded", function () {
+      applyStyle(root.dataset.style, false);
+      const styleButton = document.querySelector("[data-style-toggle]");
+      if (styleButton) styleButton.addEventListener("click", () => {
+        applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
+        applyTheme(root.dataset.theme, false);
+        window.dispatchEvent(new Event("resize"));
+      });
+      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
+        syncThemeLinks(root.dataset.theme);
+      }
+      document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          window.__toggleTheme();
+        });
+      });
+
+      syncThemeControls(getResolvedTheme());
+
+      window.setTimeout(function () {
+        syncUtterances(getResolvedTheme());
+      }, 1200);
+    });
+
+    if (darkQuery) {
+      var handleSystemThemeChange = function () {
+        if (!getStoredTheme()) {
+          applyTheme(getSystemTheme(), false);
+        }
+      };
+
+      if (typeof darkQuery.addEventListener === "function") {
+        darkQuery.addEventListener("change", handleSystemThemeChange);
+      } else if (typeof darkQuery.addListener === "function") {
+        darkQuery.addListener(handleSystemThemeChange);
+      }
+    }
+  })();
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    var tocLinks = Array.prototype.slice.call(
+      document.querySelectorAll(".TableOfContents__Item > a[href^='#']")
+    );
+
+    if (!tocLinks.length || typeof IntersectionObserver === "undefined") {
+      return;
+    }
+
+    var linkMap = new Map();
+    tocLinks.forEach(function (link) {
+      var target = document.querySelector(link.getAttribute("href"));
+      if (target) {
+        linkMap.set(target.id, link.closest(".TableOfContents__Item"));
+      }
+    });
+
+    if (!linkMap.size) {
+      return;
+    }
+
+    var setActive = function (id) {
+      linkMap.forEach(function (item, key) {
+        item.classList.toggle("active", key === id);
+      });
+    };
+
+    var observer = new IntersectionObserver(
+      function (entries) {
+        var visible = entries
+          .filter(function (entry) { return entry.isIntersecting; })
+          .sort(function (a, b) { return a.boundingClientRect.top - b.boundingClientRect.top; });
+
+        if (visible.length) {
+          setActive(visible[0].target.id);
+        }
+      },
+      {
+        rootMargin: "-20% 0px -65% 0px",
+        threshold: [0, 1]
+      }
+    );
+
+    linkMap.forEach(function (_, id) {
+      var target = document.getElementById(id);
+      if (target) observer.observe(target);
+    });
+
+    var initial = tocLinks[0].getAttribute("href").slice(1);
+    if (initial) {
+      setActive(initial);
+    }
+  });
+</script>
+
+  <title>常见逆变器控制策略&#x2F;、&nbsp;|&nbsp;My Blog</title>
+  <meta property="og:type" content="blog">
+  <meta property="og:title" content="常见逆变器控制策略&#x2F;、">
+  
+    <meta name="description" content="通常三相逆变器的控制策略主要取决于并网运行还是离网运行。目前电力电子中比较常见的是基于 dq 坐标系的双闭环控制。 一、常见逆变器控制策略 控制策略外环内环主要应用 定 PQ 控制有功、无功功率环电流环储能PCS、并网逆变器 定 UdcQ 控制直流电压环、无功控制电流环光伏逆变器、能源交换机 定 V...">
+    <meta property="og:description" content="通常三相逆变器的控制策略主要取决于并网运行还是离网运行。目前电力电子中比较常见的是基于 dq 坐标系的双闭环控制。 一、常见逆变器控制策略 控制策略外环内环主要应用 定 PQ 控制有功、无功功率环电流环储能PCS、并网逆变器 定 UdcQ 控制直流电压环、无功控制电流环光伏逆变器、能源交换机 定 V...">
+  
+  
+</head>
+
+<body>
+  <nav class="Navbar" aria-label="主导航">
+  <div class="Navbar__Inner">
+    <a class="Navbar__Home" href="..&#x2F;../index.html">
+      <svg width="36" height="26" viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+        
+        <path transform="translate(0 0)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 4)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 8)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 12)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+      </svg>
+      首页
+    </a>
+    <button type="button" class="Navbar__Menu" aria-expanded="false" aria-controls="nav-links" aria-label="栏目菜单">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
+    </button>
+    <div class="Navbar__Links" id="nav-links">
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">杂项</a>
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">About</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">OneDrive Vercel  立即上手</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">blog mark</a>
+      
+      
+      
+      
+      
+      
+    </div>
+    <div class="Navbar__Tools">
+      <a href="..&#x2F;../index.html#article-search" aria-label="搜索全部文章" title="搜索全部文章">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      </a>
+      <button type="button" data-style-toggle aria-label="切换到线条风">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 12 3 21 8 12 13Z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg>
+        <span>线条</span>
+      </button>
+      <button type="button" data-theme-toggle aria-label="切换明暗主题">
+        <svg class="Navbar__Moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></svg>
+        <svg class="Navbar__Sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+<script>
+  (() => {
+    const nav = document.querySelector('.Navbar');
+    const menu = nav.querySelector('.Navbar__Menu');
+    const links = nav.querySelector('.Navbar__Links');
+    const path = location.pathname.replace(/\/$/, '/index.html');
+    for (const link of nav.querySelectorAll('.Navbar__Home, .Navbar__Links a')) {
+      if (new URL(link.href).pathname === path) link.setAttribute('aria-current', 'page');
+    }
+    function close() {
+      menu.setAttribute('aria-expanded', 'false');
+    }
+    menu.addEventListener('click', () => {
+      menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        close();
+        menu.focus();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!menu.contains(event.target)) close();
+    });
+    nav.addEventListener('focusout', event => {
+      if (!nav.contains(event.relatedTarget)) close();
+    });
+    // Long Notion page names can require a menu even on a wide screen.
+    function fit() {
+      nav.classList.remove('is-compact');
+      nav.classList.toggle('is-compact', links.scrollWidth > links.clientWidth + 1);
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    document.fonts.ready.then(fit);
+  })();
+</script>
+
+  <header class="Header PostHead">
+  
+  <h1>
+    
+    常见逆变器控制策略&#x2F;、
+  </h1>
+  
+  <div class="PostHead__Meta ArticleItem__Tags">
+    
+      <time datetime="2026-12-24T22:07:00+08:00">2026-12-24</time>
+    
+    
+  </div>
+  
+</header>
+
+  <main class="PageRoot">
+    <p class="Paragraph ">通常三相逆变器的控制策略主要取决于<strong>并网运行还是离网运行</strong>。目前电力电子中比较常见的是基于 dq 坐标系的双闭环控制。</p><h2 id="heading-c93d7d1d20c7426c8d763d06e7359728" class="Heading Heading--2 "><a class="Anchor" href="#heading-c93d7d1d20c7426c8d763d06e7359728" aria-label="Anchor">#</a><span class="SemanticString">一、常见逆变器控制策略</span></h2><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">控制策略</td><td class="Table__Cell">外环</td><td class="Table__Cell">内环</td><td class="Table__Cell">主要应用</td></tr><tr><td class="Table__Cell">定 PQ 控制</td><td class="Table__Cell">有功、无功功率环</td><td class="Table__Cell">电流环</td><td class="Table__Cell">储能PCS、并网逆变器</td></tr><tr><td class="Table__Cell">定 UdcQ 控制</td><td class="Table__Cell">直流电压环、无功控制</td><td class="Table__Cell">电流环</td><td class="Table__Cell">光伏逆变器、能源交换机</td></tr><tr><td class="Table__Cell">定 VF 控制</td><td class="Table__Cell">交流电压环</td><td class="Table__Cell">电流环</td><td class="Table__Cell">离网逆变器、UPS</td></tr><tr><td class="Table__Cell">下垂控制 Droop</td><td class="Table__Cell">P-f、Q-U</td><td class="Table__Cell">电压环、电流环</td><td class="Table__Cell">微电网、多机并联</td></tr><tr><td class="Table__Cell">虚拟同步发电机 VSG</td><td class="Table__Cell">功率、虚拟惯量控制</td><td class="Table__Cell">电压环、电流环</td><td class="Table__Cell">构网型储能</td></tr><tr><td class="Table__Cell">直接功率控制 DPC</td><td class="Table__Cell">直接调节有功、无功</td><td class="Table__Cell">视实现而定</td><td class="Table__Cell">并网变流器</td></tr></table></div>
+<h2 id="heading-fce3070a92884e48bbf308a2e6fa8806" class="Heading Heading--2 "><a class="Anchor" href="#heading-fce3070a92884e48bbf308a2e6fa8806" aria-label="Anchor">#</a><span class="SemanticString">二、并网逆变器（PQ 控制）</span></h2><p class="Paragraph ">这是储能PCS并网时非常常见的控制方式。</p><pre class="Code"><code class="language-mermaid">flowchart LR
+    A[&quot;有功给定 P*&quot;] --&gt; B[&quot;有功 PI&quot;]
+    C[&quot;无功给定 Q*&quot;] --&gt; D[&quot;无功 PI&quot;]
+    B --&gt;|idref| E[&quot;d轴电流 PI&quot;]
+    D --&gt;|iqref| F[&quot;q轴电流 PI&quot;]
+    E --&gt; G[&quot;电压前馈&lt;br/&gt;交叉解耦&quot;]
+    F --&gt; G
+    G --&gt; H[&quot;逆 Park 变换&quot;]
+    H --&gt; I[&quot;SVPWM&quot;]
+    I --&gt; J[&quot;逆变器&quot;]
+    J --&gt; K[&quot;电网&quot;]
+    K --&gt; L[&quot;PLL 锁相环&quot;]
+    L --&gt;|θ| H
+    J --&gt; M[&quot;电流采样及dq变换&quot;]
+    M --&gt; E
+    M --&gt; F
+    M --&gt; N[&quot;PQ计算&lt;br/&gt;结合电网电压&quot;]
+    N --&gt; B
+    N --&gt; D</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/2d3f9f6f-e4e1-41d5-9bb4-cc5947340ff4/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB4665TUWZBK3%2F20261224%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261224T141818Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEJL%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJGMEQCIEdvBkk0TqcV32y99ikuSGKDmaywutwy%2BN3RgAoj3IDMAiBZsO7mAl8wDiun5jRYWbSFlMmoufmyylvQiXj2bC%2BaWiqOBAhbEAAaDDYzNzQyMzE4MzgwNSIMd2PFU11cj5grwbzHKusDe2GAeSSSiTBmygkQjM45E5NL0O%2BOlY5h1w6Pc4sVlA5B4sdhDm6eesUxLkWAaUI%2FwW7SM4eYjPPn%2BxvuPTM6Nk65coeqeKbMvfmUag3fPJL%2BdNy9dHEzm83t33H2rKAH8OcgZ1caManPAyytqROHM08hp6I0WLlUD%2BvB4XYxGAsup4RABTOpe8Jwq%2BK6MKu4fZFl05fV9PiM81qjlDPDe4Fw9GAiBnkB3y92Cljcd45HEIywUQZy4PnJ8r6k1P%2BX3bP4tfEiIoF0LyaPX6b34OPG2vYCYlP2CtCvzPpesYkaD5%2B2l%2F8TjV7jOvOC%2F8naKcpgsFCfHvWblE13U%2BcKmhBnuFBa1gksZzctSTOdpv1AoLGj4988gKn6I8EEfPSta0DdKxN8AAFklQsVyyR6nlLKmT1jXmqcKqNpCMulG6sYrpSr26xgpJMetl%2FgdUK%2Bxy9j3H6G4O%2BccZYd61TNfXrXnkQPYmXjgAy1%2F5MuVKGHKGJUX0lNzq8MRudc4%2BFWHxonChkCTwz0OcuvRIiis0a5wR8VEL0cyiaKqJSGuXsp60WoG4h1HInQTQQqoKsOC%2F%2FS3%2FrS3%2B%2BW2My6siMIdO9jCe1pTc2LC85RT4LVry6lWsmQq%2FxwfaQP%2FVVJMKMYmg78RrN2lnDR%2F%2FMwq9Sz2QY6lwGBla2quIr9xfY%2B5U3YmCmyk1v1phq55YjHSbympWTOiYZQI2XraSS1wmDt0cBvTxtEOe6qU2TxjrmZ5UIXvPF4MpKEOh%2FO%2Fb6xOBwBPNf9XVyEP6nTze6Ckm5SV4Z20b9fY6yBe0AS0jPnOxexMzEHOh3dGxKRs4%2BkXNwJAbH3lpZLCs2ZobQ1bx0nanKSMlK4ZkUCTJmn&X-Amz-Signature=ebb7a6fa7bb3c0726f90c2b9aee565d0496b76c3c199e3b4bc447ecd25e44ef2&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=238273c5f5925580&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph ">主要特点：</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">电网决定交流电压和频率。</li><li class="BulletedList ">逆变器控制输出电流。</li><li class="BulletedList ">d轴电流控制有功功率。</li><li class="BulletedList ">q轴电流控制无功功率。</li><li class="BulletedList ">通过PLL追踪电网相位。</li></ul>
+<h2 id="heading-69dbf3a0f998402c95acf9466a3c0433" class="Heading Heading--2 "><a class="Anchor" href="#heading-69dbf3a0f998402c95acf9466a3c0433" aria-label="Anchor">#</a><span class="SemanticString">三、离网逆变器（VF 控制）</span></h2><p class="Paragraph ">这是UPS、独立供电逆变器常见的控制方式。</p><p class="Paragraph ">主要特点：</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">逆变器主动建立交流电压。</li><li class="BulletedList ">逆变器主动建立输出频率。</li><li class="BulletedList ">电压外环维持输出电压稳定。</li><li class="BulletedList ">电流内环快速调节电感电流。</li><li class="BulletedList ">独立运行时可以通过内部振荡器产生相位，无需依赖外部电网PLL。</li></ul>
+<p class="Paragraph ">例如给定800 V、50 Hz，即使负载发生变化，也需要在设备容量允许范围内维持输出电压和频率。</p><pre class="Code"><code class="language-mermaid">flowchart LR
+    A[&quot;交流电压给定&lt;br/&gt;800 V&quot;] --&gt; B[&quot;电压外环 PI&quot;]
+    B --&gt;|电流参考值| C[&quot;电流内环 PI&quot;]
+    C --&gt; D[&quot;前馈与解耦&quot;]
+    D --&gt; E[&quot;逆 Park 变换&quot;]
+    E --&gt; F[&quot;SVPWM&quot;]
+    F --&gt; G[&quot;逆变桥&quot;]
+    G --&gt; H[&quot;LC滤波器&quot;]
+    H --&gt; I[&quot;负载&quot;]
+    H --&gt;|输出电压反馈| B
+    G --&gt;|电感电流反馈| C
+    J[&quot;频率给定&lt;br/&gt;50 Hz&quot;] --&gt; K[&quot;角频率积分&quot;]
+    K --&gt;|θ| E
+    K --&gt;|θ| L[&quot;反馈坐标变换&quot;]
+    L -.-&gt; B
+    L -.-&gt; C</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/d4b41b7f-1962-4d31-80c5-b027d286c754/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB4665TUWZBK3%2F20261224%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261224T141818Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEJL%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJGMEQCIEdvBkk0TqcV32y99ikuSGKDmaywutwy%2BN3RgAoj3IDMAiBZsO7mAl8wDiun5jRYWbSFlMmoufmyylvQiXj2bC%2BaWiqOBAhbEAAaDDYzNzQyMzE4MzgwNSIMd2PFU11cj5grwbzHKusDe2GAeSSSiTBmygkQjM45E5NL0O%2BOlY5h1w6Pc4sVlA5B4sdhDm6eesUxLkWAaUI%2FwW7SM4eYjPPn%2BxvuPTM6Nk65coeqeKbMvfmUag3fPJL%2BdNy9dHEzm83t33H2rKAH8OcgZ1caManPAyytqROHM08hp6I0WLlUD%2BvB4XYxGAsup4RABTOpe8Jwq%2BK6MKu4fZFl05fV9PiM81qjlDPDe4Fw9GAiBnkB3y92Cljcd45HEIywUQZy4PnJ8r6k1P%2BX3bP4tfEiIoF0LyaPX6b34OPG2vYCYlP2CtCvzPpesYkaD5%2B2l%2F8TjV7jOvOC%2F8naKcpgsFCfHvWblE13U%2BcKmhBnuFBa1gksZzctSTOdpv1AoLGj4988gKn6I8EEfPSta0DdKxN8AAFklQsVyyR6nlLKmT1jXmqcKqNpCMulG6sYrpSr26xgpJMetl%2FgdUK%2Bxy9j3H6G4O%2BccZYd61TNfXrXnkQPYmXjgAy1%2F5MuVKGHKGJUX0lNzq8MRudc4%2BFWHxonChkCTwz0OcuvRIiis0a5wR8VEL0cyiaKqJSGuXsp60WoG4h1HInQTQQqoKsOC%2F%2FS3%2FrS3%2B%2BW2My6siMIdO9jCe1pTc2LC85RT4LVry6lWsmQq%2FxwfaQP%2FVVJMKMYmg78RrN2lnDR%2F%2FMwq9Sz2QY6lwGBla2quIr9xfY%2B5U3YmCmyk1v1phq55YjHSbympWTOiYZQI2XraSS1wmDt0cBvTxtEOe6qU2TxjrmZ5UIXvPF4MpKEOh%2FO%2Fb6xOBwBPNf9XVyEP6nTze6Ckm5SV4Z20b9fY6yBe0AS0jPnOxexMzEHOh3dGxKRs4%2BkXNwJAbH3lpZLCs2ZobQ1bx0nanKSMlK4ZkUCTJmn&X-Amz-Signature=b3218bc953d8aba0553df96b7705d4e5c893540b73e8db34e5b31d542af09be5&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=fdad63cbee42ac96&x-notion-source=api" alt="" loading="lazy" /></figure></div>
+  </main>
+    <aside class ="utterances">
+      <script src="https://utteranc.es/client.js"
+      repo="syx-413/syx-413.github.io"
+      issue-term="pathname"
+      theme="preferred-color-scheme"
+      crossorigin="anonymous"
+      async>
+  </script>
+  </aside>
+    <footer class="Footer">
+  <div>
+    &copy; My Blog 2020~2026
+  </div>
+  <div>
+    &centerdot;
+  </div>
+  <div>
+    Powered by
+    <a href="https://github.com/dragonman225/notablog" target="_blank" rel="noopener noreferrer"> notablog</a>.
+  </div>
+</footer>
+
+    
+    <!-- Scripts for Prism.js and KaTeX -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.11.1/katex.min.js"></script>
+    <script>
+      // Auto-render block equations
+      document.querySelectorAll('.equation-block').forEach(function(el) {
+          katex.render(el.textContent, el, { displayMode: true });
+      });
+      // Auto-render inline equations
+      document.querySelectorAll('.equation-inline').forEach(function(el) {
+          katex.render(el.textContent, el, { displayMode: false });
+      });
+    </script>
+  </body>
+  </html>
+  
