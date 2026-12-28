@@ -9,7 +9,8 @@
 <!-- Chrome, Firefox OS and Opera Status Bar Color -->
 <meta name="theme-color" content="#FFFFFF">
 <meta name="color-scheme" content="light dark">
-<link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.11.1/katex.min.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../assets/katex/katex.min.css">
+<link rel="stylesheet" href="..&#x2F;../assets/equations.css">
 <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
@@ -640,22 +641,19 @@ NVM: 0x3c000000..0x3e000000 (32.00 MiB)</code></pre><aside class="TableOfContent
 
 
 
+
+
+
+
+
+
     <script defer src="..&#x2F;../assets/code-copy.js"></script>
     <script defer src="..&#x2F;../assets/image-viewer.js"></script>
     <!-- Scripts for Prism.js and KaTeX -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.11.1/katex.min.js"></script>
-    <script>
-      // Auto-render block equations
-      document.querySelectorAll('.equation-block').forEach(function(el) {
-          katex.render(el.textContent, el, { displayMode: true });
-      });
-      // Auto-render inline equations
-      document.querySelectorAll('.equation-inline').forEach(function(el) {
-          katex.render(el.textContent, el, { displayMode: false });
-      });
-    </script>
+    <script defer src="..&#x2F;../assets/katex/katex.min.js"></script>
+    <script defer src="..&#x2F;../assets/equations.js"></script>
   </body>
   </html>
   

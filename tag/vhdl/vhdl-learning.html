@@ -9,7 +9,8 @@
 <!-- Chrome, Firefox OS and Opera Status Bar Color -->
 <meta name="theme-color" content="#FFFFFF">
 <meta name="color-scheme" content="light dark">
-<link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.11.1/katex.min.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../assets/katex/katex.min.css">
+<link rel="stylesheet" href="..&#x2F;../assets/equations.css">
 <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
@@ -554,7 +555,7 @@ d ---------------------|==== +</code></pre><h3 id="heading-668d01f06c3983ebb3a80
 begin
   c &lt;= a and b;
   d &lt;= a or b;
-end process;</code></pre><p class="Paragraph "></p><p class="Paragraph ">这里， <code>process()</code> 中的 <code>()</code> 内的变量列表称为敏感列表。列出的变量的信号发生变化时， <code>process</code> 中的电路开始工作并改变输出值。<u><strong>非阻塞赋</strong></u>值是在 process 内的描述按顺序解释后，信号同时确定。这个 <code>process </code>语句会生成如图 7 所示的电路。需要注意的是，仅仅是文按顺序解释，并不一定能生成按顺序处理的电路</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/631151c5-fac5-4b5a-9ace-5d1b105a9cf3/40eff115-d7e5-4f97-8598-efa26963317a/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB46647J4WYIQ%2F20261228%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261228T084501Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEO7%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIEnLVS2JKc9ygQ3ncwGCR5nKklEsvK0bfoEKYOsSBATfAiEAopjtRL6zfOdMDC%2FAAehOAyp%2FLPVdB4jKaa%2B4ee2bso4qlwQIt%2F%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDNHeaGfZ4gKPbEfU9CrrA3a9B4fdSaTKsRTXnyVhK0VD3Ikw4A7cp0LHLd084MuJpJImrjt6o1%2Fy7IR3qsINcIOuM9tieSRfVhZTTMh2IYJkgnzxy0LfhF6odkTRGOlvjrTj5ny6MZ8jTEDIX8jPbyeemwPPgl67rtpLP%2BNcHRAa7Ofbt%2FC3xhY8sswFEnnWc5sqrQDOWZOK8pYGDJC0A%2FuqOM14v2GeQNrT9G6VbkSm8k4%2BVDJka55CI7Hrf8dIJMVn1P%2FuyYqQpLzoDVKk3cXGcRJGnNXZG%2FldvcePaxnjKpxgFa1pmAea3olWl2i0oQZmRWRefyQ1D%2Fb5vzt8QqmDiSP7k%2FAWSAL%2BLCH0DJUgKPSXxMvghuo2DjVgVOLethKmhyvFi8iWuPYSl3QsTXkp2rvemYGPP6IfzT%2FmaTBX1KQVphrPf0MVXoVPMbDV5tbUcLZ0tmlwaKVDq2CiL%2F8b57e0Mp4LOt0eRU%2FHf6PRYsJkapnQwJr875oWe5cl86CLrmlkXTlOoLZ7M7I7Vw8kb8%2Bctn1Vjok%2Bxmbt9EQo31ZfBVBKtdKGxZVbIzqdNI%2B9DGqHcdNVEudXK4GmskUkVWKTFhH3sp3JTwc9rf0axWXU6ISijZQPrwpia0w%2Bags62BHbsgZ5W7OHi%2F8YhLdUkueZ46jlh%2F93MMbwx9kGOpYBbGizU0z8z8GpQFQHFIBO0kb2Panno%2BIz89wag7OymI3hj%2FBp2SZxpNzUSBo0m6WhOUne%2BIc4iiCoMWv2fmFnkJIwc76hNs90vq96ZxM8ya%2BH%2BcAReUh%2F4ouUzsWIgeyeYedyVjGWGRo1IgAPXLUDRcTyI%2BE%2Bn4V5frH9hzqyM%2BaIIItCM6sNHV24Vc3RJd3opFUAXnzD&X-Amz-Signature=c78c27a50baa1d4107c2aee1cd96d8e036434713efff0380cd95882d7167f0f7&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=aefb0e21c2158431&x-notion-source=api" alt="顺序处理文中的多个非阻塞文是依次被解释，最后值同时确定" loading="lazy" /><figcaption>顺序处理文中的多个非阻塞文是依次被解释，最后值同时确定</figcaption></figure></div><p class="Paragraph "></p><p class="Paragraph ">当文中的输入变量（出现在式右边的变量）全部列在敏感度列表中时，每当输入变化时，电路就会动作，输出变量（式左边）的值会改变。也就是说，由该 <code>process</code> 语句生成的电路中，不需要保存任何状态。因此，会构成如图 8 所示的无需记忆元件的组合电路</p><p class="Paragraph ">不在敏感列表中的变量被用于右端。考虑如下 <code>process</code> 语句</p><pre class="Code"><code class="language-vhdl">process(a)
+end process;</code></pre><p class="Paragraph "></p><p class="Paragraph ">这里， <code>process()</code> 中的 <code>()</code> 内的变量列表称为敏感列表。列出的变量的信号发生变化时， <code>process</code> 中的电路开始工作并改变输出值。<u><strong>非阻塞赋</strong></u>值是在 process 内的描述按顺序解释后，信号同时确定。这个 <code>process </code>语句会生成如图 7 所示的电路。需要注意的是，仅仅是文按顺序解释，并不一定能生成按顺序处理的电路</p><div class="Image Image--Normal"><figure><img src="../../assets/images/374c09c8a04aa01104814aec76f2c8739931128583eda4b3e10470cb5e3e7447.webp" alt="顺序处理文中的多个非阻塞文是依次被解释，最后值同时确定" loading="lazy" /><figcaption>顺序处理文中的多个非阻塞文是依次被解释，最后值同时确定</figcaption></figure></div><p class="Paragraph "></p><p class="Paragraph ">当文中的输入变量（出现在式右边的变量）全部列在敏感度列表中时，每当输入变化时，电路就会动作，输出变量（式左边）的值会改变。也就是说，由该 <code>process</code> 语句生成的电路中，不需要保存任何状态。因此，会构成如图 8 所示的无需记忆元件的组合电路</p><p class="Paragraph ">不在敏感列表中的变量被用于右端。考虑如下 <code>process</code> 语句</p><pre class="Code"><code class="language-vhdl">process(a)
 begin
   c &lt;= a and b;
   d &lt;= a or b;
@@ -645,7 +646,7 @@ use ieee.numeric_std.all;</code></pre><p class="Paragraph "></p><div class="Divi
 <p class="Paragraph "><code>/* 〜 */</code> 包围的部分或从 <code>//</code> 到行尾都是注释</p></div>
 </details>
 <details class="Toggle"><summary class="Toggle__Summary"><strong>模块构成</strong></summary><div class="Toggle__Content">
-<p class="Paragraph ">在 VHDL 中，外框定义 <code>entity</code> 和内部定义 <code>architecture</code> 是区分的，但在 Verilog HDL 中没有这种区分。在 <code>module</code> 中，可以编写与外部连接的端口、函数内使用的变量声明、处理内容等</p><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/631151c5-fac5-4b5a-9ace-5d1b105a9cf3/346bdaef-9681-46ac-9a9e-134dd6fcfd8c/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466UJEV35DF%2F20261228%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261228T084505Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEPD%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIHjLf3EtgIumok1jn9vCszneR%2F9%2FViSSC33HPloFudU0AiEA4CdnUajksTP2aQp166Pdg89sPUz5onuMx8Gq%2B1xxXLwqlwQIuP%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDN9%2F2r4THz7plwRTuirrA1ON9%2F2U%2Fwsyc1emZSXcrcifp%2BvXRdYbbTAtjtkkZgaXW73hL%2FmR80kQ2AZgUSJnNI5ThVqy7cISu%2FpP9ylKOGgfnXE%2FCVxe289x1YGHih3%2F97KKLH%2FlHTu7ErdVyeQVodgXYJ%2F77ntncx%2FRp8GUchYKtbhejZE%2F%2BO0puKz%2FQHFuSXB6ChhjS6B7XH1a5XHmWL4Dzj8lcQw8EWMLr9YEuEnuW5mpOv2LGzEWTR5HwBXWVIltG7yXSXxHSszTvrEB%2B%2Bt1TPwooX0VGm9Cllbc0c0C6BH5NkYxq6dp2v6nv6kzviLFAuXWHCCny%2BZ%2F6y%2BtaJJkaE1VMpI%2BrY5Tx8YHTpOjN1Enw%2BtzSKcd%2B%2BhU9Hr1a0Vlo0bKsHcyadeT4vSFj5EfEfxemrYvXq%2BqZoLvifKWXLkjckI525jmXVE3TbpTcMulE%2FF4mikOK69ffhyHpby9OPIww%2BmzrbBmw%2BEAXhah9fh%2FEFAzeJAbyVlZDVgshq5u8l01g5EC7p2vzC5fwckxKaoE%2BtGl%2BomHybhKVzY0jDRqQ9XYud%2FoLzISnvzYku6FgeBRl9vaBX2E%2FQ0yRQbz8ElCthSV8Z7oBlnvNNjLPH4vADgCpS3WtiBACim4eWTE25ZGY%2FS2AIpAENn3%2FO0UNlqWxia7kgE8MKamyNkGOpYBhqGafGDm3zTeQKVHoGVpYgjJF1r63cq6qamd6MDy9WNQbaOlwjBvi1ijw47OgXySvy93MKwNNEsz4%2FlOILQ46cwErVn4RjbyFFGAEKuskGwFAWxnC3%2Fr8SOyidowcTJQKL6NKDEVfhWePV0JTKPfjdN2Ri9afQ1xD11qifd4K41%2F8Su3YoqOlOiWhGv0U88P5V6F39oN&X-Amz-Signature=ed2c17d086387a5ce68472528bae1b9b04bf8288657edda8a05e4baf2dfee9db&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=01d61cb64ce19433&x-notion-source=api" alt="" loading="lazy" /></figure></div></div>
+<p class="Paragraph ">在 VHDL 中，外框定义 <code>entity</code> 和内部定义 <code>architecture</code> 是区分的，但在 Verilog HDL 中没有这种区分。在 <code>module</code> 中，可以编写与外部连接的端口、函数内使用的变量声明、处理内容等</p><div class="Image Image--Normal"><figure><img src="../../assets/images/d144dec0ef0f810fa5776cd424806051c76992cd517b2c28cb2b5c8686301a3e.webp" alt="" loading="lazy" /></figure></div></div>
 </details>
 <details class="Toggle"><summary class="Toggle__Summary"><strong>值的表达方法</strong></summary><div class="Toggle__Content">
 <p class="Paragraph ">在 Verilog HDL 中，需要指定位宽（ <code>w</code> ）和基数（ <code>f</code> ），以“ <code>w&#39;f値</code> ”的形式来表示立即数。位宽以十进制表示。如果省略位宽和基数，则默认为十进制、32 位的值。展示了基数、符号和表示数值之间的关系</p><p class="Paragraph "><u>进制数</u> <strong>| </strong><u>进制符号(f) </u> <strong>| </strong><u>例</u> <strong>| </strong><u>十进制表示的值</u></p><p class="Paragraph ">2       |    b                  | <code>8&#39;b10</code>      | 2
@@ -682,6 +683,12 @@ use ieee.numeric_std.all;</code></pre><p class="Paragraph "></p><div class="Divi
 
 
 
+
+
+
+
+
+
 <script defer src="..&#x2F;../assets/hdl.js"></script>
 
 
@@ -693,17 +700,8 @@ use ieee.numeric_std.all;</code></pre><p class="Paragraph "></p><div class="Divi
     <!-- Scripts for Prism.js and KaTeX -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.11.1/katex.min.js"></script>
-    <script>
-      // Auto-render block equations
-      document.querySelectorAll('.equation-block').forEach(function(el) {
-          katex.render(el.textContent, el, { displayMode: true });
-      });
-      // Auto-render inline equations
-      document.querySelectorAll('.equation-inline').forEach(function(el) {
-          katex.render(el.textContent, el, { displayMode: false });
-      });
-    </script>
+    <script defer src="..&#x2F;../assets/katex/katex.min.js"></script>
+    <script defer src="..&#x2F;../assets/equations.js"></script>
   </body>
   </html>
   

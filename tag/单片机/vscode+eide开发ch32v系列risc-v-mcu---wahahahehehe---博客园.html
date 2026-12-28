@@ -9,7 +9,8 @@
 <!-- Chrome, Firefox OS and Opera Status Bar Color -->
 <meta name="theme-color" content="#FFFFFF">
 <meta name="color-scheme" content="light dark">
-<link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.11.1/katex.min.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../assets/katex/katex.min.css">
+<link rel="stylesheet" href="..&#x2F;../assets/equations.css">
 <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
@@ -283,8 +284,8 @@
   <meta property="og:type" content="blog">
   <meta property="og:title" content="VSCode+EIDE开发CH32V系列RISC-V MCU - Wahahahehehe - 博客园">
   
-    <meta name="description" content="https:&#x2F;&#x2F;img2022.cnblogs.com&#x2F;blog&#x2F;1684271&#x2F;202211&#x2F;1684271-20221116155026047-160653294.gif VSCode+EIDE开发CH32V系列RISC-V MCU 1. VS Code Visual Studion Code ...">
-    <meta property="og:description" content="https:&#x2F;&#x2F;img2022.cnblogs.com&#x2F;blog&#x2F;1684271&#x2F;202211&#x2F;1684271-20221116155026047-160653294.gif VSCode+EIDE开发CH32V系列RISC-V MCU 1. VS Code Visual Studion Code ...">
+    <meta name="description" content="VSCode+EIDE开发CH32V系列RISC-V MCU 1. VS Code Visual Studion Code (VS Code)，是一款由微软开发且跨平台的免费源代码编辑器。该软件支持语法高亮、代码自动补全（又称 IntelliSense）、代码重构、查看定义功能，并且内置了命令行工具...">
+    <meta property="og:description" content="VSCode+EIDE开发CH32V系列RISC-V MCU 1. VS Code Visual Studion Code (VS Code)，是一款由微软开发且跨平台的免费源代码编辑器。该软件支持语法高亮、代码自动补全（又称 IntelliSense）、代码重构、查看定义功能，并且内置了命令行工具...">
   
   
 </head>
@@ -552,22 +553,19 @@ launch.json 配置如下：</p><pre class="Code"><code class="language-json">{
 
 
 
+
+
+
+
+
+
     <script defer src="..&#x2F;../assets/code-copy.js"></script>
     <script defer src="..&#x2F;../assets/image-viewer.js"></script>
     <!-- Scripts for Prism.js and KaTeX -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.11.1/katex.min.js"></script>
-    <script>
-      // Auto-render block equations
-      document.querySelectorAll('.equation-block').forEach(function(el) {
-          katex.render(el.textContent, el, { displayMode: true });
-      });
-      // Auto-render inline equations
-      document.querySelectorAll('.equation-inline').forEach(function(el) {
-          katex.render(el.textContent, el, { displayMode: false });
-      });
-    </script>
+    <script defer src="..&#x2F;../assets/katex/katex.min.js"></script>
+    <script defer src="..&#x2F;../assets/equations.js"></script>
   </body>
   </html>
   
