@@ -235,57 +235,47 @@
 </script>
 <script>
   document.addEventListener("DOMContentLoaded", function () {
-    var tocLinks = Array.prototype.slice.call(
-      document.querySelectorAll(".TableOfContents__Item > a[href^='#']")
-    );
+    const sidebar = document.querySelector(".TableOfContents details");
+    if (!sidebar) return;
+    const wide = matchMedia("(min-width: 1180px)");
+    const sections = Array.from(sidebar.querySelectorAll("a"), link => ({
+      link, heading: document.getElementById(link.hash.slice(1))
+    })).filter(section => section.heading);
+    if (!sections.length) return;
 
-    if (!tocLinks.length || typeof IntersectionObserver === "undefined") {
-      return;
-    }
-
-    var linkMap = new Map();
-    tocLinks.forEach(function (link) {
-      var target = document.querySelector(link.getAttribute("href"));
-      if (target) {
-        linkMap.set(target.id, link.closest(".TableOfContents__Item"));
+    let current;
+    function updateSection() {
+      let active = sections[0];
+      for (const section of sections) {
+        if (!section.heading.getClientRects().length) continue;
+        if (section.heading.getBoundingClientRect().top > 110) break;
+        active = section;
       }
-    });
-
-    if (!linkMap.size) {
-      return;
-    }
-
-    var setActive = function (id) {
-      linkMap.forEach(function (item, key) {
-        item.classList.toggle("active", key === id);
-      });
-    };
-
-    var observer = new IntersectionObserver(
-      function (entries) {
-        var visible = entries
-          .filter(function (entry) { return entry.isIntersecting; })
-          .sort(function (a, b) { return a.boundingClientRect.top - b.boundingClientRect.top; });
-
-        if (visible.length) {
-          setActive(visible[0].target.id);
-        }
-      },
-      {
-        rootMargin: "-20% 0px -65% 0px",
-        threshold: [0, 1]
+      if (active === current) return;
+      if (current) {
+        current.link.parentElement.classList.remove("active");
+        current.link.removeAttribute("aria-current");
       }
-    );
-
-    linkMap.forEach(function (_, id) {
-      var target = document.getElementById(id);
-      if (target) observer.observe(target);
-    });
-
-    var initial = tocLinks[0].getAttribute("href").slice(1);
-    if (initial) {
-      setActive(initial);
+      current = active;
+      current.link.parentElement.classList.add("active");
+      current.link.setAttribute("aria-current", "location");
+      if (wide.matches && sidebar.open) {
+        const panel = sidebar.parentElement;
+        const bounds = panel.getBoundingClientRect();
+        const row = current.link.getBoundingClientRect();
+        const top = bounds.top + sidebar.firstElementChild.offsetHeight;
+        if (row.top < top) panel.scrollTop += row.top - top;
+        else if (row.bottom > bounds.bottom) panel.scrollTop += row.bottom - bounds.bottom;
+      }
     }
+    function layout() {
+      sidebar.open = wide.matches;
+      updateSection();
+    }
+    layout();
+    wide.addEventListener("change", layout);
+    window.addEventListener("scroll", updateSection, { passive: true });
+    window.addEventListener("load", updateSection);
   });
 </script>
 
@@ -512,7 +502,7 @@
 <li class="BulletedList "><strong>咒语心法：准确表达、具体情景、提醒它慢思考（见下文）</strong></li><li class="BulletedList "><strong>ChatGPT能够在写作过程中提供灵感和帮助，但请仅作参考，避免过度依赖。</strong></li><li class="BulletedList "><strong>关于事实性问题要自己验证后使用，不要轻易相信它斩钉截铁的语气，更不要用于查文献。</strong></li><li class="BulletedList "><strong>如果你希望得到更加优质的体验，请用GPT-4，请用GPT-4，请用GPT-4。</strong></li></ul>
 <h1 id="heading-6eb207d0142449649cace0d8257e4ed2" class="Heading Heading--1 "><a class="Anchor" href="#heading-6eb207d0142449649cace0d8257e4ed2" aria-label="Anchor">#</a><span class="SemanticString">近期更新</span></h1><p class="Paragraph ">最近更新的一些技巧和方法会置顶显示在最上面，一段时间之后放在合适的位置。</p><p class="Paragraph ">—2023-06-11更新：稳妥冗余表达—</p><p class="Paragraph ">有时候自己写的内容存在着冗余，但是如果单纯使用提示&quot;more concise&quot;或者&quot;reduce redundancy&quot;，在有些情况下，会使得文章的信息丢失或者删减掉自己不希望被删减的内容。这时候可以用下面的提示，告诉ChatGPT要谨慎一些。</p><p class="Paragraph "></p><div style="margin-left: 20px;"><p class="Paragraph ">提示：请您在全力保持了原文的连贯性和意义的基础之上，降低冗余信息。</p></div>
 <p class="Paragraph ">或者更加稳妥的方法，只是让它帮忙定位一个范围，具体的修改交给我们自己。</p><p class="Paragraph "></p><div style="margin-left: 20px;"><p class="Paragraph ">提示：请您在全力保持了原文的连贯性和意义的基础之上，给出如何降低内容冗余的针对性建议，具体到句子。</p></div>
-<p class="Paragraph ">—2023-06-08更新：提供坐标—</p><p class="Paragraph ">如果你是一个像我一样的英文渣渣，每次修改的时候，只能修改中文，反向翻译为英文，那你一定需要下面的提示词。首先，你提供你希望修改的原始英文文本，然后，你给出你期待的中文译文。最后，请求ChatGPT根据你给出的中文内容，给出相应的英文版本。通过这种方式，避免了语言误解的可能性，同时最大程度保留专业名词和上下文信息。</p><p class="Paragraph ">这实际上是提供了一个坐标，使得ChatGPT的回答有了方向。</p><div class="Divider"></div><aside class="TableOfContents"><div class="TableOfContents__Header">Contents</div><div class="TableOfContents__Item" data-level="1"><a href="#heading-6eb207d0142449649cace0d8257e4ed2">近期更新</a></div><div class="TableOfContents__Item" data-level="1"><a href="#heading-f9b54d9acde84cfe8b510923eac6c7ee">共性方法</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-fc95d29203c34c82b2794df2ff534621">慢思考提醒</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-240a2f6c26d7447a942c76acb275d827">角色设定</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-e37a26ed7e8c409ea6c2b7d97d90789e">节省空间</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-70f260ef0b314b9fbb9152ed2f3b25d1">GPT指导Prompt</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-f9af57d88a24428b970ee52a05cb4bcd">多版本参考</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-d16753e52bc143899a4410f7b4227c14">及时反馈</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-ac20c8c86c924a29a2c25a7621edfdb9">润色方向</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-3d530add7129466b82186c568002b83b">控制程度</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-2f137c4537374ab4a619c18951fbcc77">前后对比</a></div><div class="TableOfContents__Item" data-level="1"><a href="#heading-49b1bbe2cffa4db9ad3889bb7f6eb391">段落润色</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-d11a307414134c51a860a0bf6fd24446">直接润色</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-cd561e98767f4e4a89ce16239f0a947c">特定要求</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-f4018e22dc914c0c9864f5132c82c111">语法句法</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444a380baa314c3eb8669dd1eb2e2a2a">场景举例</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-7630521fd76f496fa5cfa038fb35362b">期刊/会议风格</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-15ac5caca9984c9695c9497ca1c64378">封装基本事实/原理/背景</a></div><div class="TableOfContents__Item" data-level="1"><a href="#heading-41150c9cb2cf4a55a2039bb0b6521765">其他用法</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-a714c6df49944b18b6068ffbf2757e9d">内容续写</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-50ca556d9c2943a08c850094f372cfe6">中英互译</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-50e267c46012406ea4840f5a68aac259">标题名称</a></div><div class="TableOfContents__Item" data-level="1"><a href="#heading-d224d5262bde487181ab7b8efeca15e5">进阶使用</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-d3566604e9b244579a05c4eb75b2ffa1">逻辑论证辅助</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-4d83a67f67774740a5acbf25c79d7271">长篇文本处理能力</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-f75a63fd83a34cf8ae377465097a40bd">提供独特见解</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-9f8a23fab16e4747810796098b61b7d1">深度分析与评估</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-1c0fc3f52a8880708774de100dc34815">　收集到的提示词</a></div></aside><p class="Paragraph "></p><blockquote class="Quote ">我英文不太好，我已对以下的内容进行了中文修改。
+<p class="Paragraph ">—2023-06-08更新：提供坐标—</p><p class="Paragraph ">如果你是一个像我一样的英文渣渣，每次修改的时候，只能修改中文，反向翻译为英文，那你一定需要下面的提示词。首先，你提供你希望修改的原始英文文本，然后，你给出你期待的中文译文。最后，请求ChatGPT根据你给出的中文内容，给出相应的英文版本。通过这种方式，避免了语言误解的可能性，同时最大程度保留专业名词和上下文信息。</p><p class="Paragraph ">这实际上是提供了一个坐标，使得ChatGPT的回答有了方向。</p><div class="Divider"></div><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="1"><a href="#heading-6eb207d0142449649cace0d8257e4ed2">近期更新</a></div><div class="TableOfContents__Item" data-level="1"><a href="#heading-f9b54d9acde84cfe8b510923eac6c7ee">共性方法</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-fc95d29203c34c82b2794df2ff534621">慢思考提醒</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-240a2f6c26d7447a942c76acb275d827">角色设定</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-e37a26ed7e8c409ea6c2b7d97d90789e">节省空间</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-70f260ef0b314b9fbb9152ed2f3b25d1">GPT指导Prompt</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-f9af57d88a24428b970ee52a05cb4bcd">多版本参考</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-d16753e52bc143899a4410f7b4227c14">及时反馈</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-ac20c8c86c924a29a2c25a7621edfdb9">润色方向</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-3d530add7129466b82186c568002b83b">控制程度</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-2f137c4537374ab4a619c18951fbcc77">前后对比</a></div><div class="TableOfContents__Item" data-level="1"><a href="#heading-49b1bbe2cffa4db9ad3889bb7f6eb391">段落润色</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-d11a307414134c51a860a0bf6fd24446">直接润色</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-cd561e98767f4e4a89ce16239f0a947c">特定要求</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-f4018e22dc914c0c9864f5132c82c111">语法句法</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444a380baa314c3eb8669dd1eb2e2a2a">场景举例</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-7630521fd76f496fa5cfa038fb35362b">期刊/会议风格</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-15ac5caca9984c9695c9497ca1c64378">封装基本事实/原理/背景</a></div><div class="TableOfContents__Item" data-level="1"><a href="#heading-41150c9cb2cf4a55a2039bb0b6521765">其他用法</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-a714c6df49944b18b6068ffbf2757e9d">内容续写</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-50ca556d9c2943a08c850094f372cfe6">中英互译</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-50e267c46012406ea4840f5a68aac259">标题名称</a></div><div class="TableOfContents__Item" data-level="1"><a href="#heading-d224d5262bde487181ab7b8efeca15e5">进阶使用</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-d3566604e9b244579a05c4eb75b2ffa1">逻辑论证辅助</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-4d83a67f67774740a5acbf25c79d7271">长篇文本处理能力</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-f75a63fd83a34cf8ae377465097a40bd">提供独特见解</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-9f8a23fab16e4747810796098b61b7d1">深度分析与评估</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-1c0fc3f52a8880708774de100dc34815">　收集到的提示词</a></div></details></aside><p class="Paragraph "></p><blockquote class="Quote ">我英文不太好，我已对以下的内容进行了中文修改。
 [原始英文文本]
 我希望其被翻译为以下的中文内容：
 [期待的中文译文]
@@ -561,7 +551,7 @@
 <p class="Paragraph "></p><div style="margin-left: 20px;"><p class="Paragraph ">Prompt: Please review and revise the entire literature review section of my paperensuring that it meets the standards of academic writing and the content iscoherent and well-structured.</p><p class="Paragraph ">提示：请审查并修改我论文的整个文献综述部分，确保符合学术写作标准，内容连贯且结构合理。</p></div>
 <h2 id="heading-f75a63fd83a34cf8ae377465097a40bd" class="Heading Heading--2 "><a class="Anchor" href="#heading-f75a63fd83a34cf8ae377465097a40bd" aria-label="Anchor">#</a><span class="SemanticString">提供独特见解</span></h2><p class="Paragraph "></p><div style="margin-left: 20px;"><p class="Paragraph ">Prompt: Please provide me with some unique insights that I can discuss in my paper, based on the latest research that you are aware of.</p><p class="Paragraph ">提示：请根据你所了解的最新研究，为我提供一些独特的见解以便我在论文中进行讨论。</p></div>
 <h2 id="heading-9f8a23fab16e4747810796098b61b7d1" class="Heading Heading--2 "><a class="Anchor" href="#heading-9f8a23fab16e4747810796098b61b7d1" aria-label="Anchor">#</a><span class="SemanticString">深度分析与评估</span></h2><p class="Paragraph "></p><div style="margin-left: 20px;"><p class="Paragraph ">Prompt: Please help me to conduct an in-depth analysis of these research methods and data, and provide me with an assessment of their advantages and disadvantages.</p><p class="Paragraph ">提示：请帮助我对这些研究方法和数据进行深度分析，并为我提供关于其优缺点的评估。</p><p class="Paragraph "></p></div>
-<div class="Divider"></div><h2 id="heading-1c0fc3f52a8880708774de100dc34815" class="Heading Heading--2 "><a class="Anchor" href="#heading-1c0fc3f52a8880708774de100dc34815" aria-label="Anchor">#</a><span class="SemanticString">　收集到的提示词</span></h2><div class="Table"><table class="Table__Simple" style="width: 100%"><thead><tr><th class="Table__Cell" style="font-weight: bold;">Prompt Description</th><th class="Table__Cell" style="font-weight: bold;">origin prompt</th><th class="Table__Cell" style="font-weight: bold;">prompt</th><th class="Table__Cell" style="font-weight: bold;">名称</th></tr></thead><tbody><tr><td class="Table__Cell">TASK:
+<div class="Divider"></div><h2 id="heading-1c0fc3f52a8880708774de100dc34815" class="Heading Heading--2 "><a class="Anchor" href="#heading-1c0fc3f52a8880708774de100dc34815" aria-label="Anchor">#</a><span class="SemanticString">　收集到的提示词</span></h2><div class="Table"><table class="Table__Simple Table__Database" style="width: 100%"><thead><tr><th class="Table__Cell" scope="col">Prompt Description</th><th class="Table__Cell" scope="col">origin prompt</th><th class="Table__Cell" scope="col">prompt</th><th class="Table__Cell" scope="col">名称</th></tr></thead><tbody><tr><td class="Table__Cell">TASK:
 Let&#39;s play a game. Act as a &quot;system message generator&quot; to help me create a system message that gives ChatGPT a character, so it can provide answers as the character I assigned it under my instruction in the following conversations.
 
 
@@ -709,6 +699,16 @@ If you understand the above system instructions, say &quot;I understand.&quot; S
 </footer>
 
     
+    
+
+
+
+
+
+
+
+    <script defer src="..&#x2F;../assets/code-copy.js"></script>
+    <script defer src="..&#x2F;../assets/image-viewer.js"></script>
     <!-- Scripts for Prism.js and KaTeX -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>

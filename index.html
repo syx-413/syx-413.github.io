@@ -235,57 +235,47 @@
 </script>
 <script>
   document.addEventListener("DOMContentLoaded", function () {
-    var tocLinks = Array.prototype.slice.call(
-      document.querySelectorAll(".TableOfContents__Item > a[href^='#']")
-    );
+    const sidebar = document.querySelector(".TableOfContents details");
+    if (!sidebar) return;
+    const wide = matchMedia("(min-width: 1180px)");
+    const sections = Array.from(sidebar.querySelectorAll("a"), link => ({
+      link, heading: document.getElementById(link.hash.slice(1))
+    })).filter(section => section.heading);
+    if (!sections.length) return;
 
-    if (!tocLinks.length || typeof IntersectionObserver === "undefined") {
-      return;
-    }
-
-    var linkMap = new Map();
-    tocLinks.forEach(function (link) {
-      var target = document.querySelector(link.getAttribute("href"));
-      if (target) {
-        linkMap.set(target.id, link.closest(".TableOfContents__Item"));
+    let current;
+    function updateSection() {
+      let active = sections[0];
+      for (const section of sections) {
+        if (!section.heading.getClientRects().length) continue;
+        if (section.heading.getBoundingClientRect().top > 110) break;
+        active = section;
       }
-    });
-
-    if (!linkMap.size) {
-      return;
-    }
-
-    var setActive = function (id) {
-      linkMap.forEach(function (item, key) {
-        item.classList.toggle("active", key === id);
-      });
-    };
-
-    var observer = new IntersectionObserver(
-      function (entries) {
-        var visible = entries
-          .filter(function (entry) { return entry.isIntersecting; })
-          .sort(function (a, b) { return a.boundingClientRect.top - b.boundingClientRect.top; });
-
-        if (visible.length) {
-          setActive(visible[0].target.id);
-        }
-      },
-      {
-        rootMargin: "-20% 0px -65% 0px",
-        threshold: [0, 1]
+      if (active === current) return;
+      if (current) {
+        current.link.parentElement.classList.remove("active");
+        current.link.removeAttribute("aria-current");
       }
-    );
-
-    linkMap.forEach(function (_, id) {
-      var target = document.getElementById(id);
-      if (target) observer.observe(target);
-    });
-
-    var initial = tocLinks[0].getAttribute("href").slice(1);
-    if (initial) {
-      setActive(initial);
+      current = active;
+      current.link.parentElement.classList.add("active");
+      current.link.setAttribute("aria-current", "location");
+      if (wide.matches && sidebar.open) {
+        const panel = sidebar.parentElement;
+        const bounds = panel.getBoundingClientRect();
+        const row = current.link.getBoundingClientRect();
+        const top = bounds.top + sidebar.firstElementChild.offsetHeight;
+        if (row.top < top) panel.scrollTop += row.top - top;
+        else if (row.bottom > bounds.bottom) panel.scrollTop += row.bottom - bounds.bottom;
+      }
     }
+    function layout() {
+      sidebar.open = wide.matches;
+      updateSection();
+    }
+    layout();
+    wide.addEventListener("change", layout);
+    window.addEventListener("scroll", updateSection, { passive: true });
+    window.addEventListener("load", updateSection);
   });
 </script>
 
@@ -659,7 +649,7 @@
           
         </svg>
         
-        <img src="https:&#x2F;&#x2F;prod-files-secure.s3.us-west-2.amazonaws.com&#x2F;64aa22e9-0197-4842-9162-b3bb3494db5f&#x2F;8075386e-5cad-437b-b3fb-6f7c5e74c416&#x2F;1673501614602.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&amp;X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&amp;X-Amz-Credential=ASIAZI2LB466V7TLTPMH%2F20261224%2Fus-west-2%2Fs3%2Faws4_request&amp;X-Amz-Date=20261224T141817Z&amp;X-Amz-Expires=3600&amp;X-Amz-Security-Token=IQoJb3JpZ2luX2VjEJX%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCoBtSs1CdQ9jmgmrUSsUgz1Ob%2BDIrOjwOBcqJXzAS%2BYQIhAKDLzeFjulTVV%2Bqcyr3w7Aim%2FY7FfcXL42HphSI%2F1dkqKo4ECF0QABoMNjM3NDIzMTgzODA1IgzCiMfMSJvidAeYnIQq6wNjNBsF8dB1DVzDle3K4E%2BTGJuPWvTQNqtDdNCiCVMT7UCbV9Mt09wilFpt0cDiSfp8JRnGCGvfp%2FESEDwc7%2Fd2lVQUFiKuox1J5d2flcBWWV3gjLqJmSAAYlkfesMDZp95COrlprl1xQmySV3I2Dz9j5JX2G7GWnK%2BQy8DturdDt%2BIoXLShyJTSNeQj34GXQSBwcG1coWgfvHOqiRA2qsqfX52qSibwW6cVq7gxfIUfheXDIW5v2ai9n0loRkW%2BpNlDJLRXMMJDaiSaHjSuNedR4aebek10X573VUOsnMf3Cm2Y%2BwRWfC%2BRxjq0VsFSePd77hDmLfEuIOiYPRfnhoV%2FcVo38y70eKK1RsucJ36Q51B5DVc%2BWRbpwmxEZvhDfjvTqH2TAnPNsJq8uvgoSTp%2Fe0pS4ovoRzH6GxIvjXe%2FGZMlIl4J%2B0Tb82EY%2BSJQfI4MgMNTugZayuBJ4NIXqwqDewOQSOUyHmZMNbg9j3HcMww0VYHojGXYrVhLJgCc8YHlOtLpIrFxxCjp6bLWedSeyno7ZlfwwM0qU8aBqOX8gYFk4Oj0SOcofAFbd38XTCMepamCSNhhE1M4KNotITKP4DsKVXW%2FDe2TIrdga%2BmGtTKhFKx6oO3WiK76MtzkogO9HUdG2ft%2Fyhc%2BzDZr7TZBjqVAfHHzg2uiM3vRs5FdPdCtiiq1WMrPg3hQHhWKqrzY3FOhJCb94fhuq6%2FA5WzP1FkMGBB1X5s9pVqAkUoiqDHwxuq99XPCdzrvwUdLdNeCMDDLZhFz02ZyllXHYTon4Z%2Fuqj12VX8rOJxaWLFMHzgiX0uHvmcxMMxT6PGNE8JrY8MzgdzmFJBOwdqBAaQasy1OQJEUEOF&amp;X-Amz-Signature=bd9d0ea5efc1f95c416968a9f443171328c305079a510f383779c053ccc06ec9&amp;X-Amz-SignedHeaders=host&amp;x-amz-checksum-mode=ENABLED&amp;x-id=GetObject&amp;x-notion-signing-id=23d9985ae4c71aad&amp;x-notion-source=api" alt="" onerror="this.remove()">
+        <img src="https:&#x2F;&#x2F;prod-files-secure.s3.us-west-2.amazonaws.com&#x2F;64aa22e9-0197-4842-9162-b3bb3494db5f&#x2F;8075386e-5cad-437b-b3fb-6f7c5e74c416&#x2F;1673501614602.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&amp;X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&amp;X-Amz-Credential=ASIAZI2LB4665EFDLVLR%2F20261228%2Fus-west-2%2Fs3%2Faws4_request&amp;X-Amz-Date=20261228T075846Z&amp;X-Amz-Expires=3600&amp;X-Amz-Security-Token=IQoJb3JpZ2luX2VjEPD%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQDDf6%2BVceJzUsnN7FiPxn83IolVNNUKKmGNIgoJcReVQwIgO4hFv8a4OP2kSP19tXX1psAZWc8V1yzcLvexOQn0pNMqlwQIuf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDOG41PsGKIcSa1PoECrrAwS6TfhzDQLGvtfDmhGwEHt5isyATH%2FWRMAsrdfAQEQmn1ntOs3Nk8U9LwsjRgG%2BYSIC9yaFkOr1I0Q08kCggZDRH520YydZ2Kmx%2FPmX%2FlLWbo%2FtEhg%2FbAr7Jq6MITjatwJ%2BXh4wqdJWPZBz2j%2BglvaAs3Y4tl1xRiBAv508e3EOuOqwzbDw9HPqNy0WZpvQ%2BRoWtgiGUIcQcuosoNcahSm12iye2%2Bi2YgfltPv%2Bmgp3EDGDzVJPAzIpnAuSeoET9LjwHMQozLx2z1wFUIyQw6EnVshSRGi0BhD3x2RgwrWa1%2FYq5SxW0ediqa8ipQlwElhl9cq4MtBik1GbXEwO6%2F6Sew4Adqna%2BmBCH4gZI5tRQLLIAqYqAGVRewSnM2qrJZ9PlPAREjSnASy3%2FTb64lOUL2y6ftOUDlsbdieZ7TE8fqv7YJ8aSJT5V30ka1vg%2FTvBbWxOrrRSunpTn8tkUWSUkZxxhCxuq6qG%2FORcqMW5PhdusbIEXy8SagIhqTEkCxRbIG5dHJvbcLjR5ozJ2Hzhqm6hDk6JYR8545WClPUgVuSN1XMjo62xrS8lKj0g6k48zoEyRb7ClmdJiJhkJ0%2FPaQT5bzAxqEYuhdDTp5NFJ2iMzbBChaqjXBFrZLLCe8ul%2FSRu6Qcv73fgMI2kyNkGOpYBbQrNG43cUfA%2BC1T28KzuZTE%2B7aY0ZAEVkGDPf4MWQavv8HVFwrsfmCDRFkTEsr7ZllVxFQiNYF9WuV5BhZCfDlBEgR5iHPJZ0DUqd6HIiUsqDw2HvQUJZuS6ebvM0uQphdW3CiehFOTRCaWie6ke%2BNHCxGB4S19ZSe46OMY7PgFU0qTikjFkb%2B%2BIYRU1XYXCOOZBmCLC&amp;X-Amz-Signature=027c715107927ab79aee92c61acd22fdf5f296b7036eea91b5bbc0ebb94aaf85&amp;X-Amz-SignedHeaders=host&amp;x-amz-checksum-mode=ENABLED&amp;x-id=GetObject&amp;x-notion-signing-id=985fb4dd502a4978&amp;x-notion-source=api" alt="" onerror="this.remove()">
         
       </a>
     </article>

@@ -235,57 +235,47 @@
 </script>
 <script>
   document.addEventListener("DOMContentLoaded", function () {
-    var tocLinks = Array.prototype.slice.call(
-      document.querySelectorAll(".TableOfContents__Item > a[href^='#']")
-    );
+    const sidebar = document.querySelector(".TableOfContents details");
+    if (!sidebar) return;
+    const wide = matchMedia("(min-width: 1180px)");
+    const sections = Array.from(sidebar.querySelectorAll("a"), link => ({
+      link, heading: document.getElementById(link.hash.slice(1))
+    })).filter(section => section.heading);
+    if (!sections.length) return;
 
-    if (!tocLinks.length || typeof IntersectionObserver === "undefined") {
-      return;
-    }
-
-    var linkMap = new Map();
-    tocLinks.forEach(function (link) {
-      var target = document.querySelector(link.getAttribute("href"));
-      if (target) {
-        linkMap.set(target.id, link.closest(".TableOfContents__Item"));
+    let current;
+    function updateSection() {
+      let active = sections[0];
+      for (const section of sections) {
+        if (!section.heading.getClientRects().length) continue;
+        if (section.heading.getBoundingClientRect().top > 110) break;
+        active = section;
       }
-    });
-
-    if (!linkMap.size) {
-      return;
-    }
-
-    var setActive = function (id) {
-      linkMap.forEach(function (item, key) {
-        item.classList.toggle("active", key === id);
-      });
-    };
-
-    var observer = new IntersectionObserver(
-      function (entries) {
-        var visible = entries
-          .filter(function (entry) { return entry.isIntersecting; })
-          .sort(function (a, b) { return a.boundingClientRect.top - b.boundingClientRect.top; });
-
-        if (visible.length) {
-          setActive(visible[0].target.id);
-        }
-      },
-      {
-        rootMargin: "-20% 0px -65% 0px",
-        threshold: [0, 1]
+      if (active === current) return;
+      if (current) {
+        current.link.parentElement.classList.remove("active");
+        current.link.removeAttribute("aria-current");
       }
-    );
-
-    linkMap.forEach(function (_, id) {
-      var target = document.getElementById(id);
-      if (target) observer.observe(target);
-    });
-
-    var initial = tocLinks[0].getAttribute("href").slice(1);
-    if (initial) {
-      setActive(initial);
+      current = active;
+      current.link.parentElement.classList.add("active");
+      current.link.setAttribute("aria-current", "location");
+      if (wide.matches && sidebar.open) {
+        const panel = sidebar.parentElement;
+        const bounds = panel.getBoundingClientRect();
+        const row = current.link.getBoundingClientRect();
+        const top = bounds.top + sidebar.firstElementChild.offsetHeight;
+        if (row.top < top) panel.scrollTop += row.top - top;
+        else if (row.bottom > bounds.bottom) panel.scrollTop += row.bottom - bounds.bottom;
+      }
     }
+    function layout() {
+      sidebar.open = wide.matches;
+      updateSection();
+    }
+    layout();
+    wide.addEventListener("change", layout);
+    window.addEventListener("scroll", updateSection, { passive: true });
+    window.addEventListener("load", updateSection);
   });
 </script>
 
@@ -590,7 +580,7 @@ vlog -sv -work work counter_tb.sv
 vsim -onfinish stop work.counter_tb</code></pre><p class="Paragraph ">在仿真器的 <strong>Transcript</strong> 里输入：</p><pre class="Code"><code class="language-plaintext">add wave sim:/counter_tb/clk sim:/counter_tb/rst_n
 add wave sim:/counter_tb/en sim:/counter_tb/count
 run -all</code></pre><p class="Paragraph "><code>vlib</code> 创建编译库，<code>vmap</code> 建立逻辑库映射，<code>vlog</code> 编译源码，<code>vsim</code> 加载 Testbench。这里单独给 <code>counter_tb.sv</code> 加了 <code>-sv</code>。这里给的是厂商文档所示流程的最小示例；本文未在 ModelSim / Questa 实机运行。先添加信号再跑，便于在 Wave 窗口从头看变化；<code>-onfinish stop</code> 让仿真结束后留在会话里查看结果。命令行模式可用 <code>vsim -c</code>，进一步可以把命令写入 <code>.do</code> 脚本；接入 CI 时，记得验证失败是否确实向外返回非零退出码，不要只验证 PASS 路径。</p><p class="Paragraph ">参考：Altera 的 RTL 仿真流程</p><h2 id="heading-187e6b59d76f4f34b66f44bcad024fda" class="Heading Heading--2 "><a class="Anchor" href="#heading-187e6b59d76f4f34b66f44bcad024fda" aria-label="Anchor">#</a><span class="SemanticString">6. 两种仿真器怎么选？</span></h2><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">比较项</td><td class="Table__Cell">Icarus Verilog</td><td class="Table__Cell">ModelSim / Questa</td></tr><tr><td class="Table__Cell">上手</td><td class="Table__Cell">开源、免商业许可证；适合命令行和自动化</td><td class="Table__Cell">商业工具家族；安装、许可和功能取决于产品版本</td></tr><tr><td class="Table__Cell">语言</td><td class="Table__Cell">适合 Verilog 和常见的 SystemVerilog 子集</td><td class="Table__Cell">混合语言、高级验证能力随版本和许可变化</td></tr><tr><td class="Table__Cell">调试</td><td class="Table__Cell">常见做法是输出 VCD，再用 GTKWave 打开</td><td class="Table__Cell">集成波形、层次和源码调试，适合交互定位</td></tr><tr><td class="Table__Cell">厂商 IP</td><td class="Table__Cell">纯 RTL 测试方便；不保证能跑指定的加密模型或仿真库</td><td class="Table__Cell">按 FPGA 厂商支持列表和生成的仿真脚本选版本</td></tr><tr><td class="Table__Cell">性能</td><td class="Table__Cell">小模块够用；关掉不需要的波形转储再测速度</td><td class="Table__Cell">可用优化和调试功能随版本变化；用自己的设计和测试比较速度</td></tr></table></div>
-<p class="Paragraph "><strong>我的建议：先用 Icarus 把自检跑通，遇到明确的需求再换。</strong> 写分频器、状态机或自己的 SPI 接收模块，这套方式就很好用。如果工程要用厂商 IP、混合语言或者 UVM，再看对应仿真库和版本支持。比如，Siemens 的 Questa 产品资料列有 UVM 和混合语言支持，但不能把这个能力直接套到每个 ModelSim 版本上。旧 Quartus 教程里的 <strong>ModelSim-Intel FPGA Starter Edition</strong> 也不要与后续的 <strong>Questa-Intel FPGA Starter Edition</strong> 混淆，后者免费但仍需要零成本许可证。</p><p class="Paragraph ">比较速度时，别一边开全量波形一边关波形，也别把 <code>vsim -novopt</code> 当成通用的加速参数。先用同样的设计、用例和波形记录范围，再分别看编译和仿真耗时，才知道瓶颈在哪里。</p><p class="Paragraph ">参考：Siemens Questa One Sim · ModelSim Intel FPGA Edition 替换公告 · Questa Starter 许可说明</p><h2 id="heading-ef3e730127894c13815314977e2781b0" class="Heading Heading--2 "><a class="Anchor" href="#heading-ef3e730127894c13815314977e2781b0" aria-label="Anchor">#</a><span class="SemanticString">7. 最后做一次反向验证</span></h2><p class="Paragraph ">把 <code>else if (en)</code> 暂时改成 <code>else if (!en)</code>，重新跑一遍。实测在 <code>count to 1</code> 报错：期望为 1，实际为 <code>00</code>，并返回退出码 1。复现后记得改回原来的实现。</p><p class="Paragraph "><strong>能通过正确实现，也能抓住故意引入的错误，这比只看一张正常波形更能说明 Testbench 写对了。</strong> 下一步可以用同样的思路测试 SPI 接收模块：先检查完整帧，再加一条截断帧，确认输出不会被半帧数据更新。</p><p class="Paragraph "></p><p class="Paragraph "></p><p class="Paragraph "></p><aside class="TableOfContents"><div class="TableOfContents__Header">Contents</div><div class="TableOfContents__Item" data-level="1"><a href="#heading-25ffc3f52a888082b31af0512a4b39fa">Verilog Testbench 怎么写？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-13b07f6fbf06475e8e0261d07cbf5112">1. 先确定要测什么</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-f7a381ad47074305a95117cfe7212664">2. 编写被测模块</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-c5f8af3fc0ae4206b00e8fd1ac7231d1">3. 编写带自动检查的 Testbench</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-87dc69636c3844c68bfc07044ab8ad46">4. 用 Icarus Verilog 跑测试</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-7e7c52b5f2654e8ea2b6def3b30f7ebe">5. 用 ModelSim / Questa 跑同一份测试</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-187e6b59d76f4f34b66f44bcad024fda">6. 两种仿真器怎么选？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-ef3e730127894c13815314977e2781b0">7. 最后做一次反向验证</a></div></aside><p class="Paragraph "></p><p class="Paragraph "></p>
+<p class="Paragraph "><strong>我的建议：先用 Icarus 把自检跑通，遇到明确的需求再换。</strong> 写分频器、状态机或自己的 SPI 接收模块，这套方式就很好用。如果工程要用厂商 IP、混合语言或者 UVM，再看对应仿真库和版本支持。比如，Siemens 的 Questa 产品资料列有 UVM 和混合语言支持，但不能把这个能力直接套到每个 ModelSim 版本上。旧 Quartus 教程里的 <strong>ModelSim-Intel FPGA Starter Edition</strong> 也不要与后续的 <strong>Questa-Intel FPGA Starter Edition</strong> 混淆，后者免费但仍需要零成本许可证。</p><p class="Paragraph ">比较速度时，别一边开全量波形一边关波形，也别把 <code>vsim -novopt</code> 当成通用的加速参数。先用同样的设计、用例和波形记录范围，再分别看编译和仿真耗时，才知道瓶颈在哪里。</p><p class="Paragraph ">参考：Siemens Questa One Sim · ModelSim Intel FPGA Edition 替换公告 · Questa Starter 许可说明</p><h2 id="heading-ef3e730127894c13815314977e2781b0" class="Heading Heading--2 "><a class="Anchor" href="#heading-ef3e730127894c13815314977e2781b0" aria-label="Anchor">#</a><span class="SemanticString">7. 最后做一次反向验证</span></h2><p class="Paragraph ">把 <code>else if (en)</code> 暂时改成 <code>else if (!en)</code>，重新跑一遍。实测在 <code>count to 1</code> 报错：期望为 1，实际为 <code>00</code>，并返回退出码 1。复现后记得改回原来的实现。</p><p class="Paragraph "><strong>能通过正确实现，也能抓住故意引入的错误，这比只看一张正常波形更能说明 Testbench 写对了。</strong> 下一步可以用同样的思路测试 SPI 接收模块：先检查完整帧，再加一条截断帧，确认输出不会被半帧数据更新。</p><p class="Paragraph "></p><p class="Paragraph "></p><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="1"><a href="#heading-25ffc3f52a888082b31af0512a4b39fa">Verilog Testbench 怎么写？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-13b07f6fbf06475e8e0261d07cbf5112">1. 先确定要测什么</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-f7a381ad47074305a95117cfe7212664">2. 编写被测模块</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-c5f8af3fc0ae4206b00e8fd1ac7231d1">3. 编写带自动检查的 Testbench</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-87dc69636c3844c68bfc07044ab8ad46">4. 用 Icarus Verilog 跑测试</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-7e7c52b5f2654e8ea2b6def3b30f7ebe">5. 用 ModelSim / Questa 跑同一份测试</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-187e6b59d76f4f34b66f44bcad024fda">6. 两种仿真器怎么选？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-ef3e730127894c13815314977e2781b0">7. 最后做一次反向验证</a></div></details></aside><p class="Paragraph "></p><p class="Paragraph "></p>
   </main>
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
@@ -615,6 +605,20 @@ run -all</code></pre><p class="Paragraph "><code>vlib</code> 创建编译库，<
 </footer>
 
     
+    
+
+
+
+
+
+<script defer src="..&#x2F;../assets/hdl.js"></script>
+
+
+<script defer src="..&#x2F;../assets/mermaid.js"></script>
+
+
+    <script defer src="..&#x2F;../assets/code-copy.js"></script>
+    <script defer src="..&#x2F;../assets/image-viewer.js"></script>
     <!-- Scripts for Prism.js and KaTeX -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>

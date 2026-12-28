@@ -235,57 +235,47 @@
 </script>
 <script>
   document.addEventListener("DOMContentLoaded", function () {
-    var tocLinks = Array.prototype.slice.call(
-      document.querySelectorAll(".TableOfContents__Item > a[href^='#']")
-    );
+    const sidebar = document.querySelector(".TableOfContents details");
+    if (!sidebar) return;
+    const wide = matchMedia("(min-width: 1180px)");
+    const sections = Array.from(sidebar.querySelectorAll("a"), link => ({
+      link, heading: document.getElementById(link.hash.slice(1))
+    })).filter(section => section.heading);
+    if (!sections.length) return;
 
-    if (!tocLinks.length || typeof IntersectionObserver === "undefined") {
-      return;
-    }
-
-    var linkMap = new Map();
-    tocLinks.forEach(function (link) {
-      var target = document.querySelector(link.getAttribute("href"));
-      if (target) {
-        linkMap.set(target.id, link.closest(".TableOfContents__Item"));
+    let current;
+    function updateSection() {
+      let active = sections[0];
+      for (const section of sections) {
+        if (!section.heading.getClientRects().length) continue;
+        if (section.heading.getBoundingClientRect().top > 110) break;
+        active = section;
       }
-    });
-
-    if (!linkMap.size) {
-      return;
-    }
-
-    var setActive = function (id) {
-      linkMap.forEach(function (item, key) {
-        item.classList.toggle("active", key === id);
-      });
-    };
-
-    var observer = new IntersectionObserver(
-      function (entries) {
-        var visible = entries
-          .filter(function (entry) { return entry.isIntersecting; })
-          .sort(function (a, b) { return a.boundingClientRect.top - b.boundingClientRect.top; });
-
-        if (visible.length) {
-          setActive(visible[0].target.id);
-        }
-      },
-      {
-        rootMargin: "-20% 0px -65% 0px",
-        threshold: [0, 1]
+      if (active === current) return;
+      if (current) {
+        current.link.parentElement.classList.remove("active");
+        current.link.removeAttribute("aria-current");
       }
-    );
-
-    linkMap.forEach(function (_, id) {
-      var target = document.getElementById(id);
-      if (target) observer.observe(target);
-    });
-
-    var initial = tocLinks[0].getAttribute("href").slice(1);
-    if (initial) {
-      setActive(initial);
+      current = active;
+      current.link.parentElement.classList.add("active");
+      current.link.setAttribute("aria-current", "location");
+      if (wide.matches && sidebar.open) {
+        const panel = sidebar.parentElement;
+        const bounds = panel.getBoundingClientRect();
+        const row = current.link.getBoundingClientRect();
+        const top = bounds.top + sidebar.firstElementChild.offsetHeight;
+        if (row.top < top) panel.scrollTop += row.top - top;
+        else if (row.bottom > bounds.bottom) panel.scrollTop += row.bottom - bounds.bottom;
+      }
     }
+    function layout() {
+      sidebar.open = wide.matches;
+      updateSection();
+    }
+    layout();
+    wide.addEventListener("change", layout);
+    window.addEventListener("scroll", updateSection, { passive: true });
+    window.addEventListener("load", updateSection);
   });
 </script>
 
@@ -517,7 +507,7 @@ cmsis-dap vid_pid 0x1a86 0x8012
 set FLASH_SIZE 0x20000
 source [find target/stm32f1x.cfg]
 # download speed = 10MHz
-adapter speed 10000</code></pre><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/fe4df44e-fda9-4b70-99ea-fe8900e5f696/wlink-f1.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466TNNYHZLL%2F20261224%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261224T141819Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEJL%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJGMEQCIBNhEFBMDN9zR5R5R72RgRN39%2FR1QOrKDGrrEOfSxL2rAiAIyA%2BB2QsSe21Cm6dJpPvOClq2twp%2BlfUTAl3b%2Bp6KiyqOBAhbEAAaDDYzNzQyMzE4MzgwNSIMdPcR75m1F3d0SuBfKusDI6g09Rk7dTnkfxNjqoxCrv19MCne2w4rPT72BLyfrW0BR2%2B%2FJshdZdjtDp1yOit7N9AU8IXt%2BBYHUcRgBgLGCdRIe3j31qCWKKRnBHAhxPL0KB7Kz7MFB3KSt%2F6Up0LWU0J%2By6lpKwiFBZYZJs6gSxGCg%2BdVfPPa3mNw%2BIItJlskfQkxa5%2F8sfjEX%2B95WBZQYeuBtZCvSCL1Q2%2FyyaE701xpiOpZzvSZFMSPvZBtRqRhUKOrKlrhJ09oq1qaViykROMoNtoo%2BcVLEyo2JA3s9BEJacLBWbBI39F18mXwST9Y6fMYv9zrbyhvz665Fqn5%2BnZ4gBFVJ%2BPs93%2B2xeloOAabFU9kAdkxERve5IR7ebRAm8UJ5HxFAMF%2F%2F9xsCB%2BA%2FQO2Eq76sNJtsebobmhyxFI%2FFsq0u6OjQCHVfY9eVf6BddTgv9A6MXY8theK4DVsRRdiq7zYZEmpoZBnRyDQw4gO5%2BS6Z5LB8Ztp3TQHbxAk04Xm8KT8vybv4kQk0pCljm62wJd7Ru4KnWxLke%2F1aYxCqYs7aKVgZVg5TVEP3IL19NvUzcMbc9nHTqOq74xeQZHNSbXH8djhXX6XcD4J5joxff5skVXewoN3Qw8T5Q2ujhz8%2Fn4rmLklXz7Hrl54ijiX06Ubbxx8xvswmdKz2QY6lwEtB1YmzLkG%2BiCLV8ITqEaSv0IW4okCS8uSe4TYCM55wpDfsBlVFwIcxMI3l%2BmoOx2grs2FWarQmV9O7hbL5SA3C6rF7GIilAn0aTgtq0Ov9rPvcijms3AJNuyRwXmC9BlhiTnUajha3Tn395Ti4cxVZg3j%2FyOv4D2HSCpd%2FP%2F%2Bc2oN0%2BSunLEZ9IGu1bTreFZ2QijE8dXi&X-Amz-Signature=bc7e0e67773bc7c834e31438634190824c614d36edd95465bfc42cab1d125332&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=79bfa33eafd6a02e&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f1.cfg</div></a></div><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/b9e0700b-9de4-418c-b114-d7962742596e/wlink-f1e.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466TNNYHZLL%2F20261224%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261224T141819Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEJL%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJGMEQCIBNhEFBMDN9zR5R5R72RgRN39%2FR1QOrKDGrrEOfSxL2rAiAIyA%2BB2QsSe21Cm6dJpPvOClq2twp%2BlfUTAl3b%2Bp6KiyqOBAhbEAAaDDYzNzQyMzE4MzgwNSIMdPcR75m1F3d0SuBfKusDI6g09Rk7dTnkfxNjqoxCrv19MCne2w4rPT72BLyfrW0BR2%2B%2FJshdZdjtDp1yOit7N9AU8IXt%2BBYHUcRgBgLGCdRIe3j31qCWKKRnBHAhxPL0KB7Kz7MFB3KSt%2F6Up0LWU0J%2By6lpKwiFBZYZJs6gSxGCg%2BdVfPPa3mNw%2BIItJlskfQkxa5%2F8sfjEX%2B95WBZQYeuBtZCvSCL1Q2%2FyyaE701xpiOpZzvSZFMSPvZBtRqRhUKOrKlrhJ09oq1qaViykROMoNtoo%2BcVLEyo2JA3s9BEJacLBWbBI39F18mXwST9Y6fMYv9zrbyhvz665Fqn5%2BnZ4gBFVJ%2BPs93%2B2xeloOAabFU9kAdkxERve5IR7ebRAm8UJ5HxFAMF%2F%2F9xsCB%2BA%2FQO2Eq76sNJtsebobmhyxFI%2FFsq0u6OjQCHVfY9eVf6BddTgv9A6MXY8theK4DVsRRdiq7zYZEmpoZBnRyDQw4gO5%2BS6Z5LB8Ztp3TQHbxAk04Xm8KT8vybv4kQk0pCljm62wJd7Ru4KnWxLke%2F1aYxCqYs7aKVgZVg5TVEP3IL19NvUzcMbc9nHTqOq74xeQZHNSbXH8djhXX6XcD4J5joxff5skVXewoN3Qw8T5Q2ujhz8%2Fn4rmLklXz7Hrl54ijiX06Ubbxx8xvswmdKz2QY6lwEtB1YmzLkG%2BiCLV8ITqEaSv0IW4okCS8uSe4TYCM55wpDfsBlVFwIcxMI3l%2BmoOx2grs2FWarQmV9O7hbL5SA3C6rF7GIilAn0aTgtq0Ov9rPvcijms3AJNuyRwXmC9BlhiTnUajha3Tn395Ti4cxVZg3j%2FyOv4D2HSCpd%2FP%2F%2Bc2oN0%2BSunLEZ9IGu1bTreFZ2QijE8dXi&X-Amz-Signature=a2edf2ac0488dec00c2f553b92e258c1bf251cfe1446ce52fea0ea56342f18bc&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=c12f2d6a1ff20de5&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f1e.cfg</div></a></div><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/94507af6-2281-40d5-8b33-2bed2bda13ad/wlink-f4.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466TNNYHZLL%2F20261224%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261224T141819Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEJL%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJGMEQCIBNhEFBMDN9zR5R5R72RgRN39%2FR1QOrKDGrrEOfSxL2rAiAIyA%2BB2QsSe21Cm6dJpPvOClq2twp%2BlfUTAl3b%2Bp6KiyqOBAhbEAAaDDYzNzQyMzE4MzgwNSIMdPcR75m1F3d0SuBfKusDI6g09Rk7dTnkfxNjqoxCrv19MCne2w4rPT72BLyfrW0BR2%2B%2FJshdZdjtDp1yOit7N9AU8IXt%2BBYHUcRgBgLGCdRIe3j31qCWKKRnBHAhxPL0KB7Kz7MFB3KSt%2F6Up0LWU0J%2By6lpKwiFBZYZJs6gSxGCg%2BdVfPPa3mNw%2BIItJlskfQkxa5%2F8sfjEX%2B95WBZQYeuBtZCvSCL1Q2%2FyyaE701xpiOpZzvSZFMSPvZBtRqRhUKOrKlrhJ09oq1qaViykROMoNtoo%2BcVLEyo2JA3s9BEJacLBWbBI39F18mXwST9Y6fMYv9zrbyhvz665Fqn5%2BnZ4gBFVJ%2BPs93%2B2xeloOAabFU9kAdkxERve5IR7ebRAm8UJ5HxFAMF%2F%2F9xsCB%2BA%2FQO2Eq76sNJtsebobmhyxFI%2FFsq0u6OjQCHVfY9eVf6BddTgv9A6MXY8theK4DVsRRdiq7zYZEmpoZBnRyDQw4gO5%2BS6Z5LB8Ztp3TQHbxAk04Xm8KT8vybv4kQk0pCljm62wJd7Ru4KnWxLke%2F1aYxCqYs7aKVgZVg5TVEP3IL19NvUzcMbc9nHTqOq74xeQZHNSbXH8djhXX6XcD4J5joxff5skVXewoN3Qw8T5Q2ujhz8%2Fn4rmLklXz7Hrl54ijiX06Ubbxx8xvswmdKz2QY6lwEtB1YmzLkG%2BiCLV8ITqEaSv0IW4okCS8uSe4TYCM55wpDfsBlVFwIcxMI3l%2BmoOx2grs2FWarQmV9O7hbL5SA3C6rF7GIilAn0aTgtq0Ov9rPvcijms3AJNuyRwXmC9BlhiTnUajha3Tn395Ti4cxVZg3j%2FyOv4D2HSCpd%2FP%2F%2Bc2oN0%2BSunLEZ9IGu1bTreFZ2QijE8dXi&X-Amz-Signature=1d86afd02b8c67d02fb82cbc60207bad5fefc411afd905cf416ddf74a20eb5eb&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=989765b850c8981b&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f4.cfg</div></a></div><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/e6d52282-2707-456d-834e-7953186ea49a/wlink-f4e.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466TNNYHZLL%2F20261224%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261224T141819Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEJL%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJGMEQCIBNhEFBMDN9zR5R5R72RgRN39%2FR1QOrKDGrrEOfSxL2rAiAIyA%2BB2QsSe21Cm6dJpPvOClq2twp%2BlfUTAl3b%2Bp6KiyqOBAhbEAAaDDYzNzQyMzE4MzgwNSIMdPcR75m1F3d0SuBfKusDI6g09Rk7dTnkfxNjqoxCrv19MCne2w4rPT72BLyfrW0BR2%2B%2FJshdZdjtDp1yOit7N9AU8IXt%2BBYHUcRgBgLGCdRIe3j31qCWKKRnBHAhxPL0KB7Kz7MFB3KSt%2F6Up0LWU0J%2By6lpKwiFBZYZJs6gSxGCg%2BdVfPPa3mNw%2BIItJlskfQkxa5%2F8sfjEX%2B95WBZQYeuBtZCvSCL1Q2%2FyyaE701xpiOpZzvSZFMSPvZBtRqRhUKOrKlrhJ09oq1qaViykROMoNtoo%2BcVLEyo2JA3s9BEJacLBWbBI39F18mXwST9Y6fMYv9zrbyhvz665Fqn5%2BnZ4gBFVJ%2BPs93%2B2xeloOAabFU9kAdkxERve5IR7ebRAm8UJ5HxFAMF%2F%2F9xsCB%2BA%2FQO2Eq76sNJtsebobmhyxFI%2FFsq0u6OjQCHVfY9eVf6BddTgv9A6MXY8theK4DVsRRdiq7zYZEmpoZBnRyDQw4gO5%2BS6Z5LB8Ztp3TQHbxAk04Xm8KT8vybv4kQk0pCljm62wJd7Ru4KnWxLke%2F1aYxCqYs7aKVgZVg5TVEP3IL19NvUzcMbc9nHTqOq74xeQZHNSbXH8djhXX6XcD4J5joxff5skVXewoN3Qw8T5Q2ujhz8%2Fn4rmLklXz7Hrl54ijiX06Ubbxx8xvswmdKz2QY6lwEtB1YmzLkG%2BiCLV8ITqEaSv0IW4okCS8uSe4TYCM55wpDfsBlVFwIcxMI3l%2BmoOx2grs2FWarQmV9O7hbL5SA3C6rF7GIilAn0aTgtq0Ov9rPvcijms3AJNuyRwXmC9BlhiTnUajha3Tn395Ti4cxVZg3j%2FyOv4D2HSCpd%2FP%2F%2Bc2oN0%2BSunLEZ9IGu1bTreFZ2QijE8dXi&X-Amz-Signature=739d183b192853f1e305afbcd2b3d58f80db27d5e4175859363fe3ad484780c5&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=d224cf88494639ad&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f4e.cfg</div></a></div><p class="Paragraph "></p><aside class="TableOfContents"><div class="TableOfContents__Header">Contents</div><div class="TableOfContents__Item" data-level="2"><a href="#heading-25ffc3f52a88805187d8d6de12aa4e9d">JTAG：经典的边界扫描测试接口</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-25ffc3f52a88801c9457e5335a26e6bd">ST-LINK：STM32专属的调试利器</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-25ffc3f52a8880aead46fd029c751ee9">DAP-Link：开源的通用调试解决方案</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-25ffc3f52a88804d8bc3db80d19f6d88">CMSIS-DAP：ARM的标准化调试协议</a></div></aside>
+adapter speed 10000</code></pre><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/fe4df44e-fda9-4b70-99ea-fe8900e5f696/wlink-f1.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466QVSOQBL2%2F20261228%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261228T075849Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEPD%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCKwqXXGIp9uUvDAK56WoZAPgLa9FYv6m9b14MU64AE9wIhAPOKPSPNc9PJHuPoW68UUV4Xxx1A6LPqfwS5ho8%2B1h9HKpcECLn%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1IgxEBOwREluXIufS2Toq6wPDoP2HIaqP0C1DTzY6pi5opnF9hSxKcykCHH2qMn%2BVmWiBs54VIjnJUzP4dPYeIhGl1Ho53ch6gmF3CKtGuuGoaVVeCqC5cxQT2b442TtWn3UZtQxMNoJqWYe69ut1bdOvvjfrhctPVKSFfY2Pat6%2Fi4KcuVMfjhX1pfOPWIpxAMtJFFkDR9zxaU6FCQ%2F4LqywXN9uocyITF3OQjiwxDLzTk8ECHz3nhUDxzaxwEcE3qB8bs%2F474nM3%2BoUTsAf5%2Bf%2B0nl2LVZiquTqQfZc8bBg3%2FTW0hWIS8FbcoNBUXFII2eGiX0ot0FcTP6vW8FWYH5LvLnO%2Bfq8W7JDRsK2a1QHbhAe1oVB3vni%2B0s3Gw78tyq64doBq4SajNBYB2B4tIWEEm7ZZM56GPJhzSqecDNjRoEYB32mzHnnsIGqBe0UjxJdgpi1jagUCcjigWgtJgm%2BoWCDQghrwrZqorjjEWYsocEFD9Y%2BjLwmrkIP%2BgDBhdQjUwB%2Buh%2BwAf8AIeyS2XCr0sQiB4Sonwpmce8QTI8RYCMCe5bcZ3TzRqCFiRm2xGNI5H2HuE%2BnEDFRLfYQS9MFkNSit3dAxZBWuyz4hYJ%2F2s3mbagfxzfDPoTC%2FqR4Z5Mey6c1G3oObFT3Cz3u%2F52OUXk1A9e%2BFHjtrTCLrMjZBjqVAUCcnS3I%2F2H4ggiwyPGvv323S0Ah6oWNHzXDsUz6BX5jXkQRHtdYOL1iAIw0Zua9aWeZkGhtvP%2FrDVPC4Ode6%2F3Y33zpWgXbkmt7EbYyiFPKJIw3NXhNF4t7UqL4pzwF2dCHVc8Vxr27MvKHfXIeii0B3YB%2FSDW7vPORK9BMpvWvVVlXcc7SW48F%2BX%2FSzotKDRDw%2Bwrk&X-Amz-Signature=619213d8f4535f5e80c16093ca72d8a8717e7748fa3de6286952d0b4487647e9&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=00f682aaa08af333&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f1.cfg</div></a></div><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/b9e0700b-9de4-418c-b114-d7962742596e/wlink-f1e.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466QVSOQBL2%2F20261228%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261228T075849Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEPD%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCKwqXXGIp9uUvDAK56WoZAPgLa9FYv6m9b14MU64AE9wIhAPOKPSPNc9PJHuPoW68UUV4Xxx1A6LPqfwS5ho8%2B1h9HKpcECLn%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1IgxEBOwREluXIufS2Toq6wPDoP2HIaqP0C1DTzY6pi5opnF9hSxKcykCHH2qMn%2BVmWiBs54VIjnJUzP4dPYeIhGl1Ho53ch6gmF3CKtGuuGoaVVeCqC5cxQT2b442TtWn3UZtQxMNoJqWYe69ut1bdOvvjfrhctPVKSFfY2Pat6%2Fi4KcuVMfjhX1pfOPWIpxAMtJFFkDR9zxaU6FCQ%2F4LqywXN9uocyITF3OQjiwxDLzTk8ECHz3nhUDxzaxwEcE3qB8bs%2F474nM3%2BoUTsAf5%2Bf%2B0nl2LVZiquTqQfZc8bBg3%2FTW0hWIS8FbcoNBUXFII2eGiX0ot0FcTP6vW8FWYH5LvLnO%2Bfq8W7JDRsK2a1QHbhAe1oVB3vni%2B0s3Gw78tyq64doBq4SajNBYB2B4tIWEEm7ZZM56GPJhzSqecDNjRoEYB32mzHnnsIGqBe0UjxJdgpi1jagUCcjigWgtJgm%2BoWCDQghrwrZqorjjEWYsocEFD9Y%2BjLwmrkIP%2BgDBhdQjUwB%2Buh%2BwAf8AIeyS2XCr0sQiB4Sonwpmce8QTI8RYCMCe5bcZ3TzRqCFiRm2xGNI5H2HuE%2BnEDFRLfYQS9MFkNSit3dAxZBWuyz4hYJ%2F2s3mbagfxzfDPoTC%2FqR4Z5Mey6c1G3oObFT3Cz3u%2F52OUXk1A9e%2BFHjtrTCLrMjZBjqVAUCcnS3I%2F2H4ggiwyPGvv323S0Ah6oWNHzXDsUz6BX5jXkQRHtdYOL1iAIw0Zua9aWeZkGhtvP%2FrDVPC4Ode6%2F3Y33zpWgXbkmt7EbYyiFPKJIw3NXhNF4t7UqL4pzwF2dCHVc8Vxr27MvKHfXIeii0B3YB%2FSDW7vPORK9BMpvWvVVlXcc7SW48F%2BX%2FSzotKDRDw%2Bwrk&X-Amz-Signature=5eefd86522e45f7514f38cde02eaf3107ee0e13975485a6e4034732a4936d666&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=ffea5621aba628b8&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f1e.cfg</div></a></div><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/94507af6-2281-40d5-8b33-2bed2bda13ad/wlink-f4.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466QVSOQBL2%2F20261228%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261228T075849Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEPD%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCKwqXXGIp9uUvDAK56WoZAPgLa9FYv6m9b14MU64AE9wIhAPOKPSPNc9PJHuPoW68UUV4Xxx1A6LPqfwS5ho8%2B1h9HKpcECLn%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1IgxEBOwREluXIufS2Toq6wPDoP2HIaqP0C1DTzY6pi5opnF9hSxKcykCHH2qMn%2BVmWiBs54VIjnJUzP4dPYeIhGl1Ho53ch6gmF3CKtGuuGoaVVeCqC5cxQT2b442TtWn3UZtQxMNoJqWYe69ut1bdOvvjfrhctPVKSFfY2Pat6%2Fi4KcuVMfjhX1pfOPWIpxAMtJFFkDR9zxaU6FCQ%2F4LqywXN9uocyITF3OQjiwxDLzTk8ECHz3nhUDxzaxwEcE3qB8bs%2F474nM3%2BoUTsAf5%2Bf%2B0nl2LVZiquTqQfZc8bBg3%2FTW0hWIS8FbcoNBUXFII2eGiX0ot0FcTP6vW8FWYH5LvLnO%2Bfq8W7JDRsK2a1QHbhAe1oVB3vni%2B0s3Gw78tyq64doBq4SajNBYB2B4tIWEEm7ZZM56GPJhzSqecDNjRoEYB32mzHnnsIGqBe0UjxJdgpi1jagUCcjigWgtJgm%2BoWCDQghrwrZqorjjEWYsocEFD9Y%2BjLwmrkIP%2BgDBhdQjUwB%2Buh%2BwAf8AIeyS2XCr0sQiB4Sonwpmce8QTI8RYCMCe5bcZ3TzRqCFiRm2xGNI5H2HuE%2BnEDFRLfYQS9MFkNSit3dAxZBWuyz4hYJ%2F2s3mbagfxzfDPoTC%2FqR4Z5Mey6c1G3oObFT3Cz3u%2F52OUXk1A9e%2BFHjtrTCLrMjZBjqVAUCcnS3I%2F2H4ggiwyPGvv323S0Ah6oWNHzXDsUz6BX5jXkQRHtdYOL1iAIw0Zua9aWeZkGhtvP%2FrDVPC4Ode6%2F3Y33zpWgXbkmt7EbYyiFPKJIw3NXhNF4t7UqL4pzwF2dCHVc8Vxr27MvKHfXIeii0B3YB%2FSDW7vPORK9BMpvWvVVlXcc7SW48F%2BX%2FSzotKDRDw%2Bwrk&X-Amz-Signature=1eda7e3e834106d4631cf8af77d5e12b97cc318d3b20c6badcdb9815291ae5af&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=8faaf82d5b5a9368&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f4.cfg</div></a></div><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/e6d52282-2707-456d-834e-7953186ea49a/wlink-f4e.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466QVSOQBL2%2F20261228%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261228T075849Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEPD%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQCKwqXXGIp9uUvDAK56WoZAPgLa9FYv6m9b14MU64AE9wIhAPOKPSPNc9PJHuPoW68UUV4Xxx1A6LPqfwS5ho8%2B1h9HKpcECLn%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1IgxEBOwREluXIufS2Toq6wPDoP2HIaqP0C1DTzY6pi5opnF9hSxKcykCHH2qMn%2BVmWiBs54VIjnJUzP4dPYeIhGl1Ho53ch6gmF3CKtGuuGoaVVeCqC5cxQT2b442TtWn3UZtQxMNoJqWYe69ut1bdOvvjfrhctPVKSFfY2Pat6%2Fi4KcuVMfjhX1pfOPWIpxAMtJFFkDR9zxaU6FCQ%2F4LqywXN9uocyITF3OQjiwxDLzTk8ECHz3nhUDxzaxwEcE3qB8bs%2F474nM3%2BoUTsAf5%2Bf%2B0nl2LVZiquTqQfZc8bBg3%2FTW0hWIS8FbcoNBUXFII2eGiX0ot0FcTP6vW8FWYH5LvLnO%2Bfq8W7JDRsK2a1QHbhAe1oVB3vni%2B0s3Gw78tyq64doBq4SajNBYB2B4tIWEEm7ZZM56GPJhzSqecDNjRoEYB32mzHnnsIGqBe0UjxJdgpi1jagUCcjigWgtJgm%2BoWCDQghrwrZqorjjEWYsocEFD9Y%2BjLwmrkIP%2BgDBhdQjUwB%2Buh%2BwAf8AIeyS2XCr0sQiB4Sonwpmce8QTI8RYCMCe5bcZ3TzRqCFiRm2xGNI5H2HuE%2BnEDFRLfYQS9MFkNSit3dAxZBWuyz4hYJ%2F2s3mbagfxzfDPoTC%2FqR4Z5Mey6c1G3oObFT3Cz3u%2F52OUXk1A9e%2BFHjtrTCLrMjZBjqVAUCcnS3I%2F2H4ggiwyPGvv323S0Ah6oWNHzXDsUz6BX5jXkQRHtdYOL1iAIw0Zua9aWeZkGhtvP%2FrDVPC4Ode6%2F3Y33zpWgXbkmt7EbYyiFPKJIw3NXhNF4t7UqL4pzwF2dCHVc8Vxr27MvKHfXIeii0B3YB%2FSDW7vPORK9BMpvWvVVlXcc7SW48F%2BX%2FSzotKDRDw%2Bwrk&X-Amz-Signature=8f64ea72bab3a94c6a5a24977e38af717a5a03c764bb1d4e9d885dd83f93db93&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=67a63bdc9eafea1d&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f4e.cfg</div></a></div><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-25ffc3f52a88805187d8d6de12aa4e9d">JTAG：经典的边界扫描测试接口</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-25ffc3f52a88801c9457e5335a26e6bd">ST-LINK：STM32专属的调试利器</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-25ffc3f52a8880aead46fd029c751ee9">DAP-Link：开源的通用调试解决方案</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-25ffc3f52a88804d8bc3db80d19f6d88">CMSIS-DAP：ARM的标准化调试协议</a></div></details></aside>
   </main>
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
@@ -542,6 +532,16 @@ adapter speed 10000</code></pre><div class="File"><a href="https://prod-files-se
 </footer>
 
     
+    
+
+
+
+
+
+
+
+    <script defer src="..&#x2F;../assets/code-copy.js"></script>
+    <script defer src="..&#x2F;../assets/image-viewer.js"></script>
     <!-- Scripts for Prism.js and KaTeX -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>

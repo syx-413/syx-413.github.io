@@ -235,57 +235,47 @@
 </script>
 <script>
   document.addEventListener("DOMContentLoaded", function () {
-    var tocLinks = Array.prototype.slice.call(
-      document.querySelectorAll(".TableOfContents__Item > a[href^='#']")
-    );
+    const sidebar = document.querySelector(".TableOfContents details");
+    if (!sidebar) return;
+    const wide = matchMedia("(min-width: 1180px)");
+    const sections = Array.from(sidebar.querySelectorAll("a"), link => ({
+      link, heading: document.getElementById(link.hash.slice(1))
+    })).filter(section => section.heading);
+    if (!sections.length) return;
 
-    if (!tocLinks.length || typeof IntersectionObserver === "undefined") {
-      return;
-    }
-
-    var linkMap = new Map();
-    tocLinks.forEach(function (link) {
-      var target = document.querySelector(link.getAttribute("href"));
-      if (target) {
-        linkMap.set(target.id, link.closest(".TableOfContents__Item"));
+    let current;
+    function updateSection() {
+      let active = sections[0];
+      for (const section of sections) {
+        if (!section.heading.getClientRects().length) continue;
+        if (section.heading.getBoundingClientRect().top > 110) break;
+        active = section;
       }
-    });
-
-    if (!linkMap.size) {
-      return;
-    }
-
-    var setActive = function (id) {
-      linkMap.forEach(function (item, key) {
-        item.classList.toggle("active", key === id);
-      });
-    };
-
-    var observer = new IntersectionObserver(
-      function (entries) {
-        var visible = entries
-          .filter(function (entry) { return entry.isIntersecting; })
-          .sort(function (a, b) { return a.boundingClientRect.top - b.boundingClientRect.top; });
-
-        if (visible.length) {
-          setActive(visible[0].target.id);
-        }
-      },
-      {
-        rootMargin: "-20% 0px -65% 0px",
-        threshold: [0, 1]
+      if (active === current) return;
+      if (current) {
+        current.link.parentElement.classList.remove("active");
+        current.link.removeAttribute("aria-current");
       }
-    );
-
-    linkMap.forEach(function (_, id) {
-      var target = document.getElementById(id);
-      if (target) observer.observe(target);
-    });
-
-    var initial = tocLinks[0].getAttribute("href").slice(1);
-    if (initial) {
-      setActive(initial);
+      current = active;
+      current.link.parentElement.classList.add("active");
+      current.link.setAttribute("aria-current", "location");
+      if (wide.matches && sidebar.open) {
+        const panel = sidebar.parentElement;
+        const bounds = panel.getBoundingClientRect();
+        const row = current.link.getBoundingClientRect();
+        const top = bounds.top + sidebar.firstElementChild.offsetHeight;
+        if (row.top < top) panel.scrollTop += row.top - top;
+        else if (row.bottom > bounds.bottom) panel.scrollTop += row.bottom - bounds.bottom;
+      }
     }
+    function layout() {
+      sidebar.open = wide.matches;
+      updateSection();
+    }
+    layout();
+    wide.addEventListener("change", layout);
+    window.addEventListener("scroll", updateSection, { passive: true });
+    window.addEventListener("load", updateSection);
   });
 </script>
 
@@ -583,7 +573,7 @@ parttool.py --port &quot;/dev/ttyUSB1&quot; read_partition --partition-type=data
 parttool.py --port &quot;/dev/ttyUSB1&quot; write_partition --partition-name=factory --input &quot;factory.bin&quot;
 
 # Print the size of default boot partition
-parttool.py --port &quot;/dev/ttyUSB1&quot; get_partition_info --partition-boot-default --info size</code></pre><p class="Paragraph "></p><aside class="TableOfContents"><div class="TableOfContents__Header">Contents</div><div class="TableOfContents__Item" data-level="2"><a href="#heading-8ffb6de674b145058eee70ea0686027e">1 使用 esptool.py image_info 查看 app 固件内容 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-fd98cfb5f76f428586a1d0bce54bb3c1">2 分区表 #</a></div></aside>
+parttool.py --port &quot;/dev/ttyUSB1&quot; get_partition_info --partition-boot-default --info size</code></pre><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-8ffb6de674b145058eee70ea0686027e">1 使用 esptool.py image_info 查看 app 固件内容 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-fd98cfb5f76f428586a1d0bce54bb3c1">2 分区表 #</a></div></details></aside>
   </main>
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
@@ -608,6 +598,16 @@ parttool.py --port &quot;/dev/ttyUSB1&quot; get_partition_info --partition-boot-
 </footer>
 
     
+    
+
+
+
+
+
+
+
+    <script defer src="..&#x2F;../assets/code-copy.js"></script>
+    <script defer src="..&#x2F;../assets/image-viewer.js"></script>
     <!-- Scripts for Prism.js and KaTeX -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>

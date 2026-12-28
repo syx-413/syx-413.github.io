@@ -235,57 +235,47 @@
 </script>
 <script>
   document.addEventListener("DOMContentLoaded", function () {
-    var tocLinks = Array.prototype.slice.call(
-      document.querySelectorAll(".TableOfContents__Item > a[href^='#']")
-    );
+    const sidebar = document.querySelector(".TableOfContents details");
+    if (!sidebar) return;
+    const wide = matchMedia("(min-width: 1180px)");
+    const sections = Array.from(sidebar.querySelectorAll("a"), link => ({
+      link, heading: document.getElementById(link.hash.slice(1))
+    })).filter(section => section.heading);
+    if (!sections.length) return;
 
-    if (!tocLinks.length || typeof IntersectionObserver === "undefined") {
-      return;
-    }
-
-    var linkMap = new Map();
-    tocLinks.forEach(function (link) {
-      var target = document.querySelector(link.getAttribute("href"));
-      if (target) {
-        linkMap.set(target.id, link.closest(".TableOfContents__Item"));
+    let current;
+    function updateSection() {
+      let active = sections[0];
+      for (const section of sections) {
+        if (!section.heading.getClientRects().length) continue;
+        if (section.heading.getBoundingClientRect().top > 110) break;
+        active = section;
       }
-    });
-
-    if (!linkMap.size) {
-      return;
-    }
-
-    var setActive = function (id) {
-      linkMap.forEach(function (item, key) {
-        item.classList.toggle("active", key === id);
-      });
-    };
-
-    var observer = new IntersectionObserver(
-      function (entries) {
-        var visible = entries
-          .filter(function (entry) { return entry.isIntersecting; })
-          .sort(function (a, b) { return a.boundingClientRect.top - b.boundingClientRect.top; });
-
-        if (visible.length) {
-          setActive(visible[0].target.id);
-        }
-      },
-      {
-        rootMargin: "-20% 0px -65% 0px",
-        threshold: [0, 1]
+      if (active === current) return;
+      if (current) {
+        current.link.parentElement.classList.remove("active");
+        current.link.removeAttribute("aria-current");
       }
-    );
-
-    linkMap.forEach(function (_, id) {
-      var target = document.getElementById(id);
-      if (target) observer.observe(target);
-    });
-
-    var initial = tocLinks[0].getAttribute("href").slice(1);
-    if (initial) {
-      setActive(initial);
+      current = active;
+      current.link.parentElement.classList.add("active");
+      current.link.setAttribute("aria-current", "location");
+      if (wide.matches && sidebar.open) {
+        const panel = sidebar.parentElement;
+        const bounds = panel.getBoundingClientRect();
+        const row = current.link.getBoundingClientRect();
+        const top = bounds.top + sidebar.firstElementChild.offsetHeight;
+        if (row.top < top) panel.scrollTop += row.top - top;
+        else if (row.bottom > bounds.bottom) panel.scrollTop += row.bottom - bounds.bottom;
+      }
     }
+    function layout() {
+      sidebar.open = wide.matches;
+      updateSection();
+    }
+    layout();
+    wide.addEventListener("change", layout);
+    window.addEventListener("scroll", updateSection, { passive: true });
+    window.addEventListener("load", updateSection);
   });
 </script>
 
@@ -651,7 +641,7 @@ drwxr-xr-x   5 alizj  160  5  9 12:21 incremental/
 <li class="BulletedList ">Enable the log feature of esp-println</li><li class="BulletedList ">When building the app, set DEFMT_LOG level.</li></ul>
 <p class="Paragraph ">defmt-rtt：Transmit defmt log messages over the RTT (Real-Time Transfer) protocol https://github.com/knurling-rs/defmt/tree/main/firmware/defmt-rtt</p><p class="Paragraph ">embassy 依赖于 defmt 和 defmt-rtt：</p><ol class="NumberedListWrapper">
 <li class="NumberedList ">https://embassy.dev/book/dev/project_structure.html</li><li class="NumberedList ">https://embassy.dev/book/dev/basic_application.html</li></ol>
-<p class="Paragraph "></p><aside class="TableOfContents"><div class="TableOfContents__Header">Contents</div><div class="TableOfContents__Item" data-level="2"><a href="#heading-2a46249282e54c85a2beeddab08dc9e6">no_std 应用</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-fc7edc5c335047c6b2fe092a6c34c017">no_std 相关的库：</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-2158faf7e1b54e6e9e5dff94441bc939">按需配置 Cargo.toml：</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-3e4d25f709674723ae85c9ebb7e8240d">按需配置 rust-toolchain.toml </a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-99b4e557dca946f7b961efd9f7e2cdd8">按需配置 .cargo/config.toml </a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-05c76299ac9344f8a8a9f3cc710089a8">构建和烧录：</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-280c4094232945a3ae698f3c0fae8776">1 在 Rust no_std 应用中使用 defmt 日志框架 </a></div></aside><p class="Paragraph "></p>
+<p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-2a46249282e54c85a2beeddab08dc9e6">no_std 应用</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-fc7edc5c335047c6b2fe092a6c34c017">no_std 相关的库：</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-2158faf7e1b54e6e9e5dff94441bc939">按需配置 Cargo.toml：</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-3e4d25f709674723ae85c9ebb7e8240d">按需配置 rust-toolchain.toml </a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-99b4e557dca946f7b961efd9f7e2cdd8">按需配置 .cargo/config.toml </a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-05c76299ac9344f8a8a9f3cc710089a8">构建和烧录：</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-280c4094232945a3ae698f3c0fae8776">1 在 Rust no_std 应用中使用 defmt 日志框架 </a></div></details></aside><p class="Paragraph "></p>
   </main>
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
@@ -676,6 +666,16 @@ drwxr-xr-x   5 alizj  160  5  9 12:21 incremental/
 </footer>
 
     
+    
+
+
+
+
+
+
+
+    <script defer src="..&#x2F;../assets/code-copy.js"></script>
+    <script defer src="..&#x2F;../assets/image-viewer.js"></script>
     <!-- Scripts for Prism.js and KaTeX -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>

@@ -235,57 +235,47 @@
 </script>
 <script>
   document.addEventListener("DOMContentLoaded", function () {
-    var tocLinks = Array.prototype.slice.call(
-      document.querySelectorAll(".TableOfContents__Item > a[href^='#']")
-    );
+    const sidebar = document.querySelector(".TableOfContents details");
+    if (!sidebar) return;
+    const wide = matchMedia("(min-width: 1180px)");
+    const sections = Array.from(sidebar.querySelectorAll("a"), link => ({
+      link, heading: document.getElementById(link.hash.slice(1))
+    })).filter(section => section.heading);
+    if (!sections.length) return;
 
-    if (!tocLinks.length || typeof IntersectionObserver === "undefined") {
-      return;
-    }
-
-    var linkMap = new Map();
-    tocLinks.forEach(function (link) {
-      var target = document.querySelector(link.getAttribute("href"));
-      if (target) {
-        linkMap.set(target.id, link.closest(".TableOfContents__Item"));
+    let current;
+    function updateSection() {
+      let active = sections[0];
+      for (const section of sections) {
+        if (!section.heading.getClientRects().length) continue;
+        if (section.heading.getBoundingClientRect().top > 110) break;
+        active = section;
       }
-    });
-
-    if (!linkMap.size) {
-      return;
-    }
-
-    var setActive = function (id) {
-      linkMap.forEach(function (item, key) {
-        item.classList.toggle("active", key === id);
-      });
-    };
-
-    var observer = new IntersectionObserver(
-      function (entries) {
-        var visible = entries
-          .filter(function (entry) { return entry.isIntersecting; })
-          .sort(function (a, b) { return a.boundingClientRect.top - b.boundingClientRect.top; });
-
-        if (visible.length) {
-          setActive(visible[0].target.id);
-        }
-      },
-      {
-        rootMargin: "-20% 0px -65% 0px",
-        threshold: [0, 1]
+      if (active === current) return;
+      if (current) {
+        current.link.parentElement.classList.remove("active");
+        current.link.removeAttribute("aria-current");
       }
-    );
-
-    linkMap.forEach(function (_, id) {
-      var target = document.getElementById(id);
-      if (target) observer.observe(target);
-    });
-
-    var initial = tocLinks[0].getAttribute("href").slice(1);
-    if (initial) {
-      setActive(initial);
+      current = active;
+      current.link.parentElement.classList.add("active");
+      current.link.setAttribute("aria-current", "location");
+      if (wide.matches && sidebar.open) {
+        const panel = sidebar.parentElement;
+        const bounds = panel.getBoundingClientRect();
+        const row = current.link.getBoundingClientRect();
+        const top = bounds.top + sidebar.firstElementChild.offsetHeight;
+        if (row.top < top) panel.scrollTop += row.top - top;
+        else if (row.bottom > bounds.bottom) panel.scrollTop += row.bottom - bounds.bottom;
+      }
     }
+    function layout() {
+      sidebar.open = wide.matches;
+      updateSection();
+    }
+    layout();
+    wide.addEventListener("change", layout);
+    window.addEventListener("scroll", updateSection, { passive: true });
+    window.addEventListener("load", updateSection);
   });
 </script>
 
@@ -1155,7 +1145,7 @@ let image =
 <li class="NumberedList ">rendering：处理器生成一帧数据 image 数据的过程；</li><li class="NumberedList ">transmission：处理其通过物理接口发送给 LCD 的速率，称为 interface frame rate；</li><li class="NumberedList ">display：LCD 显示一帧图片的速率，称为 screen refresh rate；</li></ol>
 <p class="Paragraph ">interface 和 screen refresh rate 的关系：</p><ol class="NumberedListWrapper">
 <li class="NumberedList ">For LCDs with SPI/I80 interfaces, the screen refresh rate is determined by the <code>LCD driver IC</code> and can typically be set by sending specific commands, such as the ST7789 command FRCTRL2 (C6h).</li><li class="NumberedList ">For LCDs with RGB interfaces, the screen refresh rate is determined by <code>the main controller</code> and is <code>equivalent to</code> the interface frame rate.</li></ol>
-<p class="Paragraph ">RGB 接口是微控制器 driver 控制的数据发送&amp;传输；</p><p class="Paragraph "></p><aside class="TableOfContents"><div class="TableOfContents__Header">Contents</div><div class="TableOfContents__Item" data-level="1"><a href="#heading-100fc3f52a8880b5a5b5ddf8ee249d7f">Rust 驱动 LCD - 显示图片</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-d9cac5a6d0e241149f1e33770327fd8e">1 显示 raw 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-ece6f8c0a4d94e05841d327cbf2efb2f">2 显示 png 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-0fa7bfd08b3a41abad808109e5bb9a77">3 显示 bmp 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-0e91b468062f48f5ae7f36271c7332a3">4 显示 jpeg 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-4d1a7049c45d4886bacc0e0d7d6564fb">5 显示 gif 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-308700da230e4d8b8bb72c7bce029e16">6 使用 LVGL 显示图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-51c0ccbe1f184734b2e3cbe3d9995465">7 使用 embeded-graphics 显示图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-d8feca751ba040b6874eb94f6a98b0ba">8 使用 slint 显示图片 #</a></div></aside>
+<p class="Paragraph ">RGB 接口是微控制器 driver 控制的数据发送&amp;传输；</p><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="1"><a href="#heading-100fc3f52a8880b5a5b5ddf8ee249d7f">Rust 驱动 LCD - 显示图片</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-d9cac5a6d0e241149f1e33770327fd8e">1 显示 raw 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-ece6f8c0a4d94e05841d327cbf2efb2f">2 显示 png 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-0fa7bfd08b3a41abad808109e5bb9a77">3 显示 bmp 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-0e91b468062f48f5ae7f36271c7332a3">4 显示 jpeg 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-4d1a7049c45d4886bacc0e0d7d6564fb">5 显示 gif 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-308700da230e4d8b8bb72c7bce029e16">6 使用 LVGL 显示图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-51c0ccbe1f184734b2e3cbe3d9995465">7 使用 embeded-graphics 显示图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-d8feca751ba040b6874eb94f6a98b0ba">8 使用 slint 显示图片 #</a></div></details></aside>
   </main>
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
@@ -1180,6 +1170,16 @@ let image =
 </footer>
 
     
+    
+
+
+
+
+
+
+
+    <script defer src="..&#x2F;../assets/code-copy.js"></script>
+    <script defer src="..&#x2F;../assets/image-viewer.js"></script>
     <!-- Scripts for Prism.js and KaTeX -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>

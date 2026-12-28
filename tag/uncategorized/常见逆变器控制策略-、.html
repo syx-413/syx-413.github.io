@@ -235,57 +235,47 @@
 </script>
 <script>
   document.addEventListener("DOMContentLoaded", function () {
-    var tocLinks = Array.prototype.slice.call(
-      document.querySelectorAll(".TableOfContents__Item > a[href^='#']")
-    );
+    const sidebar = document.querySelector(".TableOfContents details");
+    if (!sidebar) return;
+    const wide = matchMedia("(min-width: 1180px)");
+    const sections = Array.from(sidebar.querySelectorAll("a"), link => ({
+      link, heading: document.getElementById(link.hash.slice(1))
+    })).filter(section => section.heading);
+    if (!sections.length) return;
 
-    if (!tocLinks.length || typeof IntersectionObserver === "undefined") {
-      return;
-    }
-
-    var linkMap = new Map();
-    tocLinks.forEach(function (link) {
-      var target = document.querySelector(link.getAttribute("href"));
-      if (target) {
-        linkMap.set(target.id, link.closest(".TableOfContents__Item"));
+    let current;
+    function updateSection() {
+      let active = sections[0];
+      for (const section of sections) {
+        if (!section.heading.getClientRects().length) continue;
+        if (section.heading.getBoundingClientRect().top > 110) break;
+        active = section;
       }
-    });
-
-    if (!linkMap.size) {
-      return;
-    }
-
-    var setActive = function (id) {
-      linkMap.forEach(function (item, key) {
-        item.classList.toggle("active", key === id);
-      });
-    };
-
-    var observer = new IntersectionObserver(
-      function (entries) {
-        var visible = entries
-          .filter(function (entry) { return entry.isIntersecting; })
-          .sort(function (a, b) { return a.boundingClientRect.top - b.boundingClientRect.top; });
-
-        if (visible.length) {
-          setActive(visible[0].target.id);
-        }
-      },
-      {
-        rootMargin: "-20% 0px -65% 0px",
-        threshold: [0, 1]
+      if (active === current) return;
+      if (current) {
+        current.link.parentElement.classList.remove("active");
+        current.link.removeAttribute("aria-current");
       }
-    );
-
-    linkMap.forEach(function (_, id) {
-      var target = document.getElementById(id);
-      if (target) observer.observe(target);
-    });
-
-    var initial = tocLinks[0].getAttribute("href").slice(1);
-    if (initial) {
-      setActive(initial);
+      current = active;
+      current.link.parentElement.classList.add("active");
+      current.link.setAttribute("aria-current", "location");
+      if (wide.matches && sidebar.open) {
+        const panel = sidebar.parentElement;
+        const bounds = panel.getBoundingClientRect();
+        const row = current.link.getBoundingClientRect();
+        const top = bounds.top + sidebar.firstElementChild.offsetHeight;
+        if (row.top < top) panel.scrollTop += row.top - top;
+        else if (row.bottom > bounds.bottom) panel.scrollTop += row.bottom - bounds.bottom;
+      }
     }
+    function layout() {
+      sidebar.open = wide.matches;
+      updateSection();
+    }
+    layout();
+    wide.addEventListener("change", layout);
+    window.addEventListener("scroll", updateSection, { passive: true });
+    window.addEventListener("load", updateSection);
   });
 </script>
 
@@ -519,7 +509,7 @@
     M --&gt; F
     M --&gt; N[&quot;PQ计算&lt;br/&gt;结合电网电压&quot;]
     N --&gt; B
-    N --&gt; D</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/2d3f9f6f-e4e1-41d5-9bb4-cc5947340ff4/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB4665TUWZBK3%2F20261224%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261224T141818Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEJL%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJGMEQCIEdvBkk0TqcV32y99ikuSGKDmaywutwy%2BN3RgAoj3IDMAiBZsO7mAl8wDiun5jRYWbSFlMmoufmyylvQiXj2bC%2BaWiqOBAhbEAAaDDYzNzQyMzE4MzgwNSIMd2PFU11cj5grwbzHKusDe2GAeSSSiTBmygkQjM45E5NL0O%2BOlY5h1w6Pc4sVlA5B4sdhDm6eesUxLkWAaUI%2FwW7SM4eYjPPn%2BxvuPTM6Nk65coeqeKbMvfmUag3fPJL%2BdNy9dHEzm83t33H2rKAH8OcgZ1caManPAyytqROHM08hp6I0WLlUD%2BvB4XYxGAsup4RABTOpe8Jwq%2BK6MKu4fZFl05fV9PiM81qjlDPDe4Fw9GAiBnkB3y92Cljcd45HEIywUQZy4PnJ8r6k1P%2BX3bP4tfEiIoF0LyaPX6b34OPG2vYCYlP2CtCvzPpesYkaD5%2B2l%2F8TjV7jOvOC%2F8naKcpgsFCfHvWblE13U%2BcKmhBnuFBa1gksZzctSTOdpv1AoLGj4988gKn6I8EEfPSta0DdKxN8AAFklQsVyyR6nlLKmT1jXmqcKqNpCMulG6sYrpSr26xgpJMetl%2FgdUK%2Bxy9j3H6G4O%2BccZYd61TNfXrXnkQPYmXjgAy1%2F5MuVKGHKGJUX0lNzq8MRudc4%2BFWHxonChkCTwz0OcuvRIiis0a5wR8VEL0cyiaKqJSGuXsp60WoG4h1HInQTQQqoKsOC%2F%2FS3%2FrS3%2B%2BW2My6siMIdO9jCe1pTc2LC85RT4LVry6lWsmQq%2FxwfaQP%2FVVJMKMYmg78RrN2lnDR%2F%2FMwq9Sz2QY6lwGBla2quIr9xfY%2B5U3YmCmyk1v1phq55YjHSbympWTOiYZQI2XraSS1wmDt0cBvTxtEOe6qU2TxjrmZ5UIXvPF4MpKEOh%2FO%2Fb6xOBwBPNf9XVyEP6nTze6Ckm5SV4Z20b9fY6yBe0AS0jPnOxexMzEHOh3dGxKRs4%2BkXNwJAbH3lpZLCs2ZobQ1bx0nanKSMlK4ZkUCTJmn&X-Amz-Signature=ebb7a6fa7bb3c0726f90c2b9aee565d0496b76c3c199e3b4bc447ecd25e44ef2&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=238273c5f5925580&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph ">主要特点：</p><ul class="BulletedListWrapper">
+    N --&gt; D</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/2d3f9f6f-e4e1-41d5-9bb4-cc5947340ff4/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466YDZFAZ6V%2F20261228%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261228T075847Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEPD%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQDHlqJddJIipbuRNTSgwhCf0xV1DmscXaHi8fHRE7vRcQIhAJVulbqAMi%2FO%2BRrUvLp%2BOFn%2BEdNGwMkKjMxJUxkrR6xVKpcECLj%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1IgyYrZrfJ5AbjX%2FY29Aq6wPqK94yM%2BNtcGDtL99u9%2BKnUq3u1cGmHHpCkxXjldGKsTtl4QjaaaQiQeilcATflbg0HrExoc66jEUV6QB%2FYJ%2FNxyOS0Zxkpl4K25wd%2F4uhABvdcA3X%2FK82B6wZrFTwhIs3JLT2LcCAWzT2i3%2BM%2FM9Y83AL1NpCe56TJU4VeqLa9ZWOoA23N9Ia%2FmmJbvaASeb4BSfgV8y7M1iVkN93SM7o8ilTJ%2BlIci%2FFE9rON%2BkWLZIvv7A%2BpcaMYMV0%2BbyB09yl5v7RGQBK%2BR%2BQ%2FEQsMM2TTVBvCFHDBnFpxVj3yUJUgXmMp9n8BTgupkn01DgngN5EpMt2PamvYk9IF6gRvl32aj6VNfuKbjhsWc1Wb%2FQ0IAnNkT5jz6%2Bc9cpatBwwvW1Hsy%2BVpyn1wu775UObNT%2F3gbcmrWnQuXmIYp1wjUTZgAaeEyjRA0l09ndA5e%2F4LLWTJXLH1ePHkj8TZBJi8k4YYoZyrY2qCCPk%2FAYH5h17LIeYjz5tunV01x2SvPAufTqN0L0YJGsF7v14ef%2BE71siRrBvUyHNzpDjUbBhTzq0eWL%2FGGNI9VM4FrntjVVeviD1qxiaUj8h1VRee6VE7oe8fQff0%2F%2BIko5Yb6IyHHuiC2k3ZjZcp1D5mW8uDn5tiJi7ANaHnXYld0wa1zCao8jZBjqVAfEyEH3J6e79ZfppbzISPeYpyoSyRqpn7LZbd2GODxDSzwq4PwcmZJ2kVKUuw8ed%2BscT0PNR0N1Mu2u72D7S8gCiMvYY3oORQDgtJQC8sbh0bRpQGRNswn6TiX4ycLE5JVHCcKl9zgpeOq92DB6tu475elNIIMA3TbRfVTYgyWVGOyJkpKL4pAahaddJ2ntQrnPWttp8&X-Amz-Signature=ee2c7aeb45d84e5fda56322e3a70e2137989b26c262f09b98972dab889456ba3&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=1c6d298339f3a884&x-notion-source=api" alt="" loading="lazy" /></figure></div><p class="Paragraph ">主要特点：</p><ul class="BulletedListWrapper">
 <li class="BulletedList ">电网决定交流电压和频率。</li><li class="BulletedList ">逆变器控制输出电流。</li><li class="BulletedList ">d轴电流控制有功功率。</li><li class="BulletedList ">q轴电流控制无功功率。</li><li class="BulletedList ">通过PLL追踪电网相位。</li></ul>
 <h2 id="heading-69dbf3a0f998402c95acf9466a3c0433" class="Heading Heading--2 "><a class="Anchor" href="#heading-69dbf3a0f998402c95acf9466a3c0433" aria-label="Anchor">#</a><span class="SemanticString">三、离网逆变器（VF 控制）</span></h2><p class="Paragraph ">这是UPS、独立供电逆变器常见的控制方式。</p><p class="Paragraph ">主要特点：</p><ul class="BulletedListWrapper">
 <li class="BulletedList ">逆变器主动建立交流电压。</li><li class="BulletedList ">逆变器主动建立输出频率。</li><li class="BulletedList ">电压外环维持输出电压稳定。</li><li class="BulletedList ">电流内环快速调节电感电流。</li><li class="BulletedList ">独立运行时可以通过内部振荡器产生相位，无需依赖外部电网PLL。</li></ul>
@@ -538,7 +528,7 @@
     K --&gt;|θ| E
     K --&gt;|θ| L[&quot;反馈坐标变换&quot;]
     L -.-&gt; B
-    L -.-&gt; C</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/d4b41b7f-1962-4d31-80c5-b027d286c754/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB4665TUWZBK3%2F20261224%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261224T141818Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEJL%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJGMEQCIEdvBkk0TqcV32y99ikuSGKDmaywutwy%2BN3RgAoj3IDMAiBZsO7mAl8wDiun5jRYWbSFlMmoufmyylvQiXj2bC%2BaWiqOBAhbEAAaDDYzNzQyMzE4MzgwNSIMd2PFU11cj5grwbzHKusDe2GAeSSSiTBmygkQjM45E5NL0O%2BOlY5h1w6Pc4sVlA5B4sdhDm6eesUxLkWAaUI%2FwW7SM4eYjPPn%2BxvuPTM6Nk65coeqeKbMvfmUag3fPJL%2BdNy9dHEzm83t33H2rKAH8OcgZ1caManPAyytqROHM08hp6I0WLlUD%2BvB4XYxGAsup4RABTOpe8Jwq%2BK6MKu4fZFl05fV9PiM81qjlDPDe4Fw9GAiBnkB3y92Cljcd45HEIywUQZy4PnJ8r6k1P%2BX3bP4tfEiIoF0LyaPX6b34OPG2vYCYlP2CtCvzPpesYkaD5%2B2l%2F8TjV7jOvOC%2F8naKcpgsFCfHvWblE13U%2BcKmhBnuFBa1gksZzctSTOdpv1AoLGj4988gKn6I8EEfPSta0DdKxN8AAFklQsVyyR6nlLKmT1jXmqcKqNpCMulG6sYrpSr26xgpJMetl%2FgdUK%2Bxy9j3H6G4O%2BccZYd61TNfXrXnkQPYmXjgAy1%2F5MuVKGHKGJUX0lNzq8MRudc4%2BFWHxonChkCTwz0OcuvRIiis0a5wR8VEL0cyiaKqJSGuXsp60WoG4h1HInQTQQqoKsOC%2F%2FS3%2FrS3%2B%2BW2My6siMIdO9jCe1pTc2LC85RT4LVry6lWsmQq%2FxwfaQP%2FVVJMKMYmg78RrN2lnDR%2F%2FMwq9Sz2QY6lwGBla2quIr9xfY%2B5U3YmCmyk1v1phq55YjHSbympWTOiYZQI2XraSS1wmDt0cBvTxtEOe6qU2TxjrmZ5UIXvPF4MpKEOh%2FO%2Fb6xOBwBPNf9XVyEP6nTze6Ckm5SV4Z20b9fY6yBe0AS0jPnOxexMzEHOh3dGxKRs4%2BkXNwJAbH3lpZLCs2ZobQ1bx0nanKSMlK4ZkUCTJmn&X-Amz-Signature=b3218bc953d8aba0553df96b7705d4e5c893540b73e8db34e5b31d542af09be5&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=fdad63cbee42ac96&x-notion-source=api" alt="" loading="lazy" /></figure></div>
+    L -.-&gt; C</code></pre><div class="Image Image--Normal"><figure><img src="https://prod-files-secure.s3.us-west-2.amazonaws.com/64aa22e9-0197-4842-9162-b3bb3494db5f/d4b41b7f-1962-4d31-80c5-b027d286c754/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466YDZFAZ6V%2F20261228%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261228T075847Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEPD%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJIMEYCIQDHlqJddJIipbuRNTSgwhCf0xV1DmscXaHi8fHRE7vRcQIhAJVulbqAMi%2FO%2BRrUvLp%2BOFn%2BEdNGwMkKjMxJUxkrR6xVKpcECLj%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEQABoMNjM3NDIzMTgzODA1IgyYrZrfJ5AbjX%2FY29Aq6wPqK94yM%2BNtcGDtL99u9%2BKnUq3u1cGmHHpCkxXjldGKsTtl4QjaaaQiQeilcATflbg0HrExoc66jEUV6QB%2FYJ%2FNxyOS0Zxkpl4K25wd%2F4uhABvdcA3X%2FK82B6wZrFTwhIs3JLT2LcCAWzT2i3%2BM%2FM9Y83AL1NpCe56TJU4VeqLa9ZWOoA23N9Ia%2FmmJbvaASeb4BSfgV8y7M1iVkN93SM7o8ilTJ%2BlIci%2FFE9rON%2BkWLZIvv7A%2BpcaMYMV0%2BbyB09yl5v7RGQBK%2BR%2BQ%2FEQsMM2TTVBvCFHDBnFpxVj3yUJUgXmMp9n8BTgupkn01DgngN5EpMt2PamvYk9IF6gRvl32aj6VNfuKbjhsWc1Wb%2FQ0IAnNkT5jz6%2Bc9cpatBwwvW1Hsy%2BVpyn1wu775UObNT%2F3gbcmrWnQuXmIYp1wjUTZgAaeEyjRA0l09ndA5e%2F4LLWTJXLH1ePHkj8TZBJi8k4YYoZyrY2qCCPk%2FAYH5h17LIeYjz5tunV01x2SvPAufTqN0L0YJGsF7v14ef%2BE71siRrBvUyHNzpDjUbBhTzq0eWL%2FGGNI9VM4FrntjVVeviD1qxiaUj8h1VRee6VE7oe8fQff0%2F%2BIko5Yb6IyHHuiC2k3ZjZcp1D5mW8uDn5tiJi7ANaHnXYld0wa1zCao8jZBjqVAfEyEH3J6e79ZfppbzISPeYpyoSyRqpn7LZbd2GODxDSzwq4PwcmZJ2kVKUuw8ed%2BscT0PNR0N1Mu2u72D7S8gCiMvYY3oORQDgtJQC8sbh0bRpQGRNswn6TiX4ycLE5JVHCcKl9zgpeOq92DB6tu475elNIIMA3TbRfVTYgyWVGOyJkpKL4pAahaddJ2ntQrnPWttp8&X-Amz-Signature=7e253b805da2b049ed6f1f6e8a66ed912c56702d4ec8e30769fe9a82d2d24521&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=890964706c8725d2&x-notion-source=api" alt="" loading="lazy" /></figure></div>
   </main>
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
@@ -563,6 +553,20 @@
 </footer>
 
     
+    
+
+
+<script defer src="..&#x2F;../assets/pele/pele.js"></script>
+
+
+
+
+
+<script defer src="..&#x2F;../assets/mermaid.js"></script>
+
+
+    <script defer src="..&#x2F;../assets/code-copy.js"></script>
+    <script defer src="..&#x2F;../assets/image-viewer.js"></script>
     <!-- Scripts for Prism.js and KaTeX -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
