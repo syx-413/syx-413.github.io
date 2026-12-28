@@ -328,17 +328,17 @@
       
       
       
-      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">杂项</a>
-      
-      
-      
-      
-      
       <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
       
       
       
       <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">About</a>
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">杂项</a>
+      
+      
       
       
       
@@ -511,7 +511,7 @@ let large_style = MonoTextStyle::new(&amp;FONT_10X20, Rgb565::WHITE);
 let next = Text::new(&quot;small &quot;, Point::new(20, 30), small_style).draw(&amp;mut display)?;
 
 // Draw the second text after the first text using the large character style.
-let next = Text::new(&quot;large&quot;, next, large_style).draw(&amp;mut display)?;</code></pre><p class="Paragraph ">字体参考：https://github.com/olikraus/u8g2</p><h2 id="heading-d3b4f566a7b344eeb45fd7875ab6cc34" class="Heading Heading--2 "><a class="Anchor" href="#heading-d3b4f566a7b344eeb45fd7875ab6cc34" aria-label="Anchor">#</a><span class="SemanticString">1 embedded-graphics/bdf #</span></h2><p class="Paragraph ">https://github.com/embedded-graphics/bdf/tree/master</p><p class="Paragraph ">该库可以从 bdf 字体文件中生成 embedded-graphics 能使用的：</p><ol class="NumberedListWrapper">
+let next = Text::new(&quot;large&quot;, next, large_style).draw(&amp;mut display)?;</code></pre><p class="Paragraph ">字体参考：https://github.com/olikraus/u8g2</p><h2 id="heading-71ad01f06c3982a8b05c01ab326ba4b7" class="Heading Heading--2 "><a class="Anchor" href="#heading-71ad01f06c3982a8b05c01ab326ba4b7" aria-label="Anchor">#</a><span class="SemanticString">1 embedded-graphics/bdf #</span></h2><p class="Paragraph ">https://github.com/embedded-graphics/bdf/tree/master</p><p class="Paragraph ">该库可以从 bdf 字体文件中生成 embedded-graphics 能使用的：</p><ol class="NumberedListWrapper">
 <li class="NumberedList ">BDF Font：需要配合使用embedded-graphics/bdf/eg-bdf 库中提供的 BdfFont/BdfGlyph/BdfTextStyle 类型；</li><li class="NumberedList ">MonoFont：embedded-graphics 可以直接导入使用；</li></ol>
 <p class="Paragraph ">先使用 otf2bdf 工具将 TTF（truetype font） 字体转换为 BDF（Bitmap Distribution Format） 类型：</p><ul class="BulletedListWrapper">
 <li class="BulletedList ">对于 X11 使用的 pcf 字体格式，使用 pcf2bdf 工具将它转换为 bdf 格式；</li><li class="BulletedList ">转换时 -p 参数指定生成的 BDF 字体大小;</li></ul>
@@ -592,7 +592,7 @@ fn main() {
     let mut bounds = Rectangle::new(Point::new(0, 0), Size::new(128, 160));
     let mut text_box = TextBox::with_textbox_style(text, bounds, bdf_style, textbox_style);
     let next = text_box.draw(&amp;mut display).unwrap();
-}</code></pre><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-d3b4f566a7b344eeb45fd7875ab6cc34">1 embedded-graphics/bdf #</a></div></details></aside>
+}</code></pre><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-71ad01f06c3982a8b05c01ab326ba4b7">1 embedded-graphics/bdf #</a></div></details></aside>
   </main>
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
