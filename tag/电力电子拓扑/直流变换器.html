@@ -280,12 +280,9 @@
   });
 </script>
 
-  <title>常见逆变器控制策略&#x2F;、&nbsp;|&nbsp;My Blog</title>
+  <title>直流变换器&nbsp;|&nbsp;My Blog</title>
   <meta property="og:type" content="blog">
-  <meta property="og:title" content="常见逆变器控制策略&#x2F;、">
-  
-    <meta name="description" content="通常三相逆变器的控制策略主要取决于并网运行还是离网运行。目前电力电子中比较常见的是基于 dq 坐标系的双闭环控制。 一、常见逆变器控制策略 控制策略外环内环主要应用 定 PQ 控制有功、无功功率环电流环储能PCS、并网逆变器 定 UdcQ 控制直流电压环、无功控制电流环光伏逆变器、能源交换机 定 V...">
-    <meta property="og:description" content="通常三相逆变器的控制策略主要取决于并网运行还是离网运行。目前电力电子中比较常见的是基于 dq 坐标系的双闭环控制。 一、常见逆变器控制策略 控制策略外环内环主要应用 定 PQ 控制有功、无功功率环电流环储能PCS、并网逆变器 定 UdcQ 控制直流电压环、无功控制电流环光伏逆变器、能源交换机 定 V...">
+  <meta property="og:title" content="直流变换器">
   
   
 </head>
@@ -311,6 +308,14 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
     </button>
     <div class="Navbar__Links" id="nav-links">
+      
+      
+      
+      
+      
+      
+      
+      
       
       
       
@@ -478,58 +483,22 @@
   
   <h1>
     
-    常见逆变器控制策略&#x2F;、
+    直流变换器
   </h1>
   
   <div class="PostHead__Meta ArticleItem__Tags">
     
-      <time datetime="2026-12-24T22:07:00+08:00">2026-12-24</time>
+      <time datetime="2026-12-28T18:15:00+08:00">2026-12-28</time>
     
+    
+      <a href="..&#x2F;../tag/电力电子拓扑.html" class="ArticleItem__Tag tag tag-red">电力电子拓扑</a>
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <p class="Paragraph ">通常三相逆变器的控制策略主要取决于<strong>并网运行还是离网运行</strong>。目前电力电子中比较常见的是基于 dq 坐标系的双闭环控制。</p><h2 id="heading-fbed01f06c39839daf6381c3b2d4c865" class="Heading Heading--2 "><a class="Anchor" href="#heading-fbed01f06c39839daf6381c3b2d4c865" aria-label="Anchor">#</a><span class="SemanticString">一、常见逆变器控制策略</span></h2><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">控制策略</td><td class="Table__Cell">外环</td><td class="Table__Cell">内环</td><td class="Table__Cell">主要应用</td></tr><tr><td class="Table__Cell">定 PQ 控制</td><td class="Table__Cell">有功、无功功率环</td><td class="Table__Cell">电流环</td><td class="Table__Cell">储能PCS、并网逆变器</td></tr><tr><td class="Table__Cell">定 UdcQ 控制</td><td class="Table__Cell">直流电压环、无功控制</td><td class="Table__Cell">电流环</td><td class="Table__Cell">光伏逆变器、能源交换机</td></tr><tr><td class="Table__Cell">定 VF 控制</td><td class="Table__Cell">交流电压环</td><td class="Table__Cell">电流环</td><td class="Table__Cell">离网逆变器、UPS</td></tr><tr><td class="Table__Cell">下垂控制 Droop</td><td class="Table__Cell">P-f、Q-U</td><td class="Table__Cell">电压环、电流环</td><td class="Table__Cell">微电网、多机并联</td></tr><tr><td class="Table__Cell">虚拟同步发电机 VSG</td><td class="Table__Cell">功率、虚拟惯量控制</td><td class="Table__Cell">电压环、电流环</td><td class="Table__Cell">构网型储能</td></tr><tr><td class="Table__Cell">直接功率控制 DPC</td><td class="Table__Cell">直接调节有功、无功</td><td class="Table__Cell">视实现而定</td><td class="Table__Cell">并网变流器</td></tr></table></div>
-<h2 id="heading-cd1d01f06c398351adc881b34191b999" class="Heading Heading--2 "><a class="Anchor" href="#heading-cd1d01f06c398351adc881b34191b999" aria-label="Anchor">#</a><span class="SemanticString">二、并网逆变器（PQ 控制）</span></h2><p class="Paragraph ">这是储能PCS并网时非常常见的控制方式。</p><pre class="Code"><code class="language-mermaid">flowchart LR
-    A[&quot;有功给定 P*&quot;] --&gt; B[&quot;有功 PI&quot;]
-    C[&quot;无功给定 Q*&quot;] --&gt; D[&quot;无功 PI&quot;]
-    B --&gt;|idref| E[&quot;d轴电流 PI&quot;]
-    D --&gt;|iqref| F[&quot;q轴电流 PI&quot;]
-    E --&gt; G[&quot;电压前馈&lt;br/&gt;交叉解耦&quot;]
-    F --&gt; G
-    G --&gt; H[&quot;逆 Park 变换&quot;]
-    H --&gt; I[&quot;SVPWM&quot;]
-    I --&gt; J[&quot;逆变器&quot;]
-    J --&gt; K[&quot;电网&quot;]
-    K --&gt; L[&quot;PLL 锁相环&quot;]
-    L --&gt;|θ| H
-    J --&gt; M[&quot;电流采样及dq变换&quot;]
-    M --&gt; E
-    M --&gt; F
-    M --&gt; N[&quot;PQ计算&lt;br/&gt;结合电网电压&quot;]
-    N --&gt; B
-    N --&gt; D</code></pre><div class="Image Image--Normal"><figure><img src="../../assets/images/fbc21d5913ea5b8b2a9e240d59c547d98586f2c56bf723b2403e1b2b54113a2d.webp" alt="" loading="lazy" /></figure></div><p class="Paragraph ">主要特点：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">电网决定交流电压和频率。</li><li class="BulletedList ">逆变器控制输出电流。</li><li class="BulletedList ">d轴电流控制有功功率。</li><li class="BulletedList ">q轴电流控制无功功率。</li><li class="BulletedList ">通过PLL追踪电网相位。</li></ul>
-<h2 id="heading-2ebd01f06c3982afa5cf010f95bfdf7a" class="Heading Heading--2 "><a class="Anchor" href="#heading-2ebd01f06c3982afa5cf010f95bfdf7a" aria-label="Anchor">#</a><span class="SemanticString">三、离网逆变器（VF 控制）</span></h2><p class="Paragraph ">这是UPS、独立供电逆变器常见的控制方式。</p><p class="Paragraph ">主要特点：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">逆变器主动建立交流电压。</li><li class="BulletedList ">逆变器主动建立输出频率。</li><li class="BulletedList ">电压外环维持输出电压稳定。</li><li class="BulletedList ">电流内环快速调节电感电流。</li><li class="BulletedList ">独立运行时可以通过内部振荡器产生相位，无需依赖外部电网PLL。</li></ul>
-<p class="Paragraph ">例如给定800 V、50 Hz，即使负载发生变化，也需要在设备容量允许范围内维持输出电压和频率。</p><pre class="Code"><code class="language-mermaid">flowchart LR
-    A[&quot;交流电压给定&lt;br/&gt;800 V&quot;] --&gt; B[&quot;电压外环 PI&quot;]
-    B --&gt;|电流参考值| C[&quot;电流内环 PI&quot;]
-    C --&gt; D[&quot;前馈与解耦&quot;]
-    D --&gt; E[&quot;逆 Park 变换&quot;]
-    E --&gt; F[&quot;SVPWM&quot;]
-    F --&gt; G[&quot;逆变桥&quot;]
-    G --&gt; H[&quot;LC滤波器&quot;]
-    H --&gt; I[&quot;负载&quot;]
-    H --&gt;|输出电压反馈| B
-    G --&gt;|电感电流反馈| C
-    J[&quot;频率给定&lt;br/&gt;50 Hz&quot;] --&gt; K[&quot;角频率积分&quot;]
-    K --&gt;|θ| E
-    K --&gt;|θ| L[&quot;反馈坐标变换&quot;]
-    L -.-&gt; B
-    L -.-&gt; C</code></pre><div class="Image Image--Normal"><figure><img src="../../assets/images/c436030e6055ece66367657f5b34017d2c40c84c64b785392ab477899d3ea0a9.webp" alt="" loading="lazy" /></figure></div>
+    
   </main>
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
@@ -557,7 +526,6 @@
     
 
 
-<script defer src="..&#x2F;../assets/pele/pele.js"></script>
 
 
 
@@ -567,9 +535,6 @@
 
 
 
-
-
-<script defer src="..&#x2F;../assets/mermaid.js"></script>
 
 
     <script defer src="..&#x2F;../assets/code-copy.js"></script>

@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- Chrome, Firefox OS and Opera Status Bar Color -->
+<meta name="theme-color" content="#FFFFFF">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../assets/katex/katex.min.css">
+<link rel="stylesheet" href="..&#x2F;../assets/equations.css">
+<link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<!-- Favicon -->
+
+<style>
+  :root {
+    font-size: 20px;
+  }
+</style>
+<script>
+  (function () {
+    var storageKey = "rsnotablog-theme";
+    var windowNamePrefix = "__rsnotablog_theme__:";
+    var darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+    function getSystemTheme() {
+      return darkQuery && darkQuery.matches ? "dark" : "light";
+    }
+
+    function getWindowNameTheme() {
+      try {
+        if (typeof window.name !== "string") return null;
+        if (!window.name.startsWith(windowNamePrefix)) return null;
+        var value = window.name.slice(windowNamePrefix.length);
+        return value === "dark" || value === "light" ? value : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function setWindowNameTheme(theme) {
+      try {
+        window.name = windowNamePrefix + theme;
+      } catch (_) {}
+    }
+
+    function getStoredTheme() {
+      try {
+        var saved = localStorage.getItem(storageKey);
+        if (saved === "dark" || saved === "light") return saved;
+      } catch (_) {
+      }
+
+      return getWindowNameTheme();
+    }
+
+    function persistTheme(theme) {
+      setWindowNameTheme(theme);
+
+      try {
+        localStorage.setItem(storageKey, theme);
+      } catch (_) {}
+    }
+
+    function clearPersistedTheme() {
+      setWindowNameTheme(getSystemTheme());
+
+      try {
+        localStorage.removeItem(storageKey);
+      } catch (_) {}
+    }
+
+    function getThemeLabel(theme) {
+      return theme === "dark" ? "暗色" : "亮色";
+    }
+
+    function getOppositeTheme(theme) {
+      return theme === "dark" ? "light" : "dark";
+    }
+
+    const styleKey = "rsnotablog-style";
+    const root = document.documentElement;
+    function applyStyle(style, persist) {
+      root.dataset.style = style === "lines" ? "lines" : "moss";
+      if (persist) {
+        try { localStorage.setItem(styleKey, root.dataset.style); } catch (_) {}
+        const url = new URL(location.href);
+        if (url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+          try { history.replaceState(null, "", url); } catch (_) {}
+        }
+      }
+      const button = document.querySelector("[data-style-toggle]");
+      if (button) {
+        const lines = root.dataset.style === "lines";
+        button.title = lines ? "切换到苔藓绿" : "切换到线条风";
+        button.setAttribute("aria-label", button.title);
+        button.setAttribute("aria-pressed", String(lines));
+        button.querySelector("span").textContent = lines ? "苔藓" : "线条";
+      }
+    }
+
+    let style = new URL(location.href).searchParams.get("style");
+    if (!style) {
+      try { style = localStorage.getItem(styleKey); } catch (_) {}
+    }
+    applyStyle(style, false);
+
+    function syncThemeLinks(theme) {
+      document.querySelectorAll("a[href]").forEach(function (link) {
+        var href = link.getAttribute("href");
+        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
+          return;
+        }
+
+        try {
+          var url = new URL(href, document.baseURI);
+          if (!url.pathname.endsWith(".html")) return;
+          if (url.protocol !== location.protocol || url.host !== location.host) return;
+          url.searchParams.set("theme", theme);
+          if (location.protocol === "file:" || location.search.includes("style=")) {
+            url.searchParams.set("style", root.dataset.style);
+          }
+          link.setAttribute("href", url.pathname + url.search + url.hash);
+        } catch (_) {}
+      });
+    }
+
+    function getResolvedTheme() {
+      try {
+        var urlTheme = new URL(window.location.href).searchParams.get("theme");
+        if (urlTheme === "dark" || urlTheme === "light") return urlTheme;
+      } catch (_) {}
+
+      return getStoredTheme() || getSystemTheme();
+    }
+
+    function getUtterancesTheme(theme) {
+      return theme === "dark" ? "github-dark" : "github-light";
+    }
+
+    function syncThemeControls(theme) {
+      var buttons = document.querySelectorAll("[data-theme-toggle]");
+      buttons.forEach(function (button) {
+        var currentThemeLabel = getThemeLabel(theme);
+        var nextThemeLabel = getThemeLabel(getOppositeTheme(theme));
+
+        button.setAttribute("aria-label", "当前主题：" + currentThemeLabel + "。点击切换到" + nextThemeLabel);
+        button.setAttribute("title", "当前主题：" + currentThemeLabel + "。点击切换到" + nextThemeLabel);
+        button.setAttribute("data-theme-current", theme);
+
+      });
+    }
+
+    function syncUtterances(theme) {
+      var frame = document.querySelector(".utterances-frame");
+      if (!frame || !frame.contentWindow) return;
+
+      frame.contentWindow.postMessage(
+        { type: "set-theme", theme: getUtterancesTheme(theme) },
+        "https://utteranc.es"
+      );
+    }
+
+    function applyTheme(theme, shouldPersist) {
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.style.colorScheme = theme;
+
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      }
+
+      if (shouldPersist) {
+        persistTheme(theme);
+      }
+
+      syncThemeControls(theme);
+      syncUtterances(theme);
+      syncThemeLinks(theme);
+      document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
+    }
+
+    window.__applyTheme = applyTheme;
+    window.__toggleTheme = function () {
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
+    };
+
+    applyTheme(getResolvedTheme(), false);
+
+    document.addEventListener("DOMContentLoaded", function () {
+      applyStyle(root.dataset.style, false);
+      const styleButton = document.querySelector("[data-style-toggle]");
+      if (styleButton) styleButton.addEventListener("click", () => {
+        applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
+        applyTheme(root.dataset.theme, false);
+        window.dispatchEvent(new Event("resize"));
+      });
+      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
+        syncThemeLinks(root.dataset.theme);
+      }
+      document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          window.__toggleTheme();
+        });
+      });
+
+      syncThemeControls(getResolvedTheme());
+
+      window.setTimeout(function () {
+        syncUtterances(getResolvedTheme());
+      }, 1200);
+    });
+
+    if (darkQuery) {
+      var handleSystemThemeChange = function () {
+        if (!getStoredTheme()) {
+          applyTheme(getSystemTheme(), false);
+        }
+      };
+
+      if (typeof darkQuery.addEventListener === "function") {
+        darkQuery.addEventListener("change", handleSystemThemeChange);
+      } else if (typeof darkQuery.addListener === "function") {
+        darkQuery.addListener(handleSystemThemeChange);
+      }
+    }
+  })();
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const sidebar = document.querySelector(".TableOfContents details");
+    if (!sidebar) return;
+    const wide = matchMedia("(min-width: 1180px)");
+    const sections = Array.from(sidebar.querySelectorAll("a"), link => ({
+      link, heading: document.getElementById(link.hash.slice(1))
+    })).filter(section => section.heading);
+    if (!sections.length) return;
+
+    let current;
+    function updateSection() {
+      let active = sections[0];
+      for (const section of sections) {
+        if (!section.heading.getClientRects().length) continue;
+        if (section.heading.getBoundingClientRect().top > 110) break;
+        active = section;
+      }
+      if (active === current) return;
+      if (current) {
+        current.link.parentElement.classList.remove("active");
+        current.link.removeAttribute("aria-current");
+      }
+      current = active;
+      current.link.parentElement.classList.add("active");
+      current.link.setAttribute("aria-current", "location");
+      if (wide.matches && sidebar.open) {
+        const panel = sidebar.parentElement;
+        const bounds = panel.getBoundingClientRect();
+        const row = current.link.getBoundingClientRect();
+        const top = bounds.top + sidebar.firstElementChild.offsetHeight;
+        if (row.top < top) panel.scrollTop += row.top - top;
+        else if (row.bottom > bounds.bottom) panel.scrollTop += row.bottom - bounds.bottom;
+      }
+    }
+    function layout() {
+      sidebar.open = wide.matches;
+      updateSection();
+    }
+    layout();
+    wide.addEventListener("change", layout);
+    window.addEventListener("scroll", updateSection, { passive: true });
+    window.addEventListener("load", updateSection);
+  });
+</script>
+
+  <title>Device&nbsp;|&nbsp;My Blog</title>
+  <meta property="og:type" content="blog">
+  <meta property="og:title" content="Device">
+  
+    <meta name="description" content="  00_1_特性 参考文献 TMS320F28P550SJ, TMS320F28P559SJ-Q1
+TMS320F28P550SG, TMS320F28P559SG-Q1
+ZHCSVS1D – APRIL 2024 – REVISED APRIL 2026 TMS320F28P55x 实时微控制器...">
+    <meta property="og:description" content="  00_1_特性 参考文献 TMS320F28P550SJ, TMS320F28P559SJ-Q1
+TMS320F28P550SG, TMS320F28P559SG-Q1
+ZHCSVS1D – APRIL 2024 – REVISED APRIL 2026 TMS320F28P55x 实时微控制器...">
+  
+  
+</head>
+
+<body>
+  <nav class="Navbar" aria-label="主导航">
+  <div class="Navbar__Inner">
+    <a class="Navbar__Home" href="..&#x2F;../index.html">
+      <svg width="36" height="26" viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+        
+        <path transform="translate(0 0)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 4)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 8)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+        <path transform="translate(0 12)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
+        
+      </svg>
+      首页
+    </a>
+    <button type="button" class="Navbar__Menu" aria-expanded="false" aria-controls="nav-links" aria-label="栏目菜单">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
+    </button>
+    <div class="Navbar__Links" id="nav-links">
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">About</a>
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">杂项</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">OneDrive Vercel  立即上手</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">blog mark</a>
+      
+      
+      
+      
+      
+      
+    </div>
+    <div class="Navbar__Tools">
+      <a href="..&#x2F;../index.html#article-search" aria-label="搜索全部文章" title="搜索全部文章">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      </a>
+      <button type="button" data-style-toggle aria-label="切换到线条风">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 12 3 21 8 12 13Z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg>
+        <span>线条</span>
+      </button>
+      <button type="button" data-theme-toggle aria-label="切换明暗主题">
+        <svg class="Navbar__Moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></svg>
+        <svg class="Navbar__Sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+<script>
+  (() => {
+    const nav = document.querySelector('.Navbar');
+    const menu = nav.querySelector('.Navbar__Menu');
+    const links = nav.querySelector('.Navbar__Links');
+    const path = location.pathname.replace(/\/$/, '/index.html');
+    for (const link of nav.querySelectorAll('.Navbar__Home, .Navbar__Links a')) {
+      if (new URL(link.href).pathname === path) link.setAttribute('aria-current', 'page');
+    }
+    function close() {
+      menu.setAttribute('aria-expanded', 'false');
+    }
+    menu.addEventListener('click', () => {
+      menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        close();
+        menu.focus();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!menu.contains(event.target)) close();
+    });
+    nav.addEventListener('focusout', event => {
+      if (!nav.contains(event.relatedTarget)) close();
+    });
+    // Long Notion page names can require a menu even on a wide screen.
+    function fit() {
+      nav.classList.remove('is-compact');
+      nav.classList.toggle('is-compact', links.scrollWidth > links.clientWidth + 1);
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    document.fonts.ready.then(fit);
+  })();
+</script>
+
+  <header class="Header PostHead">
+  
+  <h1>
+    
+    Device
+  </h1>
+  
+  <div class="PostHead__Meta ArticleItem__Tags">
+    
+      <time datetime="2026-12-28T20:22:00+08:00">2026-12-28</time>
+    
+    
+  </div>
+  
+</header>
+
+  <main class="PageRoot">
+    <p class="Paragraph "></p><div class="ColumnList"><div class="Column" style="flex: 0.25; width: 25%; min-width: 0;"><p class="Paragraph "></p><a class="Page" href="https://notion.so/444d01f06c398076bae5f672593cf44d" target="_blank"><div><div class="Page__Icon">📄</div><div class="Page__Title"><span class="SemanticString">00_1_特性</span></div></div></a><div style="margin-left: 20px;"><p class="Paragraph ">参考文献</p><p class="Paragraph ">TMS320F28P550SJ, TMS320F28P559SJ-Q1
+TMS320F28P550SG, TMS320F28P559SG-Q1
+ZHCSVS1D – APRIL 2024 – REVISED APRIL 2026</p><p class="Paragraph ">TMS320F28P55x 实时微控制器</p><p class="Paragraph ">– 91 个独立可编程多路复用通用输入/输出 (GPIO)</p><p class="Paragraph ">引脚（22 个与模拟共享）</p><p class="Paragraph ">– 在模拟引脚上提供 17 路数字输入
+– 增强型外设中断扩展 (ePIE)
+– 支持多个低功耗模式 (LPM)</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">通信外设</li></ul>
+<p class="Paragraph ">– 一个电源管理总线 (PMBus) 接口
+• 超快模式支持 - 1MHz SCL
+• 部分引脚上支持 5V/3.3V/1.35V VIH</p><p class="Paragraph ">– 两个内部集成电路 (I2C) 端口
+– 两个具有灵活数据速率的控制器局域网 (CAN</p><p class="Paragraph ">FD/MCAN) 总线端口
+• 每个 MCAN 模块 4KB 消息 RAM，独立于系</p><p class="Paragraph ">统内存</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">如果 MCAN 未被使用，能够将 RAM 重复用</li></ul>
+<p class="Paragraph ">于 CPU 数据变量</p><p class="Paragraph ">– 1 个通用串行总线 (USB 2.0 MAC + PHY)
+– 2 个串行外设接口 (SPI) 端口
+– 三个 UART 兼容的串行通信接口 (SCI)
+– 一个与 UART 兼容的本地互连网络 (LIN) 接口
+– 带一个发送器和一个接收器的快速串行接口</p><p class="Paragraph ">(FSI)（最高 200Mbps）</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">模拟系统</li></ul>
+<p class="Paragraph ">– 5 个 3.9MSPS 12 位模数转换器 (ADC)</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">最多 39 个外部通道（包括一个 gpdac 输</li></ul>
+<p class="Paragraph ">出）</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">每个 ADC 具有四个集成后处理块 (PPB)
+– 四个带 12 位参考数模转换器 (DAC) 的窗口比较</li></ul>
+<p class="Paragraph ">器 (CMPSS)
+• 数字干扰滤波器
+• CMPSS1 上的低 DAC 输出到引脚功能</p><p class="Paragraph ">– 一个 12 位缓冲 DAC 输出</p><p class="Paragraph ">1 特性</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">实时处理：</li></ul>
+<p class="Paragraph ">– 150MHz C28x 32 位 DSP CPU
+– 在实时信号链性能方面相当于基于 300MHz</p><p class="Paragraph ">Arm® Cortex®-M7 的器件（请参阅展示 C2000
+™ 控制 MCU 优化信号链的实时基准测试 应用
+手册）</p><p class="Paragraph ">– IEEE 754 单精度浮点单元 (FPU32)
+– 三角函数运算单元 (TMU)</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">支持非线性比例积分微分 (NLPID) 控制</li></ul>
+<p class="Paragraph ">– CRC 引擎和指令 (VCRC)</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">可编程控制律加速器 (CLA)</li></ul>
+<p class="Paragraph ">– 150MHz
+– 在实时信号链性能方面相当于基于 200MHz</p><p class="Paragraph ">Arm® Cortex®-M7 的器件（请参阅展示 C2000
+™ 控制 MCU 优化信号链的实时基准测试 应用
+手册）</p><p class="Paragraph ">– IEEE 754 单精度浮点指令
+– 独立于主 CPU 执行代码</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">片上存储器</li></ul>
+<p class="Paragraph ">– 在五个独立存储体上提供 1088KB 的闪存</p><p class="Paragraph ">（ECC 保护）
+• 4 个 256KB 存储体
+• 1 个 64KB 存储体，非常适合 LFU/引导加载</p><p class="Paragraph ">程序/数据</p><p class="Paragraph ">– 8KB OTP（一次性可编程闪存存储器）
+– 133KB RAM（ECC/奇偶校验保护）</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">安全性</li></ul>
+<p class="Paragraph ">– 安全启动
+– JTAG 锁定
+– 高级加密标准 (AES) 加速器
+– 唯一标识 (UID) 号</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">时钟和系统控制</li></ul>
+<p class="Paragraph ">– 2 个内部 10MHz 振荡器
+– 晶体振荡器或外部时钟输入
+– 窗口化看门狗计时器模块
+– 丢失时钟检测电路
+– 双时钟比较器 (DCC)</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">3.3V I/O 支持</li></ul>
+<p class="Paragraph ">– 内部 VREG 生成允许进行单电源设计
+– 欠压复位 (BOR) 电路
+– 4 个 GPIO 上具有 5V 失效防护与容差功能，支</p><p class="Paragraph ">持 PMBUS/I2C</p><p class="Paragraph ">– 可在 4 个 GPIO 上配置 1.35V VIH</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">系统外设</li></ul>
+<p class="Paragraph ">– 6 通道直接存储器存取 (DMA) 控制器</p><p class="Paragraph ">本资源的原文使用英文撰写。 为方便起见，TI 提供了译文；由于翻译过程中可能使用了自动化工具，TI 不保证译文的准确性。 为确认
+准确性，请务必访问 ti.com 参考最新的英文版本（控制文档）。</p><p class="Paragraph ">English Data Sheet: SPRSP85</p></div>
+</div>
+<div class="Column" style="flex: 0.25; width: 25%; min-width: 0;"><p class="Paragraph "></p></div>
+<div class="Column" style="flex: 0.25; width: 25%; min-width: 0;"><p class="Paragraph "></p></div>
+<div class="Column" style="flex: 0.25; width: 25%; min-width: 0;"><p class="Paragraph "></p></div>
+</div>
+<p class="Paragraph "></p><a class="Page" href="https://notion.so/ce9d01f06c398374bd7781d9416d4227" target="_blank"><div><div class="Page__Icon">📄</div><div class="Page__Title"><span class="SemanticString">01_2_应用</span></div></div></a><div style="margin-left: 20px;"><p class="Paragraph ">TMS320F28P550SJ, TMS320F28P559SJ-Q1
+TMS320F28P550SG, TMS320F28P559SG-Q1
+ZHCSVS1D – APRIL 2024 – REVISED APRIL 2026</p><p class="Paragraph ">– 三个可编程增益放大器 (PGA)</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">单位增益支持
+• 反相和同相增益模式支持
+• 可编程输出滤波</li><li class="BulletedList ">增强型控制外设</li></ul>
+<p class="Paragraph ">– 24 个 ePWM 通道，包含 12 个具有高分辨率功</p><p class="Paragraph ">能（150ps 分辨率）的通道
+• 集成式死区支持
+• 集成式硬件触发区 (TZ)
+– 2 个增强型捕获 (eCAP) 模块
+– 三个支持 CW/CCW 运行模式的增强型正交编码</p><p class="Paragraph ">器脉冲 (eQEP) 模块
+– 嵌入式图形发生器 (EPG)</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">可配置逻辑块 (CLB)</li></ul>
+<p class="Paragraph ">– 2 个逻辑块
+– 增强现有外设功能
+– 支持位置管理器解决方案</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">TinyEngine™ NPU（神经网络处理单元）</li></ul>
+<p class="Paragraph ">– 针对深度卷积神经网络 (CNN) 进行了高度优化
+– 可变权重和数据长度
+• 8 位和 4 位权重
+• 8 位和 4 位数据</p><p class="Paragraph ">– 600MOPS（兆次运算/秒）、8bWx8bD（频率</p><p class="Paragraph ">为 75MHz 时）</p><p class="Paragraph ">– 1200MOPS、4bWx8bD（频率为 75MHz 时）
+– 与软件技术相比，可实现高达 10 倍 NN 推理性</p><p class="Paragraph ">能改进</p><p class="Paragraph ">– 无需直接编码，TI AI 工具可生成固件库
+– 专注于实时控制的边缘 AI 模型</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">电弧故障示例
+• 电机故障示例
+• 实时固件更新 (LFU)
+• 诊断特性</li></ul>
+<p class="Paragraph ">– 存储器开机自检 (MPOST)</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">符合功能安全标准型 1</li></ul>
+<p class="Paragraph ">– 专为功能安全应用开发
+– 可提供用于 ISO 26262 和 IEC 61508 系统设计</p><p class="Paragraph ">的文档</p><p class="Paragraph ">– 系统功能符合 ASIL D 和 SIL 3 等级
+– 硬件完整性符合 ASIL B 和 SIL 2 要求</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">安全相关认证</li></ul>
+<p class="Paragraph ">– 通过 TÜV SÜD 高达 ASIL B 等级的 ISO 26262</p><p class="Paragraph ">认证</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">封装选项：</li></ul>
+<p class="Paragraph ">– 128 引脚 Thin Quad Flatpack (TQFP)</p><p class="Paragraph ">[后缀 PDT]</p><p class="Paragraph ">– 100 引脚 Low-profile Quad Flatpack (LQFP)</p><p class="Paragraph ">[后缀 PZ]</p><p class="Paragraph ">www.ti.com.cn</p><p class="Paragraph ">– 80 引脚 TQFP [后缀 PNA]
+– 64 引脚 LQFP [后缀 PM]
+– 56 引脚 Very Thin Quad Flatpack No-Lead</p><p class="Paragraph ">(VQFN) [RSH 后缀]</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">温度选项：</li></ul>
+<p class="Paragraph ">– 结温 (TJ)：-40°C 至 150°C</p><p class="Paragraph ">2 应用</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">电器</li></ul>
+<p class="Paragraph ">– 空调室外机</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">楼宇自动化</li></ul>
+<p class="Paragraph ">– 电梯门自动启闭装置驱动控制</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">工业机械和机床
+– 自动分拣设备
+– 纺织机</li><li class="BulletedList ">交流逆变器和变频驱动器
+– 交流驱动器控制模块
+– 交流驱动器位置反馈
+– 交流驱动器功率级模块</li><li class="BulletedList ">线性电机运输系统
+– 线性电机功率级
+• 单轴及多轴伺服驱动器
+– 伺服驱动器位置反馈
+– 伺服驱动器功率级模块</li><li class="BulletedList ">速度控制 BLDC 驱动器</li></ul>
+<p class="Paragraph ">– 交流输入 BLDC 电机驱动器
+– 直流输入 BLDC 电机驱动器</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">工厂自动化</li></ul>
+<p class="Paragraph ">– 机器人伺服驱动器
+– 移动机器人电机控制
+– 位置传感器</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">工业电源</li></ul>
+<p class="Paragraph ">– 工业交流/直流</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">UPS</li></ul>
+<p class="Paragraph ">– 三相 UPS
+– 单相在线式 UPS</p><ul class="BulletedListWrapper">
+<li class="BulletedList ">电信和服务器电源
+– 商用直流/直流
+– 商用网络和服务器 PSU
+– 商用通信电源整流器</li><li class="BulletedList ">混合动力、电动和动力总成系统</li></ul>
+<p class="Paragraph ">– 直流/直流转换器
+– 逆变器和电机控制
+– 车载充电器 (OBC) 和无线充电器
+– 虚拟引擎声浪系统 (VESS)
+– 发动机风扇
+– 电子涡轮/增压器
+– 泵
+– 电动助力转向 (EPS)</p><p class="Paragraph ">1 有关符合功能安全标准型或功能安全质量受管控型器件的确切器件型号，请参阅 TMS320F28P55x 实时微控制器的功能安全手册 和</p><p class="Paragraph ">TÜV 认证。</p><p class="Paragraph ">2 提交文档反馈</p><p class="Paragraph ">Copyright © 2026 Texas Instruments Incorporated</p><p class="Paragraph ">Product Folder Links: TMS320F28P550SJ TMS320F28P559SJ-Q1 TMS320F28P550SG TMS320F28P559SG-Q1</p><p class="Paragraph ">English Data Sheet: SPRSP85</p></div>
+<a class="Page" href="https://notion.so/fbfd01f06c3983fb99a1011ad5476800" target="_blank"><div><div class="Page__Icon">📄</div><div class="Page__Title"><span class="SemanticString">03_内容</span></div></div></a><div style="margin-left: 20px;"><p class="Paragraph ">TMS320F28P550SJ, TMS320F28P559SJ-Q1
+TMS320F28P550SG, TMS320F28P559SG-Q1
+ZHCSVS1D – APRIL 2024 – REVISED APRIL 2026</p><p class="Paragraph ">www.ti.com.cn</p><p class="Paragraph ">内容</p><p class="Paragraph ">1 特性……………………………………………………………………….. 1
+2 应用……………………………………………………………………….. 2
+3 说明……………………………………………………………………….. 3
+3.1 功能方框图………………………………………………………… 5
+4 器件比较…………………………………………………………………. 7
+4.1 相关产品…………………………………………………………….9
+5 引脚配置和功能……………………………………………………… 10
+5.1 引脚图…………………………………………………………….. 10
+5.2 引脚属性…………………………………………………………..15
+5.3 信号说明…………………………………………………………..41
+5.4 引脚多路复用…………………………………………………… 54
+5.5 带有内部上拉和下拉的引脚…………………………………66
+5.6 未使用引脚的连接…………………………………………….. 67
+6 规格……………………………………………………………………… 69
+6.1 绝对最大额定值…………………………………………………69
+6.2 ESD 等级 - 商用……………………………………………….. 70
+6.3 ESD 等级 - 汽车……………………………………………….. 71
+6.4 建议运行条件…………………………………………………… 72
+6.5 功耗摘要…………………………………………………………..73
+6.6 电气特性…………………………………………………………..79
+6.7 5V 失效防护引脚的特殊注意事项…………………………80
+6.8 PDT 封装的热阻特性………………………………………….82
+6.9 PZ 封装的热阻特性…………………………………………… 82
+6.10 PNA 封装的热阻特性………………………………………. 82
+6.11 PM 封装的热阻特性………………………………………….83
+6.12 RSH 封装的热阻特性………………………………………. 83
+6.13 散热设计注意事项…………………………………………… 83
+6.14 系统……………………………………………………………….84
+6.15 模拟外设……………………………………………………….123
+6.16 控制外设……………………………………………………….167</p><p class="Paragraph ">6.17 通信外设……………………………………………………….178
+7 详细说明……………………………………………………………… 210
+7.1 概述……………………………………………………………….210
+7.2 功能方框图…………………………………………………….. 211
+7.3 存储器…………………………………………………………… 212
+7.4 标识……………………………………………………………….224
+7.5 总线架构 - 外设连接………………………………………… 225
+7.6 C28x 处理器……………………………………………………226
+7.7 控制律加速器 (CLA)………………………………………… 227
+7.8 嵌入式实时分析和诊断 (ERAD)………………………….230
+7.9 直接存储器存取 (DMA)……………………………………. 231
+7.10 器件引导模式……………………………………………….. 233
+7.11 安全性…………………………………………………………. 239
+7.12 看门狗…………………………………………………………. 241
+7.13 C28x 计时器………………………………………………….242
+7.14 双时钟比较器 (DCC)……………………………………… 242
+7.15 可配置逻辑块 (CLB)………………………………………. 244
+8 功能安全……………………………………………………………… 246
+9 参考设计……………………………………………………………… 247
+10 器件和文档支持………………………………………………….. 249
+10.1 器件命名规则……………………………………………….. 249
+10.2 标识……………………………………………………………..250
+10.3 工具与软件…………………………………………………… 253
+10.4 文档支持……………………………………………………….254
+10.5 支持资源……………………………………………………….256
+10.6 商标……………………………………………………………..256
+10.7 静电放电警告……………………………………………….. 256
+10.8 术语表…………………………………………………………. 256
+11 修订历史记录……………………………………………………… 257
+12 机械、封装和可订购信息……………………………………… 258</p><p class="Paragraph ">6 提交文档反馈</p><p class="Paragraph ">Copyright © 2026 Texas Instruments Incorporated</p><p class="Paragraph ">Product Folder Links: TMS320F28P550SJ TMS320F28P559SJ-Q1 TMS320F28P550SG TMS320F28P559SG-Q1</p><p class="Paragraph ">English Data Sheet: SPRSP85</p></div>
+
+  </main>
+    <aside class ="utterances">
+      <script src="https://utteranc.es/client.js"
+      repo="syx-413/syx-413.github.io"
+      issue-term="pathname"
+      theme="preferred-color-scheme"
+      crossorigin="anonymous"
+      async>
+  </script>
+  </aside>
+    <footer class="Footer">
+  <div>
+    &copy; My Blog 2020~2026
+  </div>
+  <div>
+    &centerdot;
+  </div>
+  <div>
+    Powered by
+    <a href="https://github.com/dragonman225/notablog" target="_blank" rel="noopener noreferrer"> notablog</a>.
+  </div>
+</footer>
+
+    
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <script defer src="..&#x2F;../assets/code-copy.js"></script>
+    <script defer src="..&#x2F;../assets/image-viewer.js"></script>
+    <!-- Scripts for Prism.js and KaTeX -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+    <script defer src="..&#x2F;../assets/katex/katex.min.js"></script>
+    <script defer src="..&#x2F;../assets/equations.js"></script>
+  </body>
+  </html>
+  
