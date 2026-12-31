@@ -143,10 +143,6 @@
       return getStoredTheme() || getSystemTheme();
     }
 
-    function getUtterancesTheme(theme) {
-      return theme === "dark" ? "github-dark" : "github-light";
-    }
-
     function syncThemeControls(theme) {
       var buttons = document.querySelectorAll("[data-theme-toggle]");
       buttons.forEach(function (button) {
@@ -160,16 +156,6 @@
       });
     }
 
-    function syncUtterances(theme) {
-      var frame = document.querySelector(".utterances-frame");
-      if (!frame || !frame.contentWindow) return;
-
-      frame.contentWindow.postMessage(
-        { type: "set-theme", theme: getUtterancesTheme(theme) },
-        "https://utteranc.es"
-      );
-    }
-
     function applyTheme(theme, shouldPersist) {
       document.documentElement.dataset.theme = theme;
       document.documentElement.style.colorScheme = theme;
@@ -181,10 +167,15 @@
 
       if (shouldPersist) {
         persistTheme(theme);
+        // A theme carried by a link must reflect the latest manual choice on reload.
+        const url = new URL(location.href);
+        if (url.searchParams.has("theme")) {
+          url.searchParams.set("theme", theme);
+          try { history.replaceState(history.state, "", url); } catch (_) {}
+        }
       }
 
       syncThemeControls(theme);
-      syncUtterances(theme);
       syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
@@ -215,9 +206,6 @@
 
       syncThemeControls(getResolvedTheme());
 
-      window.setTimeout(function () {
-        syncUtterances(getResolvedTheme());
-      }, 1200);
     });
 
     if (darkQuery) {
@@ -290,16 +278,9 @@
   <nav class="Navbar" aria-label="主导航">
   <div class="Navbar__Inner">
     <a class="Navbar__Home" href="../index.html">
-      <svg width="36" height="26" viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-        
-        <path transform="translate(0 0)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
-        
-        <path transform="translate(0 4)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
-        
-        <path transform="translate(0 8)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
-        
-        <path transform="translate(0 12)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
-        
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+        <path d="M3 14.7V10a3 3 0 0 1 1.5-2.6l10-5.7a3 3 0 0 1 3 0l10 5.7A3 3 0 0 1 29 10v4.7h-3.8c-2.6 0-3.6 5-5.2 5-1.2 0-1.9-2.7-2.8-5.1C16.1 11.5 15 9 12 9c-3.6 0-4.3 5.7-6.5 5.7Z"/>
+        <path transform="rotate(180 16 16)" d="M3 14.7V10a3 3 0 0 1 1.5-2.6l10-5.7a3 3 0 0 1 3 0l10 5.7A3 3 0 0 1 29 10v4.7h-3.8c-2.6 0-3.6 5-5.2 5-1.2 0-1.9-2.7-2.8-5.1C16.1 11.5 15 9 12 9c-3.6 0-4.3 5.7-6.5 5.7Z"/>
       </svg>
       首页
     </a>
@@ -329,25 +310,25 @@
       
       
       
-      <a href="../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
       
       
       
-      <a href="../tag&#x2F;uncategorized&#x2F;about.html">About</a>
+      <a href="../tag&#x2F;uncategorized&#x2F;note.html" title="Note"><span class="Navbar__Label">Note</span></a>
       
       
       
-      <a href="../tag&#x2F;uncategorized&#x2F;杂项.html">杂项</a>
       
       
       
       
+      <a href="../tag&#x2F;uncategorized&#x2F;about.html" title="About"><span class="Navbar__Label">关于</span></a>
       
       
       
       
       
       
+      <a href="../tag&#x2F;uncategorized&#x2F;杂项.html" title="杂项"><span class="Navbar__Label">杂项</span></a>
       
       
       
@@ -371,7 +352,6 @@
       
       
       
-      <a href="../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">OneDrive Vercel  立即上手</a>
       
       
       
@@ -386,6 +366,7 @@
       
       
       
+      <a href="../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html" title="OneDrive Vercel  立即上手"><span class="Navbar__Label">OneDrive</span></a>
       
       
       
@@ -415,7 +396,24 @@
       
       
       
-      <a href="../tag&#x2F;blog&#x2F;blog-mark.html">blog mark</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="../tag&#x2F;blog&#x2F;blog-mark.html" title="blog mark"><span class="Navbar__Label">书签</span></a>
       
       
       
@@ -424,7 +422,7 @@
       
     </div>
     <div class="Navbar__Tools">
-      <a href="../index.html#article-search" aria-label="搜索全部文章" title="搜索全部文章">
+      <a href="../archive.html#article-search" aria-label="搜索全部文章" title="搜索全部文章">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
       </a>
       <button type="button" data-style-toggle aria-label="切换到线条风">
@@ -450,8 +448,19 @@
     function close() {
       menu.setAttribute('aria-expanded', 'false');
     }
-    menu.addEventListener('click', () => {
-      menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+    function open(focus = false, last = false) {
+      menu.setAttribute('aria-expanded', 'true');
+      if (focus) (last ? links.lastElementChild : links.firstElementChild)?.focus();
+    }
+    menu.addEventListener('click', event => {
+      if (menu.getAttribute('aria-expanded') === 'true') close();
+      else open(event.detail === 0);
+    });
+    menu.addEventListener('keydown', event => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        open(true, event.key === 'ArrowUp');
+      }
     });
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
@@ -460,15 +469,18 @@
       }
     });
     document.addEventListener('click', event => {
-      if (!menu.contains(event.target)) close();
+      if (!menu.contains(event.target) && !links.contains(event.target)) close();
     });
     nav.addEventListener('focusout', event => {
       if (!nav.contains(event.relatedTarget)) close();
     });
     // Long Notion page names can require a menu even on a wide screen.
     function fit() {
+      const previous = nav.classList.contains('is-compact');
       nav.classList.remove('is-compact');
-      nav.classList.toggle('is-compact', links.scrollWidth > links.clientWidth + 1);
+      const compact = links.scrollWidth > links.clientWidth + 1;
+      nav.classList.toggle('is-compact', compact);
+      if (previous !== compact) close();
     }
     fit();
     window.addEventListener('resize', fit);
@@ -547,12 +559,13 @@
     </nav>
         <section class="Archive" aria-labelledby="archive-heading">
       <div class="Archive__Head">
-        <h2 id="archive-heading">文章索引</h2>
+        <div class="Archive__Title"><h2 id="archive-heading">文章索引</h2></div>
         <label hidden id="search-box">
           <svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M13 13l5 5"/></svg>
-          <input id="article-search" type="search" aria-label="搜索标题或标签" placeholder="搜索标题或标签">
+          <input id="article-search" type="search" aria-label="搜索标题或标签" placeholder="搜索标题或标签" autocomplete="off">
         </label>
       </div>
+      
       
       
         
@@ -589,25 +602,50 @@
         </article>
         </div></section>
       
-      <p hidden role="status" id="no-matches">没有匹配的文章，试试其他标题或标签。</p>
+      <p hidden role="status" id="no-matches">没有匹配的文章，试试其他标题或主题。</p>
     </section>
   <script>
-    const box = document.getElementById('search-box');
-    const years = document.querySelectorAll('.Year');
-    box.hidden = !years.length;
-    box.querySelector('input').addEventListener('input', event => {
-      const query = event.target.value.trim().toLowerCase();
-      let count = 0;
-      for (const year of years) {
-        const before = count;
-        for (const entry of year.querySelectorAll('.Entry')) {
-          entry.hidden = !entry.textContent.toLowerCase().includes(query);
-          if (!entry.hidden) count++;
+    (() => {
+      const archive = document.querySelector('.Archive');
+      const box = archive.querySelector('#search-box');
+      const input = box.querySelector('input');
+      const years = [...archive.querySelectorAll('.Year')];
+      const entries = years.flatMap(year => [...year.querySelectorAll('.Entry')].map(element => ({
+        element, year,
+        titleAndTags: [element.querySelector('h4').textContent, ...[...element.querySelectorAll('.ArticleItem__Tag')].map(tag => tag.textContent)].join(' ').toLowerCase(),
+        tags: [...element.querySelectorAll('.ArticleItem__Tag')].map(tag => tag.textContent.trim())
+      })));
+      const topics = archive.querySelector('.Archive__Topics');
+      const countLabel = archive.querySelector('[data-archive-count]');
+      let topic = '';
+      box.hidden = !entries.length;
+      if (topics) topics.hidden = !entries.length;
+      function filter() {
+        const query = input.value.trim().toLowerCase();
+        const visibleYears = new Set();
+        let count = 0;
+        for (const entry of entries) {
+          entry.element.hidden = !entry.titleAndTags.includes(query) || (topic !== '' && !entry.tags.includes(topic));
+          if (!entry.element.hidden) { count++; visibleYears.add(entry.year); }
         }
-        year.hidden = before === count;
+        for (const year of years) year.hidden = !visibleYears.has(year);
+        if (countLabel) countLabel.textContent = `${count} 篇`;
+        archive.querySelector('#no-matches').hidden = count > 0 || !entries.length;
       }
-      document.getElementById('no-matches').hidden = count > 0;
-    });
+      input.addEventListener('input', filter);
+      topics?.addEventListener('click', event => {
+        const button = event.target.closest('button[data-topic]');
+        if (!button || !topics.contains(button)) return;
+        topic = button.dataset.topic;
+        topics.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+        filter();
+      });
+      if (location.hash === '#article-search') input.focus({ preventScroll: true });
+      window.addEventListener('hashchange', () => {
+        if (location.hash === '#article-search') input.focus({ preventScroll: true });
+      });
+      filter();
+    })();
   </script>
 
   </main>

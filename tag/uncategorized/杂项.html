@@ -143,10 +143,6 @@
       return getStoredTheme() || getSystemTheme();
     }
 
-    function getUtterancesTheme(theme) {
-      return theme === "dark" ? "github-dark" : "github-light";
-    }
-
     function syncThemeControls(theme) {
       var buttons = document.querySelectorAll("[data-theme-toggle]");
       buttons.forEach(function (button) {
@@ -160,16 +156,6 @@
       });
     }
 
-    function syncUtterances(theme) {
-      var frame = document.querySelector(".utterances-frame");
-      if (!frame || !frame.contentWindow) return;
-
-      frame.contentWindow.postMessage(
-        { type: "set-theme", theme: getUtterancesTheme(theme) },
-        "https://utteranc.es"
-      );
-    }
-
     function applyTheme(theme, shouldPersist) {
       document.documentElement.dataset.theme = theme;
       document.documentElement.style.colorScheme = theme;
@@ -181,10 +167,15 @@
 
       if (shouldPersist) {
         persistTheme(theme);
+        // A theme carried by a link must reflect the latest manual choice on reload.
+        const url = new URL(location.href);
+        if (url.searchParams.has("theme")) {
+          url.searchParams.set("theme", theme);
+          try { history.replaceState(history.state, "", url); } catch (_) {}
+        }
       }
 
       syncThemeControls(theme);
-      syncUtterances(theme);
       syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
@@ -215,9 +206,6 @@
 
       syncThemeControls(getResolvedTheme());
 
-      window.setTimeout(function () {
-        syncUtterances(getResolvedTheme());
-      }, 1200);
     });
 
     if (darkQuery) {
@@ -291,22 +279,16 @@
   
     <meta property="og:image" content="😷">
   
+  <link rel="stylesheet" href="..&#x2F;../css/comments.css">
 </head>
 
 <body>
   <nav class="Navbar" aria-label="主导航">
   <div class="Navbar__Inner">
     <a class="Navbar__Home" href="..&#x2F;../index.html">
-      <svg width="36" height="26" viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-        
-        <path transform="translate(0 0)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
-        
-        <path transform="translate(0 4)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
-        
-        <path transform="translate(0 8)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
-        
-        <path transform="translate(0 12)" d="M0 12H5C12 12 11 2 18 2S24 12 31 12H36"/>
-        
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+        <path d="M3 14.7V10a3 3 0 0 1 1.5-2.6l10-5.7a3 3 0 0 1 3 0l10 5.7A3 3 0 0 1 29 10v4.7h-3.8c-2.6 0-3.6 5-5.2 5-1.2 0-1.9-2.7-2.8-5.1C16.1 11.5 15 9 12 9c-3.6 0-4.3 5.7-6.5 5.7Z"/>
+        <path transform="rotate(180 16 16)" d="M3 14.7V10a3 3 0 0 1 1.5-2.6l10-5.7a3 3 0 0 1 3 0l10 5.7A3 3 0 0 1 29 10v4.7h-3.8c-2.6 0-3.6 5-5.2 5-1.2 0-1.9-2.7-2.8-5.1C16.1 11.5 15 9 12 9c-3.6 0-4.3 5.7-6.5 5.7Z"/>
       </svg>
       首页
     </a>
@@ -336,25 +318,25 @@
       
       
       
-      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
       
       
       
-      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html">About</a>
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html" title="Note"><span class="Navbar__Label">Note</span></a>
       
       
       
-      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html">杂项</a>
       
       
       
       
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html" title="About"><span class="Navbar__Label">关于</span></a>
       
       
       
       
       
       
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html" title="杂项"><span class="Navbar__Label">杂项</span></a>
       
       
       
@@ -378,7 +360,6 @@
       
       
       
-      <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html">OneDrive Vercel  立即上手</a>
       
       
       
@@ -393,6 +374,7 @@
       
       
       
+      <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html" title="OneDrive Vercel  立即上手"><span class="Navbar__Label">OneDrive</span></a>
       
       
       
@@ -422,7 +404,24 @@
       
       
       
-      <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html">blog mark</a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html" title="blog mark"><span class="Navbar__Label">书签</span></a>
       
       
       
@@ -431,7 +430,7 @@
       
     </div>
     <div class="Navbar__Tools">
-      <a href="..&#x2F;../index.html#article-search" aria-label="搜索全部文章" title="搜索全部文章">
+      <a href="..&#x2F;../archive.html#article-search" aria-label="搜索全部文章" title="搜索全部文章">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
       </a>
       <button type="button" data-style-toggle aria-label="切换到线条风">
@@ -457,8 +456,19 @@
     function close() {
       menu.setAttribute('aria-expanded', 'false');
     }
-    menu.addEventListener('click', () => {
-      menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+    function open(focus = false, last = false) {
+      menu.setAttribute('aria-expanded', 'true');
+      if (focus) (last ? links.lastElementChild : links.firstElementChild)?.focus();
+    }
+    menu.addEventListener('click', event => {
+      if (menu.getAttribute('aria-expanded') === 'true') close();
+      else open(event.detail === 0);
+    });
+    menu.addEventListener('keydown', event => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        open(true, event.key === 'ArrowUp');
+      }
     });
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
@@ -467,15 +477,18 @@
       }
     });
     document.addEventListener('click', event => {
-      if (!menu.contains(event.target)) close();
+      if (!menu.contains(event.target) && !links.contains(event.target)) close();
     });
     nav.addEventListener('focusout', event => {
       if (!nav.contains(event.relatedTarget)) close();
     });
     // Long Notion page names can require a menu even on a wide screen.
     function fit() {
+      const previous = nav.classList.contains('is-compact');
       nav.classList.remove('is-compact');
-      nav.classList.toggle('is-compact', links.scrollWidth > links.clientWidth + 1);
+      const compact = links.scrollWidth > links.clientWidth + 1;
+      nav.classList.toggle('is-compact', compact);
+      if (previous !== compact) close();
     }
     fit();
     window.addEventListener('resize', fit);
@@ -510,7 +523,7 @@
 
   <main class="PageRoot">
     <div class="Callout ColorfulBlock--BgGray"><div class="Callout__Icon">💡</div><div class="Callout__Content"><strong>Ch549参考资料</strong>密码是vm51</div></div><p class="Paragraph "></p><p class="Paragraph ">答辩</p><div class="Divider"></div><div class="ColumnList"><div class="Column" style="flex: 0.5; width: 50%; min-width: 0;"><p class="Paragraph "><a class="Mention" href="https://app.notion.com/p/38cd01f06c39822e894d81c19afb2dd1">CH32V307的配置痛点</a>  学习经历</p><p class="Paragraph "></p></div>
-<div class="Column" style="flex: 0.5; width: 50%; min-width: 0;"><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/631151c5-fac5-4b5a-9ace-5d1b105a9cf3/5d8874c0-4d1b-4e23-ac8b-5ee340fbb2b2/material.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466ZOT4IXLM%2F20261231%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261231T153507Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEDoaCXVzLXdlc3QtMiJHMEUCIETs6Hq9vkzsIXb1mMuEEjFPvLJAg6Tyd6U17lTnp%2Fa4AiEA3uu7Ueyp7Qs%2BYCn4vieESZmPKpepo88erHsW4tR4xzcqjgQIAxAAGgw2Mzc0MjMxODM4MDUiDDaDzlpLT%2BQbuXxYuirrA8wU0YWs1xqKE%2BrXKhbnmRmhopJBZb9lRnfMP3YCmwt2g4iYOTi8nmLs%2BdtdqOKZ8wVIYhA2fsDjIZHaPLQbbUnjHgxVyq9tuYApuJY7XbRSnxg%2BlnpEd5DEp817SNE2MW25dmx%2ButZ%2FooSZHINFHbSfbK8rekcgK1r1CCylR4QkLYN8n6SmGitUPnLM8clNjBi440FHNNCs7ldtsejJuKMYuGJPS7REK5ybDWZIPbhgllgqJFevsiervxjuib98J6BMpEfnr4JzWZLQ%2Bc8uEUGyOPQIznUZ6u2%2Bp%2Bapd4MVJ4mHXeuq8ZZoB62cL5RZ5T%2BWpuIIDSnSkNNoMkaw8Jl8gc1v3Tbpd43rZdlLjiP82jegWDKzQ5JhK1R%2BYj35a7K1NRw91poRs6tqxiAVPGkb2UQTv2ouabk%2FIKBi8cgZZ%2FnHS02hlQvaKRPZzmdc10JSQ8bPWBVMkN%2F%2FZF8geJjshR0eDWQ1YY%2FLsMdMT%2Ft7pyQCx8fGn72YVRRLCCW4P5Eh9u23xnGOcbMM%2BtpUOe0g3ezLHNkyIXV4F3wt0GtpS3T3mWPPNXu9gFYH6sQQblk88SuD4oBhlRGV4uHJOJEaYemAJkPcb5hRoCoXXMyF%2BT5BoGEk%2BHhe2Sk7ZpxMGDvFwJxW3CB2GuFKMMPU2NkGOpYBico5pgCSDp1Ro4%2B8NDAtgv2V9sNTNrO5uAkOT7ouFbmwKobwHWHQ9myMDdIyVOqFbaB8wc96Y%2FCNsSlZWRjqNCKJ9FMVxk1mDJKkKkvDZ%2FNpV4w6dGyuXDuXPJXFk%2B9%2BVl6lJ5tBGkFutGHVxvClxtmkdnsN3pv9LC%2FTx1VfUQk6OQw%2B0AZ4Z34yJLjy5PGtScPs69rX&X-Amz-Signature=02e897ed980d3f7be706e215589b27b7080228675e36540b80f79faa8104f1f6&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=736853e790607ba4&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">material.zip</div></a></div><p class="Paragraph "></p></div>
+<div class="Column" style="flex: 0.5; width: 50%; min-width: 0;"><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/631151c5-fac5-4b5a-9ace-5d1b105a9cf3/5d8874c0-4d1b-4e23-ac8b-5ee340fbb2b2/material.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466RY24Y5W2%2F20261231%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261231T171250Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEEAaCXVzLXdlc3QtMiJHMEUCIQCPMxy0tSWrZoEvSY%2BXEpC4F83oPfOizWU3%2B6I6eYehlQIgCce1ItvlyebFMwG%2FhM4coK%2FcBiYD8pf44XA91%2BW5rpsqjgQICRAAGgw2Mzc0MjMxODM4MDUiDDjXuV10HPv5Vi5gFyrrA4Y0WG8BY6tE%2B%2FMlKoonVsvbo7q%2FoJ47eJ8Gf%2B%2BXqnAzmqrO8SyynCiW1B7IAN8bnVPXCng8XW54%2BOQqMtzeW0k0GkiU0if4MozmUtVxNHEW6VbH9L1P3icMFHIq554ooBfvwJR8P2Hrn73XsSlAk2KMYmh%2FJ4hjNkSHQMDlP25t6ARN4sUmfpmumnlNsixqNsi2DPnobiSlRXU1eKuIEvSpv1FPC2FL5FYHKyQ6jHqiSLi2ct7qE7vjigaRsr400N1fmKFCjxFDDvg%2B3IIIQtm1VA52KxXc%2F0cmJgNYKvi4HEwFgskO3Pp%2B8W5Op3AYpgs4gODgus%2B539t%2F8jxAOoBvg35w6bhDIAK1GtbNLF1ZdNntptr3WHCX6JPJzxRdaKcx0UQG75V2wq7Ab3nR%2BXR%2B9mK27de8eLmBVS81H1dhi%2BlyeYS9xLVIM4eMyhxwOYY14aXWziDzPWF4PwOUvsDleTJb22PdKpLFlfded9EXBd6uyRd8EzCf%2BpOXrG51vGKUSbPeBxPpz1MLvw6DUYW%2FLUYqLYle4oPHCPJ4zO2GUDNTSmOFv%2Fg2YegyDYvG7aJEfcOLxl2jQH4pwyjjpkhWjbUYUjZPrjKAnagbNkCYumgB%2F0HTHiuUhiPDHrkkgG9afln%2BLOW3TSDeMOn02dkGOpYBRgzTPNCEcUSEeqJaoUBc2OwI7LjBJEP3IuZVOSHD4WnmBkpE%2BpLmGRugD6scTsvfh4L11xSOJplSCe87kV5D3xE1J61L0Dq399FqgaKtFt4z8FNhIsjBseS%2BixmAS9HGRZS0ySlnbSJjVj7vn0vtjbhHxsbg8HyGIUW%2BW5U6gCNC8aykHxQv42G0ynoXAoSZWSwy5wE6&X-Amz-Signature=ce6d0e0ce5d1418ff0f24557f4598d581f5f49abe36bca75c512f7a558f967d8&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=62278013fa0a7387&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">material.zip</div></a></div><p class="Paragraph "></p></div>
 </div>
 <p class="Paragraph "></p>
   </main>
@@ -545,15 +558,26 @@
   })();
 </script>
 
-    <aside class ="utterances">
-      <script src="https://utteranc.es/client.js"
-      repo="syx-413/syx-413.github.io"
-      issue-term="pathname"
-      theme="preferred-color-scheme"
-      crossorigin="anonymous"
-      async>
-  </script>
-  </aside>
+    <section class="Comments" aria-labelledby="comments-title">
+  <header class="Comments__Head">
+    <h2 id="comments-title">评论 · 0</h2>
+    <span>匿名留言 · 无需登录</span>
+  </header>
+  
+  <form action="https://blog-comments.s413.date/" method="post">
+    <input type="hidden" name="page" value="790d01f06c398378958101701ce84eef">
+    <input type="hidden" name="title" value="杂项">
+    <input hidden name="_gotcha" tabindex="-1" autocomplete="off">
+    <input name="nickname" maxlength="40" aria-label="昵称（选填）" placeholder="昵称（选填）">
+    <textarea name="message" rows="4" required maxlength="2000" aria-label="留言" placeholder="留下一些想法……"></textarea>
+    <footer>
+      <span role="status">留言将直接公开，请勿填写私人信息。</span>
+      <button type="submit" disabled>发送留言</button>
+    </footer>
+  </form>
+</section>
+<script defer src="..&#x2F;../assets/comments.js"></script>
+
     <footer class="Footer">
   <div>
     &copy; My Blog 2020~2026
@@ -569,7 +593,6 @@
 <script defer src="..&#x2F;../assets/music-config.js"></script>
 <script defer src="..&#x2F;../assets/music.js"></script>
 
-    
     
 
 
@@ -593,4 +616,4 @@
     <script defer src="..&#x2F;../assets/equations.js"></script>
   </body>
   </html>
-  
+
