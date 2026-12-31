@@ -17,6 +17,7 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
 <link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
 <style>
@@ -578,7 +579,7 @@
 多模块协同：主模块SYNCOUT → 从模块SYNCI → 装入TBPHS实现锁相/移相
           → 全局重载使多模块参数同一时刻生效</code></pre><h2 id="heading-444d01f06c3980a69de3d74a09b2fdb6" class="Heading Heading--2 "><a class="Anchor" href="#heading-444d01f06c3980a69de3d74a09b2fdb6" aria-label="Anchor">#</a><span class="SemanticString">7. 出处索引</span></h2><ul class="BulletedListWrapper">
 <li class="BulletedList ">F28P55x：通道与 HR 数量第 2、8 页；ePWM 概述第 167 页；子模块框图第 168 页图 6-56；跳闸输入连接第 169 页图 6-57；同步架构第 170 页图 6-58；电气时序第 171 页；HRPWM 第 172 页；EPWMCLK 上限第 100 页。</li><li class="BulletedList ">F2837xD：通道与 HR 数量第 1、7 页；ePWM 概述第 140 页；子模块框图第 141 页图 6-54；跳闸输入连接第 142 页图 6-55；同步架构第 143 页图 6-56；电气时序第 144 页；HRPWM 第 149 页；EPWMCLK 上限第 71 页。</li></ul>
-<p class="Paragraph "></p><div class="Divider"></div><a class="ChildLink" href="../../subpages/444d01f06c3980259276e784e42c7170/444d01f06c3980048870c91c4c78ede3.html"><span aria-hidden="true">📄</span><span class="ChildLink__Title">subPage</span><span class="ChildLink__Preview"> tms320f28377d </span></a><p class="Paragraph "></p><div class="Divider"></div><p class="Paragraph "></p><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="1"><a href="#heading-444d01f06c3980ff9a24ddd8ea9a8d06">ePWM 模块构成与工作原理</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980bbbfdfca6ed3ce1f97">1. 一句话理解</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980da9f3efa310708758d">2. 构成图（Mermaid）</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c398055a28fea874cb61a53">3. 各子模块做什么</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-444d01f06c3980f286e7ef8be6b8ce96">影子寄存器（Shadow / Active）</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980c1b05fec2694b66d4d">4. 工作原理：一个周期里发生了什么</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-444d01f06c3980ea8ae7f6d06ed030c4">频率与占空比（通用 Type-4 计算，寄存器细节查 TRM）</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c39804aa393da5d96da6551">5. 两颗芯片的 ePWM 差异</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c39809cabd0c8637ba5ffe8">6. 典型信号流小结</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980a69de3d74a09b2fdb6">7. 出处索引</a></div></details></aside>
+<p class="Paragraph "></p><div class="Divider"></div><p class="Paragraph "></p><div class="Divider"></div><p class="Paragraph "></p><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="1"><a href="#heading-444d01f06c3980ff9a24ddd8ea9a8d06">ePWM 模块构成与工作原理</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980bbbfdfca6ed3ce1f97">1. 一句话理解</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980da9f3efa310708758d">2. 构成图（Mermaid）</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c398055a28fea874cb61a53">3. 各子模块做什么</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-444d01f06c3980f286e7ef8be6b8ce96">影子寄存器（Shadow / Active）</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980c1b05fec2694b66d4d">4. 工作原理：一个周期里发生了什么</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-444d01f06c3980ea8ae7f6d06ed030c4">频率与占空比（通用 Type-4 计算，寄存器细节查 TRM）</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c39804aa393da5d96da6551">5. 两颗芯片的 ePWM 差异</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c39809cabd0c8637ba5ffe8">6. 典型信号流小结</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980a69de3d74a09b2fdb6">7. 出处索引</a></div></details></aside>
   </main>
   <nav class="PostNav" aria-label="文章导航">
   <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
@@ -634,6 +635,8 @@
     <a href="https://github.com/dragonman225/notablog" target="_blank" rel="noopener noreferrer"> notablog</a>.
   </div>
 </footer>
+<script defer src="..&#x2F;../assets/music-config.js"></script>
+<script defer src="..&#x2F;../assets/music.js"></script>
 
     
     
