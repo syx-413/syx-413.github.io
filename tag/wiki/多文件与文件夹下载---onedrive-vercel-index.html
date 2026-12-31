@@ -332,8 +332,6 @@
       
       
       
-      
-      
       <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
       
       
@@ -483,6 +481,7 @@
 
   <header class="Header PostHead">
   
+  
   <h1>
     
       
@@ -506,6 +505,37 @@
   <main class="PageRoot">
     
   </main>
+  <nav class="PostNav" aria-label="文章导航">
+  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <div class="PostNav__Jump">
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+  </div>
+  
+  
+</nav>
+<script>
+  (() => {
+    document.querySelectorAll('.PostNav__Jump button').forEach(button => {
+      button.addEventListener('click', () => {
+        window.scrollTo({
+          top: button.dataset.edge === 'top' ? 0 : document.documentElement.scrollHeight,
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+        });
+      });
+    });
+
+    const link = document.querySelector('.PostNav__Back');
+    if (history.length <= 1) return;
+    link.textContent = '返回上一页';
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.back();
+    });
+  })();
+</script>
+
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
       repo="syx-413/syx-413.github.io"

@@ -335,8 +335,6 @@
       
       
       
-      
-      
       <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
       
       
@@ -486,6 +484,7 @@
 
   <header class="Header PostHead">
   
+  
   <h1>
     
       
@@ -524,6 +523,50 @@
 <li class="NumberedList ">除了构建 cmake 应用外，构建纯 Rust 的 std 或 non_std 应用都只需 source ~/esp/export-esp.sh 脚本即可， <code>不能同时</code> source ~/esp/esp-idf/v5.2.1/export.sh, 否则会构建失败。</li><li class="NumberedList ">开发 Rust ESP32 应用时，需要先确定是使用 std 还是 non_std 类型，然后选择对应的 crate 库，而不是混合使用两种类型的库。</li><li class="NumberedList ">std 应用可以使用 non_std 的库，但是反过来 <code>non_std 应用只应该使用 non_std 的库</code> 。</li></ol>
 <p class="Paragraph ">参考：The Embedded Rust ESP Development Ecosystem</p>
   </main>
+  <nav class="PostNav" aria-label="文章导航">
+  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <div class="PostNav__Jump">
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+  </div>
+  
+    <strong>同标签文章</strong>
+    
+      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
+    
+      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
+    
+      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
+    
+      <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
+    
+  
+  
+    <a class="PostNav__Tag" href="..&#x2F;../tag/单片机.html">#单片机</a>
+  
+</nav>
+<script>
+  (() => {
+    document.querySelectorAll('.PostNav__Jump button').forEach(button => {
+      button.addEventListener('click', () => {
+        window.scrollTo({
+          top: button.dataset.edge === 'top' ? 0 : document.documentElement.scrollHeight,
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+        });
+      });
+    });
+
+    const link = document.querySelector('.PostNav__Back');
+    if (history.length <= 1) return;
+    link.textContent = '返回上一页';
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.back();
+    });
+  })();
+</script>
+
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
       repo="syx-413/syx-413.github.io"

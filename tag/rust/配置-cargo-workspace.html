@@ -335,8 +335,6 @@
       
       
       
-      
-      
       <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
       
       
@@ -486,6 +484,7 @@
 
   <header class="Header PostHead">
   
+  
   <h1>
     
       
@@ -605,6 +604,50 @@ zj@a:~/code/esp32/non_std$</code></pre><p class="Paragraph ">新增应用：</p>
 <li class="NumberedList ">rust-toolchain.toml</li><li class="NumberedList ">.cargo/config.toml</li><li class="NumberedList ">sdkconfig.defaults 和 sdkconfig.defaults.esp32s3 # 相对与 workspace 目录。</li></ol>
 <p class="Paragraph ">但是应用目录下的 Cargo.toml 和 build.rs 还是必须的，分别指定各应用自身的依赖和构建脚本。</p>
   </main>
+  <nav class="PostNav" aria-label="文章导航">
+  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <div class="PostNav__Jump">
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+  </div>
+  
+    <strong>同标签文章</strong>
+    
+      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
+    
+      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
+    
+      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
+    
+      <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
+    
+  
+  
+    <a class="PostNav__Tag" href="..&#x2F;../tag/rust.html">#Rust</a>
+  
+</nav>
+<script>
+  (() => {
+    document.querySelectorAll('.PostNav__Jump button').forEach(button => {
+      button.addEventListener('click', () => {
+        window.scrollTo({
+          top: button.dataset.edge === 'top' ? 0 : document.documentElement.scrollHeight,
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+        });
+      });
+    });
+
+    const link = document.querySelector('.PostNav__Back');
+    if (history.length <= 1) return;
+    link.textContent = '返回上一页';
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.back();
+    });
+  })();
+</script>
+
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
       repo="syx-413/syx-413.github.io"

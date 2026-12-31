@@ -335,8 +335,6 @@
       
       
       
-      
-      
       <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
       
       
@@ -485,6 +483,7 @@
 </script>
 
   <header class="Header PostHead">
+  
   
   <h1>
     
@@ -1156,6 +1155,50 @@ let image =
 <li class="NumberedList ">For LCDs with SPI/I80 interfaces, the screen refresh rate is determined by the <code>LCD driver IC</code> and can typically be set by sending specific commands, such as the ST7789 command FRCTRL2 (C6h).</li><li class="NumberedList ">For LCDs with RGB interfaces, the screen refresh rate is determined by <code>the main controller</code> and is <code>equivalent to</code> the interface frame rate.</li></ol>
 <p class="Paragraph ">RGB 接口是微控制器 driver 控制的数据发送&amp;传输；</p><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="1"><a href="#heading-2e6d01f06c39839ba733811c8014eb2c">Rust 驱动 LCD - 显示图片</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-ccbd01f06c3983dbb8eb014569eb7801">1 显示 raw 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-2afd01f06c3982e29f4201ad18a9a362">2 显示 png 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-876d01f06c3982c1974c01cd33cdca13">3 显示 bmp 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-97ad01f06c3983e4b810817ed36d03d5">4 显示 jpeg 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-70cd01f06c3983e68e7501ad5eca62a1">5 显示 gif 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-a03d01f06c3983bcb0f981005173d3b3">6 使用 LVGL 显示图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-5dcd01f06c39835c80ae81ed3e026085">7 使用 embeded-graphics 显示图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-f9fd01f06c39829d800a01b7d3481d51">8 使用 slint 显示图片 #</a></div></details></aside>
   </main>
+  <nav class="PostNav" aria-label="文章导航">
+  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <div class="PostNav__Jump">
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+  </div>
+  
+    <strong>同标签文章</strong>
+    
+      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
+    
+      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
+    
+      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
+    
+      <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
+    
+  
+  
+    <a class="PostNav__Tag" href="..&#x2F;../tag/rust.html">#Rust</a>
+  
+</nav>
+<script>
+  (() => {
+    document.querySelectorAll('.PostNav__Jump button').forEach(button => {
+      button.addEventListener('click', () => {
+        window.scrollTo({
+          top: button.dataset.edge === 'top' ? 0 : document.documentElement.scrollHeight,
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+        });
+      });
+    });
+
+    const link = document.querySelector('.PostNav__Back');
+    if (history.length <= 1) return;
+    link.textContent = '返回上一页';
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.back();
+    });
+  })();
+</script>
+
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
       repo="syx-413/syx-413.github.io"

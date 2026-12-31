@@ -335,8 +335,6 @@
       
       
       
-      
-      
       <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
       
       
@@ -486,6 +484,7 @@
 
   <header class="Header PostHead">
   
+  
   <h1>
     
       
@@ -509,6 +508,37 @@
   <main class="PageRoot">
     <p class="Paragraph "><code>icon</code> - 是标题栏中标题左边的图标。 <strong>它应该被放置在你的 GitHub 项目的 </strong><code><strong>/public</strong></code><strong> 目录，而不是你的 Onedrive 目录</strong> ，并且填上它在 <code>/public</code> 目录内的路径。</p><p class="Paragraph ">然后你想让 <code>64.png</code> 作为你的网页图标，那么你应该将 <code>site.config.js</code> 里的 <code>icon</code> 设置为 <code>/icons/64.png</code>。你的网页的 favicons 也应该放置在 <code>/public</code> 目录，请访问 favicon.io 以生成你的 favicons。</p><p class="Paragraph ">➡️</p><p class="Paragraph ">来看看分页功能 https://drive.swo.moe/🥟 Some test files/Imagenette.</p><p class="Paragraph ">网页的页脚。你可以在这里写 HTML ，但你要注意双引号 - 你需要将 <code>&quot;</code> 替换为 <code>\&quot;</code>。你可以在这里写任何东西。如果你喜欢徽章，可以在 shields.io 生成一些。😃</p><p class="Paragraph "><code>links</code> - 你可以添加你想要展示的链接，格式为 <code>{ &quot;name&quot;: &quot;xxx&quot;, &quot;link&quot;: &quot;xxx&quot; }</code>。我们已经支持所有来自 Font Awesome 的图标，只要你有 <code>name</code>。请查看下面的演示：</p><p class="Paragraph ">💦</p><p class="Paragraph ">演示中出现的所有链接均由 GitHub Copilot 生成，并不一定指向我的相关账号。</p><p class="Paragraph ">默认格式为不带时区的完整 ISO 8601 格式，并且用空格代替字母 <code>T</code> ，就像 <code>2006-01-02 15:04:05</code>。如果你懒得查阅文档，想要自己构建的话，这里有一些 <code>day.js</code> 格式：</p>
   </main>
+  <nav class="PostNav" aria-label="文章导航">
+  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <div class="PostNav__Jump">
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+  </div>
+  
+  
+</nav>
+<script>
+  (() => {
+    document.querySelectorAll('.PostNav__Jump button').forEach(button => {
+      button.addEventListener('click', () => {
+        window.scrollTo({
+          top: button.dataset.edge === 'top' ? 0 : document.documentElement.scrollHeight,
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+        });
+      });
+    });
+
+    const link = document.querySelector('.PostNav__Back');
+    if (history.length <= 1) return;
+    link.textContent = '返回上一页';
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.back();
+    });
+  })();
+</script>
+
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
       repo="syx-413/syx-413.github.io"

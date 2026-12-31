@@ -335,8 +335,6 @@
       
       
       
-      
-      
       <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
       
       
@@ -485,6 +483,7 @@
 </script>
 
   <header class="Header PostHead">
+  
   
   <h1>
     
@@ -834,6 +833,50 @@ $ gst-launch-1.0 v4l2src num-buffers=1 ! videoconvert ! &#39;video/x-raw,width=1
 </ul>
 <p class="Paragraph ">Video4Linux (V4L for short) is a collection of <code>device drivers and an API</code> for supporting realtime video capture on Linux systems.[1] It supports many <code>USB webcams</code>, TV tuners, and related devices, standardizing their output, so programmers can easily add video support to their applications.</p><p class="Paragraph ">Video4Linux is responsible for creating V4L2 device nodes aka a device file (<code>/dev/videoX, /dev/vbiX and /dev/radioX</code> ) and tracking data from these nodes. The device node creation is handled by <code>V4L device drivers</code> using the video_device struct (v4l2-dev.h) and it can either be allocated dynamically or embedded in another larger struct.</p><p class="Paragraph ">Video4Linux was named after Video for Windows (which is sometimes abbreviated “V4W”), but is not technically related to it.[2][3]</p><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-437d01f06c39827ab4c50122545475e3">1 esp32-camera #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-629d01f06c3983ccacd50177c5b92cf2">2 像素格式：YUV 和 RGB #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-3ded01f06c3983f1918c81d7df10ada8">3 RTSP 协议：Real-Time Streaming Protocol #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-b20d01f06c3982cf8ba4810444570f95">4 Motion JPEG/webcam 和 HTTP Video Streaming #</a></div></details></aside>
   </main>
+  <nav class="PostNav" aria-label="文章导航">
+  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <div class="PostNav__Jump">
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+  </div>
+  
+    <strong>同标签文章</strong>
+    
+      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
+    
+      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
+    
+      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
+    
+      <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
+    
+  
+  
+    <a class="PostNav__Tag" href="..&#x2F;../tag/rust.html">#Rust</a>
+  
+</nav>
+<script>
+  (() => {
+    document.querySelectorAll('.PostNav__Jump button').forEach(button => {
+      button.addEventListener('click', () => {
+        window.scrollTo({
+          top: button.dataset.edge === 'top' ? 0 : document.documentElement.scrollHeight,
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+        });
+      });
+    });
+
+    const link = document.querySelector('.PostNav__Back');
+    if (history.length <= 1) return;
+    link.textContent = '返回上一页';
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.back();
+    });
+  })();
+</script>
+
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
       repo="syx-413/syx-413.github.io"

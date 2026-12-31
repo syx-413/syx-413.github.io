@@ -339,8 +339,6 @@ mkdir rocklinux 将所需文件放到 rocklinux ...">
       
       
       
-      
-      
       <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
       
       
@@ -490,6 +488,7 @@ mkdir rocklinux 将所需文件放到 rocklinux ...">
 
   <header class="Header PostHead">
   
+  
   <h1>
     
     使用wsl 编译
@@ -525,6 +524,37 @@ Press &lt;enter&gt; to keep the current choice[*], or type selection number: 1
 update-alternatives: using /usr/bin/python2.7 to provide /usr/bin/python (python) in manual mode</code></pre><pre class="Code"><code class="language-bash">.repo/repo/repo sync -l -j88
 tar -xzf buildroot_dl_4c7c9df616fb.tar.gz</code></pre><p class="Paragraph "></p>
   </main>
+  <nav class="PostNav" aria-label="文章导航">
+  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <div class="PostNav__Jump">
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+  </div>
+  
+  
+</nav>
+<script>
+  (() => {
+    document.querySelectorAll('.PostNav__Jump button').forEach(button => {
+      button.addEventListener('click', () => {
+        window.scrollTo({
+          top: button.dataset.edge === 'top' ? 0 : document.documentElement.scrollHeight,
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+        });
+      });
+    });
+
+    const link = document.querySelector('.PostNav__Back');
+    if (history.length <= 1) return;
+    link.textContent = '返回上一页';
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.back();
+    });
+  })();
+</script>
+
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
       repo="syx-413/syx-413.github.io"

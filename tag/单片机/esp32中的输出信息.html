@@ -333,8 +333,6 @@
       
       
       
-      
-      
       <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
       
       
@@ -484,6 +482,7 @@
 
   <header class="Header PostHead">
   
+  
   <h1>
     
     ESP32中的输出信息
@@ -509,6 +508,50 @@ esp.osdebug(2)</code></pre><h3 id="heading-540d01f06c3982fdbff001896c2a8d20" cla
 <li class="BulletedList "><strong>PuTTY (Windows):</strong> 免费且易于使用的串口监视器。</li><li class="BulletedList "><strong>screen (macOS/Linux):</strong> 终端应用程序，提供串口监视功能。</li><li class="BulletedList "><strong>Arduino IDE 串口监视器:</strong> 如果您使用 Arduino IDE 进行开发，可以直接使用内置的串口监视器。</li></ul>
 <p class="Paragraph "></p><h3 id="heading-7a1d01f06c3982d9a771816bd08764a9" class="Heading Heading--3 "><a class="Anchor" href="#heading-7a1d01f06c3982d9a771816bd08764a9" aria-label="Anchor">#</a><span class="SemanticString">关于监视器的选择</span></h3><p class="Paragraph "><code><strong>pyserial</strong></code><code>-miniterm -f direct</code> 是一个Putty的替代方案</p><p class="Paragraph "><code>pip install pyserial</code> 就可以安装，不过要设置一下相关的波特率，一般micropython也是115200</p><p class="Paragraph "></p><p class="Paragraph "></p><h3 id="heading-902d01f06c39834ba22301d89cb55bb1" class="Heading Heading--3 "><a class="Anchor" href="#heading-902d01f06c39834ba22301d89cb55bb1" aria-label="Anchor">#</a><span class="SemanticString">效果展示</span></h3><p class="Paragraph ">相对于原来的显示内容变多了😈 </p><div class="Image Image--Normal"><figure><img src="../../assets/images/b92405828e90531ac4b8cdf508e35c28d6d6184cfa75607291646103c4f25558.webp" alt="" loading="lazy" /></figure></div><div class="Image Image--Normal"><figure><img src="../../assets/images/b187bf1ba86d04d5cf257ec428b85b2e38d343bb38e33fe73c05fad31769a566.webp" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p>
   </main>
+  <nav class="PostNav" aria-label="文章导航">
+  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <div class="PostNav__Jump">
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+  </div>
+  
+    <strong>同标签文章</strong>
+    
+      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
+    
+      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
+    
+      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
+    
+      <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
+    
+  
+  
+    <a class="PostNav__Tag" href="..&#x2F;../tag/单片机.html">#单片机</a>
+  
+</nav>
+<script>
+  (() => {
+    document.querySelectorAll('.PostNav__Jump button').forEach(button => {
+      button.addEventListener('click', () => {
+        window.scrollTo({
+          top: button.dataset.edge === 'top' ? 0 : document.documentElement.scrollHeight,
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+        });
+      });
+    });
+
+    const link = document.querySelector('.PostNav__Back');
+    if (history.length <= 1) return;
+    link.textContent = '返回上一页';
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.back();
+    });
+  })();
+</script>
+
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
       repo="syx-413/syx-413.github.io"

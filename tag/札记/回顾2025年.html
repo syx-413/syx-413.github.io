@@ -335,8 +335,6 @@
       
       
       
-      
-      
       <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
       
       
@@ -486,6 +484,7 @@
 
   <header class="Header PostHead">
   
+  
   <div class="PostHead__Cover">
     <img src="../../assets/images/0c5330bfef4d79d10f61196e427b44bfdee6fb853333532d7afad13d6952d223.jpg" alt="" onerror="this.parentElement.remove()">
   </div>
@@ -513,6 +512,39 @@
   <main class="PageRoot">
     <h1 id="heading-aacd01f06c398265a5d301f7c9e0beb5" class="Heading Heading--1 "><a class="Anchor" href="#heading-aacd01f06c398265a5d301f7c9e0beb5" aria-label="Anchor">#</a><span class="SemanticString">第一份工作</span></h1><p class="Paragraph ">过了查分数的时间我就来到武汉工作了。第一份工作属实是认识了工作是什么概念，不过这个当时也是着急找，也是不太对口，当时想的是怎么这么舒服。只要不去学习，感觉就是混混就过去了，但是总得来说也是看到了自己不对口的就业的后果。</p><p class="Paragraph ">记得最深的时候是写新人入职邮件，我也不知道为什么会是暴露出来的第一个缺点（现在也是），不喜欢和人自己交谈。当自己手足无措的时候，就会遇到原先没有这种的感觉，这种就是头晕的感觉，脑子一片空白，我一般都是想着什么说什么，没有什么逻辑（正如现在所写的一样）。</p><p class="Paragraph ">第三点就是第一家带我们的培训老师给建议，</p><p class="Paragraph ">1.遇到什么事情不要说的太啰里啰嗦（总结重点）</p><p class="Paragraph ">2. 遇到自己解决不了的事情就要及时的求助。（及时反馈）。</p><h1 id="heading-427d01f06c39825a8d3b811b2efafd01" class="Heading Heading--1 "><a class="Anchor" href="#heading-427d01f06c39825a8d3b811b2efafd01" aria-label="Anchor">#</a><span class="SemanticString">第二份工作</span></h1><p class="Paragraph ">电力电子行业，其中这里属于小跨专业，</p><p class="Paragraph ">1.这里人数太少了，不过10人。当然这里人数少，意味着身兼数职。</p><p class="Paragraph ">2.这里既有我自己暴露以前的问题而且也有选择工作的时候自己的问题。</p><p class="Paragraph ">3.communicate emergancely to enhench3d</p><p class="Paragraph ">4.压力，责任</p><p class="Paragraph ">获得：1.电气技能学习了不少 2.主动性加强了一点。</p><p class="Paragraph "></p><p class="Paragraph "></p>
   </main>
+  <nav class="PostNav" aria-label="文章导航">
+  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <div class="PostNav__Jump">
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+  </div>
+  
+  
+    <a class="PostNav__Tag" href="..&#x2F;../tag/札记.html">#札记</a>
+  
+</nav>
+<script>
+  (() => {
+    document.querySelectorAll('.PostNav__Jump button').forEach(button => {
+      button.addEventListener('click', () => {
+        window.scrollTo({
+          top: button.dataset.edge === 'top' ? 0 : document.documentElement.scrollHeight,
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+        });
+      });
+    });
+
+    const link = document.querySelector('.PostNav__Back');
+    if (history.length <= 1) return;
+    link.textContent = '返回上一页';
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.back();
+    });
+  })();
+</script>
+
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
       repo="syx-413/syx-413.github.io"

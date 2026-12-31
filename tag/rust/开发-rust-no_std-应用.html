@@ -337,8 +337,6 @@ no_std 应用是 bare-metal 实现，不依赖 esp-idf 及其提供的 FreeRTOS 
       
       
       
-      
-      
       <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
       
       
@@ -487,6 +485,7 @@ no_std 应用是 bare-metal 实现，不依赖 esp-idf 及其提供的 FreeRTOS 
 </script>
 
   <header class="Header PostHead">
+  
   
   <h1>
     
@@ -652,6 +651,50 @@ drwxr-xr-x   5 alizj  160  5  9 12:21 incremental/
 <li class="NumberedList ">https://embassy.dev/book/dev/project_structure.html</li><li class="NumberedList ">https://embassy.dev/book/dev/basic_application.html</li></ol>
 <p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-301d01f06c3983c9990681b89a8adc98">no_std 应用</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-5a9d01f06c3983378b60012245196b81">no_std 相关的库：</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-cffd01f06c3983e9a69f019be21d6dff">按需配置 Cargo.toml：</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-ef1d01f06c3982f4bf1b8104cf437370">按需配置 rust-toolchain.toml </a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-9d8d01f06c3982738a35014fb244fa4b">按需配置 .cargo/config.toml </a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-ff1d01f06c398357ab768144878f219b">构建和烧录：</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-9aed01f06c398247add801f81cd665f8">1 在 Rust no_std 应用中使用 defmt 日志框架 </a></div></details></aside><p class="Paragraph "></p>
   </main>
+  <nav class="PostNav" aria-label="文章导航">
+  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <div class="PostNav__Jump">
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+  </div>
+  
+    <strong>同标签文章</strong>
+    
+      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
+    
+      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
+    
+      <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
+    
+      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;esp32中的输出信息.html">ESP32中的输出信息</a>
+    
+  
+  
+    <a class="PostNav__Tag" href="..&#x2F;../tag/rust.html">#Rust</a>
+  
+</nav>
+<script>
+  (() => {
+    document.querySelectorAll('.PostNav__Jump button').forEach(button => {
+      button.addEventListener('click', () => {
+        window.scrollTo({
+          top: button.dataset.edge === 'top' ? 0 : document.documentElement.scrollHeight,
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+        });
+      });
+    });
+
+    const link = document.querySelector('.PostNav__Back');
+    if (history.length <= 1) return;
+    link.textContent = '返回上一页';
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.back();
+    });
+  })();
+</script>
+
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
       repo="syx-413/syx-413.github.io"

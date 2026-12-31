@@ -335,8 +335,6 @@
       
       
       
-      
-      
       <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
       
       
@@ -485,6 +483,7 @@
 </script>
 
   <header class="Header PostHead">
+  
   
   <h1>
     
@@ -685,6 +684,39 @@ If you understand the above system instructions, say &quot;I understand.&quot; S
 
 ### 高频错误自查表graphviz digraph {   // ✅正确示例   节点A[shape=box,label=&quot;正确节点&quot;];   节点A-&gt;节点B[label=&quot;连接关系&quot;];   C_plus_plus[shape=plain,label=&quot;C%2B%2B&quot;];  // 特殊符号编码      // ❌错误示例   错误节点1[shape=box label=&quot;属性粘连&quot;];     // 💥缺少逗号   未命名-&gt;节点C;                            // 💥匿名节点   节点D-&gt;节点E[label=未编码中文];            // 💥中文未声明   危险节点[label=&quot;Python(科学)&quot;];           // 💥括号/空格未编码 } </td><td class="Table__Cell">文字文档</td></tr></tbody></table></div><p class="Paragraph "></p>
   </main>
+  <nav class="PostNav" aria-label="文章导航">
+  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <div class="PostNav__Jump">
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+  </div>
+  
+  
+    <a class="PostNav__Tag" href="..&#x2F;../tag/refer.html">#Refer</a>
+  
+</nav>
+<script>
+  (() => {
+    document.querySelectorAll('.PostNav__Jump button').forEach(button => {
+      button.addEventListener('click', () => {
+        window.scrollTo({
+          top: button.dataset.edge === 'top' ? 0 : document.documentElement.scrollHeight,
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+        });
+      });
+    });
+
+    const link = document.querySelector('.PostNav__Back');
+    if (history.length <= 1) return;
+    link.textContent = '返回上一页';
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.back();
+    });
+  })();
+</script>
+
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
       repo="syx-413/syx-413.github.io"

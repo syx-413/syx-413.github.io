@@ -333,8 +333,6 @@
       
       
       
-      
-      
       <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
       
       
@@ -484,6 +482,7 @@
 
   <header class="Header PostHead">
   
+  
   <h1>
     
     逆变器
@@ -503,6 +502,44 @@
   <main class="PageRoot">
     <h2 id="heading-444d01f06c3980b29370fc3afe92b266" class="Heading Heading--2 "><a class="Anchor" href="#heading-444d01f06c3980b29370fc3afe92b266" aria-label="Anchor">#</a><span class="SemanticString">单相</span></h2><p class="Paragraph ">拓扑</p><p class="Paragraph "></p><h2 id="heading-444d01f06c3980d39b58f5e8dc86e6bb" class="Heading Heading--2 "><a class="Anchor" href="#heading-444d01f06c3980d39b58f5e8dc86e6bb" aria-label="Anchor">#</a><span class="SemanticString">三项</span></h2><p class="Paragraph ">拓扑</p><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980b29370fc3afe92b266">单相</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980d39b58f5e8dc86e6bb">三项</a></div></details></aside>
   </main>
+  <nav class="PostNav" aria-label="文章导航">
+  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <div class="PostNav__Jump">
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+  </div>
+  
+    <strong>同标签文章</strong>
+    
+      <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;直流变换器.html">直流变换器</a>
+    
+  
+  
+    <a class="PostNav__Tag" href="..&#x2F;../tag/电力电子拓扑.html">#电力电子拓扑</a>
+  
+</nav>
+<script>
+  (() => {
+    document.querySelectorAll('.PostNav__Jump button').forEach(button => {
+      button.addEventListener('click', () => {
+        window.scrollTo({
+          top: button.dataset.edge === 'top' ? 0 : document.documentElement.scrollHeight,
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+        });
+      });
+    });
+
+    const link = document.querySelector('.PostNav__Back');
+    if (history.length <= 1) return;
+    link.textContent = '返回上一页';
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.back();
+    });
+  })();
+</script>
+
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
       repo="syx-413/syx-413.github.io"

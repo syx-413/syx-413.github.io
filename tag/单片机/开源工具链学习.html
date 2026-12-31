@@ -335,8 +335,6 @@
       
       
       
-      
-      
       <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html">Note</a>
       
       
@@ -485,6 +483,7 @@
 </script>
 
   <header class="Header PostHead">
+  
   
   <h1>
     
@@ -707,6 +706,50 @@ end)
 -- 返回配置
 return config</code></pre><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="1"><a href="#heading-837d01f06c39837784020123da0ad744">OSS CAD Suite</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-d7dd01f06c398245978b81f381484353">Introduction</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-a73d01f06c39829e86bb81c295014e2c">RTL Synthesis</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-7bad01f06c398296af3c81becf6d1239">Plugins</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-d9fd01f06c39837eb68581e9ef008d14">Formal Tools</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-600d01f06c3982329f02812782b34309">PnR (Place and Route)</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-a23d01f06c39832bbea60113bafe5229">FPGA board programming tools</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-2e2d01f06c39824b87e98140e3c92c03">Simulation/Testing</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-923d01f06c3983878cf3818cfe32bf99">Support libraries</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-1cfd01f06c3983b4b8be01ace6614ae5">Installation</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-2bfd01f06c39834ab741818d5cac7b9e">Using LiteX</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-173d01f06c398226b4aa81a0d01b17d8">嵌入式ARM RISV </a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-3aed01f06c3983b0818781919d3e9ca3">Openocd</a></div></details></aside>
   </main>
+  <nav class="PostNav" aria-label="文章导航">
+  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <div class="PostNav__Jump">
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+  </div>
+  
+    <strong>同标签文章</strong>
+    
+      <a href="..&#x2F;../tag&#x2F;vhdl&#x2F;vhdl-learning.html">VHDL learning</a>
+    
+      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
+    
+      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
+    
+      <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
+    
+  
+  
+    <a class="PostNav__Tag" href="..&#x2F;../tag/单片机.html">#单片机</a>
+  
+</nav>
+<script>
+  (() => {
+    document.querySelectorAll('.PostNav__Jump button').forEach(button => {
+      button.addEventListener('click', () => {
+        window.scrollTo({
+          top: button.dataset.edge === 'top' ? 0 : document.documentElement.scrollHeight,
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+        });
+      });
+    });
+
+    const link = document.querySelector('.PostNav__Back');
+    if (history.length <= 1) return;
+    link.textContent = '返回上一页';
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.back();
+    });
+  })();
+</script>
+
     <aside class ="utterances">
       <script src="https://utteranc.es/client.js"
       repo="syx-413/syx-413.github.io"
