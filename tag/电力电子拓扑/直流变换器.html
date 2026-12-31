@@ -273,6 +273,9 @@
   <meta property="og:type" content="blog">
   <meta property="og:title" content="直流变换器">
   
+    <meta name="description" content="直流变换器 同一个开关，为什么在 Buck 中可以把 48\,\mathrm{V} 降到 12\,\mathrm{V}，在 Boost 中却能把 12\,\mathrm{V} 升到 24\,\mathrm{V}？先看开关导通和关断时电流从哪里流过，再看电感两端的电压如何变化。 01　分析起点：一个开...">
+    <meta property="og:description" content="直流变换器 同一个开关，为什么在 Buck 中可以把 48\,\mathrm{V} 降到 12\,\mathrm{V}，在 Boost 中却能把 12\,\mathrm{V} 升到 24\,\mathrm{V}？先看开关导通和关断时电流从哪里流过，再看电感两端的电压如何变化。 01　分析起点：一个开...">
+  
   
   <link rel="stylesheet" href="..&#x2F;../css/comments.css">
 </head>
@@ -511,7 +514,98 @@
 </header>
 
   <main class="PageRoot">
-    
+    <h1 id="heading-447d01f06c3980ac8978df8b2df6ed17" class="Heading Heading--1 "><a class="Anchor" href="#heading-447d01f06c3980ac8978df8b2df6ed17" aria-label="Anchor">#</a><span class="SemanticString">直流变换器</span></h1><p class="Paragraph ">同一个开关，为什么在 Buck 中可以把 <span class="equation-inline">48\,\mathrm{V}</span> 降到 <span class="equation-inline">12\,\mathrm{V}</span>，在 Boost 中却能把 <span class="equation-inline">12\,\mathrm{V}</span> 升到 <span class="equation-inline">24\,\mathrm{V}</span>？先看开关导通和关断时电流从哪里流过，再看电感两端的电压如何变化。</p><h2 id="heading-447d01f06c3980f2a8e8cda8d5724e8d" class="Heading Heading--2 "><a class="Anchor" href="#heading-447d01f06c3980f2a8e8cda8d5724e8d" aria-label="Anchor">#</a><span class="SemanticString">01　分析起点：一个开关周期</span></h2><p class="Paragraph ">假设开关、二极管、电感和电容均为理想器件，负载为电阻 <span class="equation-inline">R</span>，输出电压纹波远小于平均值。以下先讨论周期稳态下的连续导通模式（CCM），即电感电流在整个周期内始终大于零。</p><p class="Paragraph ">设开关频率为 <span class="equation-inline">f_s</span>，周期为 <span class="equation-inline">T_s</span>，开关导通时间占整个周期的比例为占空比 <span class="equation-inline">D</span>。</p><div class="Equation"><div class="equation-block">T_s=\frac{1}{f_s},\qquad D=\frac{t_{\mathrm{on}}}{T_s},\qquad
+t_{\mathrm{off}}=(1-D)T_s</div></div><p class="Paragraph ">规定电感电流从左向右为正，电感电压取左端电位减右端电位。电感电压决定电流的变化率，流入电容正端的电流决定电容电压的变化率。</p><div class="Equation"><div class="equation-block">v_L=L\frac{\mathrm{d}i_L}{\mathrm{d}t},
+\qquad i_C=C\frac{\mathrm{d}v_C}{\mathrm{d}t}</div></div><p class="Paragraph ">周期稳态下，电感电流和电容电压经过一个周期后都回到起点。由此得到电感伏秒平衡与电容电荷平衡。</p><div class="Equation"><div class="equation-block">\int_0^{T_s}v_L(t)\,\mathrm{d}t=0,\qquad
+\int_0^{T_s}i_C(t)\,\mathrm{d}t=0</div></div><h2 id="heading-447d01f06c3980cfa6ebeeac24544175" class="Heading Heading--2 "><a class="Anchor" href="#heading-447d01f06c3980cfa6ebeeac24544175" aria-label="Anchor">#</a><span class="SemanticString">02　Buck 降压变换器</span></h2><div class="Image Image--Normal Circuit"><figure><img src="../../assets/circuits/cdd5582c7352acec54c99fbc5f76a4b90f1b468395be52e0cbeb50c92910c58b.svg" alt="电路图" loading="lazy"></figure></div><details class="WaveSource"><summary>绘图源码</summary><pre class="Code CircuitSource"><code class="language-latex">\begin{circuitikz}[american]
+  \draw (0,0) to[V,invert,l=$V_{in}$] (0,3)
+    to[nos,l=$S$] (3,3) to[L,l=$L$, *-*] (6,3)
+    -- (8,3) to[R,l=$R$] (8,0) -- (0,0);
+  \draw (3,0) to[D,l=$D_1$, *-] (3,3);
+  \draw (6,3) to[C,l=$C$, -*] (6,0);
+  \node at (9.4,1.5) {$V_o$};
+  \node at (9.4,3) {$+$};
+  \node at (9.4,0) {$-$};
+\end{circuitikz}</code></pre></details><ul class="BulletedListWrapper">
+<li class="BulletedList "><strong>导通阶段</strong>：开关 <span class="equation-inline">S</span> 闭合，二极管 <span class="equation-inline">D_1</span> 反偏。输入电源经电感向输出供能，电感电流以正斜率上升。</li><li class="BulletedList "><strong>关断阶段</strong>：开关断开，电流经二极管续流。电感左端电位降至零，右端仍约为 <span class="equation-inline">V_o</span>，电流沿原方向逐渐减小。</li></ul>
+<div class="Equation"><div class="equation-block">v_L(t)=
+\begin{cases}
+V_{\mathrm{in}}-V_o, &amp; 0\le t&lt;DT_s,\\
+-V_o, &amp; DT_s\le t&lt;T_s.
+\end{cases}</div></div><p class="Paragraph ">将两个阶段的电压分别乘以持续时间，再将伏秒平衡式除以周期 <span class="equation-inline">T_s</span>，得到</p><div class="Equation"><div class="equation-block">\begin{aligned}
+D(V_{\mathrm{in}}-V_o)+(1-D)(-V_o)&amp;=0,\\
+DV_{\mathrm{in}}-V_o&amp;=0,\\
+M_{\mathrm{Buck}}=\frac{V_o}{V_{\mathrm{in}}}&amp;=D.
+\end{aligned}</div></div><p class="Paragraph ">若输入为 <span class="equation-inline">48\,\mathrm{V}</span>，目标输出为 <span class="equation-inline">12\,\mathrm{V}</span>，占空比应取 <span class="equation-inline">D=12/48=0.25</span>。电容的平均电流为零，因此电感平均电流等于负载电流。</p><div class="Equation"><div class="equation-block">I_L=I_o=\frac{V_o}{R}</div></div><pre class="Code"><code class="language-json">{
+  &quot;circuit&quot;: &quot;buck&quot;,
+  &quot;title&quot;: &quot;Buck · 48 V → 12 V&quot;,
+  &quot;vin&quot;: 48,
+  &quot;duty&quot;: 0.25
+}</code></pre><h2 id="heading-447d01f06c398059b7dce6fa34116f34" class="Heading Heading--2 "><a class="Anchor" href="#heading-447d01f06c398059b7dce6fa34116f34" aria-label="Anchor">#</a><span class="SemanticString">03　Buck 的 PWM 波形与电流纹波</span></h2><p class="Paragraph ">沿用上例，取 <span class="equation-inline">f_s=100\,\mathrm{kHz}</span>、<span class="equation-inline">L=100\,\mu\mathrm{H}</span>、<span class="equation-inline">R=6\,\Omega</span>。一个周期为 <span class="equation-inline">10\,\mu\mathrm{s}</span>，其中导通 <span class="equation-inline">2.5\,\mu\mathrm{s}</span>，关断 <span class="equation-inline">7.5\,\mu\mathrm{s}</span>。</p><div class="Image Image--Normal Circuit"><figure><img src="../../assets/circuits/7265c26c887b471dfc4692a9902c37ccb4952e498494a1778329e9d09ff67fd0.svg" alt="电路图" loading="lazy"></figure></div><details class="WaveSource"><summary>绘图源码</summary><pre class="Code CircuitSource"><code class="language-latex">\begin{tikzpicture}[x=0.48cm,y=0.78cm]
+  \foreach \x in {0,2.5,10,12.5,20}{
+    \draw[gray,dashed] (\x,0) -- (\x,7.5);
+    \node[below] at (\x,0) {\small $\x$};
+  }
+  \foreach \y in {0,4,6}{
+    \draw[-&gt;] (0,\y) -- (21,\y);
+  }
+  \node[right] at (21,0) {$t\,(\mu s)$};
+  \node[left] at (-0.6,6.6) {PWM};
+  \node[left] at (-1.3,4) {$v_L$};
+  \node[left] at (-1.3,1.2) {$i_L$};
+  \node[left] at (0,5.2) {$36$};
+  \node[left] at (0,3.6) {$-12$};
+  \node[left] at (0,2.1) {$2.45$};
+  \node[left] at (0,0.3) {$1.55$};
+  \draw[blue,very thick] (0,6)--(0,7.2)--(2.5,7.2)--(2.5,6)--(10,6)
+    --(10,7.2)--(12.5,7.2)--(12.5,6)--(20,6);
+  \draw[red,very thick] (0,5.2)--(2.5,5.2)--(2.5,3.6)--(10,3.6)
+    --(10,5.2)--(12.5,5.2)--(12.5,3.6)--(20,3.6);
+  \draw[dashed] (0,1.2)--(20,1.2) node[right] {$2\,A$};
+  \draw[teal,very thick] (0,0.3)--(2.5,2.1)--(10,0.3)--(12.5,2.1)--(20,0.3);
+\end{tikzpicture}</code></pre></details><p class="Paragraph ">图中从上到下依次是开关信号、电感电压（单位 <span class="equation-inline">\mathrm{V}</span>）和电感电流（单位 <span class="equation-inline">\mathrm{A}</span>）。导通时电感电压为 <span class="equation-inline">+36\,\mathrm{V}</span>，关断时为 <span class="equation-inline">-12\,\mathrm{V}</span>。上升斜率的绝对值是下降斜率的三倍，而导通时间恰好是关断时间的三分之一。</p><div class="Equation"><div class="equation-block">\begin{aligned}
+\Delta i_{L,\mathrm{pp}}
+&amp;=\frac{(V_{\mathrm{in}}-V_o)D}{Lf_s}\\
+&amp;=\frac{36\times0.25}{100\times10^{-6}\times10^5}
+=0.9\,\mathrm{A}
+\end{aligned}</div></div><p class="Paragraph ">这里的纹波是峰峰值。平均电流为 <span class="equation-inline">I_L=12/6=2\,\mathrm{A}</span>，故峰值和谷值分别为</p><div class="Equation"><div class="equation-block">\begin{aligned}
+I_{L,\max}&amp;=I_L+\frac{\Delta i_{L,\mathrm{pp}}}{2}=2.45\,\mathrm{A},\\
+I_{L,\min}&amp;=I_L-\frac{\Delta i_{L,\mathrm{pp}}}{2}=1.55\,\mathrm{A}.
+\end{aligned}</div></div><p class="Paragraph ">谷值大于零，验证了 CCM 假设。也可以从关断阶段反算，<span class="equation-inline">12\,\mathrm{V}\times7.5\,\mu\mathrm{s}/(100\,\mu\mathrm{H})=0.9\,\mathrm{A}</span>，一个周期内的上升量与下降量相等。</p><h2 id="heading-447d01f06c3980d39a06e48dcdb89d26" class="Heading Heading--2 "><a class="Anchor" href="#heading-447d01f06c3980d39a06e48dcdb89d26" aria-label="Anchor">#</a><span class="SemanticString">04　输出电压纹波与轻载边界</span></h2><p class="Paragraph ">Buck 的电容电流为 <span class="equation-inline">i_C=i_L-I_o</span>。忽略电容的等效串联电阻（ESR），并假设一个周期内负载电流近似不变，电容充电区间对应电流波形中高于平均值的三角形。它的底边为 <span class="equation-inline">T_s/2</span>，高度为 <span class="equation-inline">\Delta i_{L,\mathrm{pp}}/2</span>。</p><div class="Equation"><div class="equation-block">\Delta Q=\frac12\frac{T_s}{2}\frac{\Delta i_{L,\mathrm{pp}}}{2},
+\qquad
+\Delta v_{o,\mathrm{pp}}\approx\frac{\Delta i_{L,\mathrm{pp}}}{8Cf_s}</div></div><p class="Paragraph ">若 <span class="equation-inline">C=47\,\mu\mathrm{F}</span>，理想电容产生的输出电压纹波约为 <span class="equation-inline">23.9\,\mathrm{mV}</span>。实际测量还会包含 ESR 压降和开关瞬态的影响。</p><p class="Paragraph ">负载电阻增大时，平均电流下降。电感电流谷值刚好为零时，变换器处于连续与断续导通的边界。</p><div class="Equation"><div class="equation-block">\begin{aligned}
+I_{o,\mathrm{crit}}&amp;=\frac{\Delta i_{L,\mathrm{pp}}}{2}=0.45\,\mathrm{A},\\
+R_{\mathrm{crit}}&amp;=\frac{V_o}{I_{o,\mathrm{crit}}}
+=\frac{2Lf_s}{1-D}\approx26.7\,\Omega .
+\end{aligned}</div></div><p class="Paragraph ">保持输入、占空比和开关频率不变，若 <span class="equation-inline">R&gt;R_{\mathrm{crit}}</span>，二极管续流的 Buck 将进入断续导通模式（DCM）。此时每周期有一段时间电感电流保持为零，输出电压比还与负载有关。</p><h2 id="heading-447d01f06c3980b9a611dcfafda7d25e" class="Heading Heading--2 "><a class="Anchor" href="#heading-447d01f06c3980b9a611dcfafda7d25e" aria-label="Anchor">#</a><span class="SemanticString">05　Boost 升压变换器</span></h2><div class="Image Image--Normal Circuit"><figure><img src="../../assets/circuits/4af281f52188effe14cbdbc1017d37d6398a4622ab914f160d36dd4930bc76a1.svg" alt="电路图" loading="lazy"></figure></div><details class="WaveSource"><summary>绘图源码</summary><pre class="Code CircuitSource"><code class="language-latex">\begin{circuitikz}[american]
+  \draw (0,0) to[V,invert,l=$V_{in}$] (0,3)
+    to[L,l=$L$] (3,3) to[D,l=$D_1$, *-*] (6,3)
+    -- (8,3) to[R,l=$R$] (8,0) -- (0,0);
+  \draw (3,3) to[nos,l=$S$, -*] (3,0);
+  \draw (6,3) to[C,l=$C$, -*] (6,0);
+  \node at (9.4,1.5) {$V_o$};
+  \node at (9.4,3) {$+$};
+  \node at (9.4,0) {$-$};
+\end{circuitikz}</code></pre></details><ul class="BulletedListWrapper">
+<li class="BulletedList "><strong>导通阶段</strong>：开关 <span class="equation-inline">S</span> 把电感右端接到输入负端。二极管反偏，输入给电感储能，输出电容单独向负载供电。</li><li class="BulletedList "><strong>关断阶段</strong>：电感电流经过二极管流向输出。电感右端电位上升至 <span class="equation-inline">V_o</span>，输入电源和电感共同向输出供能。</li></ul>
+<div class="Equation"><div class="equation-block">v_L(t)=
+\begin{cases}
+V_{\mathrm{in}}, &amp; 0\le t&lt;DT_s,\\
+V_{\mathrm{in}}-V_o, &amp; DT_s\le t&lt;T_s.
+\end{cases}</div></div><p class="Paragraph ">再次应用伏秒平衡。与 Buck 不同，Boost 只有在关断阶段才将电感右端连接到输出端。</p><div class="Equation"><div class="equation-block">\begin{aligned}
+DV_{\mathrm{in}}+(1-D)(V_{\mathrm{in}}-V_o)&amp;=0,\\
+V_{\mathrm{in}}-(1-D)V_o&amp;=0,\\
+M_{\mathrm{Boost}}=\frac{V_o}{V_{\mathrm{in}}}&amp;=\frac{1}{1-D}.
+\end{aligned}</div></div><p class="Paragraph ">当 <span class="equation-inline">V_{\mathrm{in}}=12\,\mathrm{V}</span>、<span class="equation-inline">D=0.5</span> 时，输出为 <span class="equation-inline">24\,\mathrm{V}</span>。观察开关关断时从输入端经电感、二极管流向负载的通路。</p><pre class="Code"><code class="language-json">{
+  &quot;circuit&quot;: &quot;boost&quot;,
+  &quot;title&quot;: &quot;Boost · 12 V → 24 V&quot;,
+  &quot;vin&quot;: 12,
+  &quot;duty&quot;: 0.5
+}</code></pre><h2 id="heading-447d01f06c39807493edd41052ed73cb" class="Heading Heading--2 "><a class="Anchor" href="#heading-447d01f06c39807493edd41052ed73cb" aria-label="Anchor">#</a><span class="SemanticString">06　Boost 的电流与输出纹波</span></h2><p class="Paragraph ">设 <span class="equation-inline">R=24\,\Omega</span>，则输出电流为 <span class="equation-inline">1\,\mathrm{A}</span>，输出功率为 <span class="equation-inline">24\,\mathrm{W}</span>。在理想条件下输入与输出功率相等，输入电流就是电感电流。</p><div class="Equation"><div class="equation-block">I_L=I_{\mathrm{in}}=\frac{V_oI_o}{V_{\mathrm{in}}}
+=\frac{I_o}{1-D}=2\,\mathrm{A}</div></div><p class="Paragraph ">仍取 <span class="equation-inline">L=100\,\mu\mathrm{H}</span>、<span class="equation-inline">f_s=100\,\mathrm{kHz}</span>。导通阶段电感承受完整的输入电压，得到</p><div class="Equation"><div class="equation-block">\Delta i_{L,\mathrm{pp}}=\frac{V_{\mathrm{in}}D}{Lf_s}
+=0.6\,\mathrm{A}</div></div><p class="Paragraph ">电流在 <span class="equation-inline">1.7\,\mathrm{A}</span> 和 <span class="equation-inline">2.3\,\mathrm{A}</span> 之间变化。关断阶段电感电流始终大于负载电流，因此电容在这一阶段持续充电，在导通阶段持续放电。取 <span class="equation-inline">C=47\,\mu\mathrm{F}</span>，忽略 ESR，可由导通阶段流失的电荷估算峰峰值。</p><div class="Equation"><div class="equation-block">\Delta v_{o,\mathrm{pp}}\approx\frac{I_oDT_s}{C}
+=\frac{I_oD}{Cf_s}\approx106.4\,\mathrm{mV}</div></div><p class="Paragraph ">两例输出功率同为 <span class="equation-inline">24\,\mathrm{W}</span>，但 Buck 的输出电容主要吸收电感电流的纹波分量，Boost 的输出电容还需在开关导通期间独自承担负载电流。这就是两例使用相同电容时纹波差异较大的原因。</p><h2 id="heading-447d01f06c398019a843cd74d371b76d" class="Heading Heading--2 "><a class="Anchor" href="#heading-447d01f06c398019a843cd74d371b76d" aria-label="Anchor">#</a><span class="SemanticString">07　两种拓扑对照</span></h2><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">对比项</td><td class="Table__Cell">Buck</td><td class="Table__Cell">Boost</td></tr><tr><td class="Table__Cell">电感位置</td><td class="Table__Cell">输出侧</td><td class="Table__Cell">输入侧</td></tr><tr><td class="Table__Cell">导通时电感电压</td><td class="Table__Cell"><span class="equation-inline">V_{\mathrm{in}}-V_o</span></td><td class="Table__Cell"><span class="equation-inline">V_{\mathrm{in}}</span></td></tr><tr><td class="Table__Cell">关断时电感电压</td><td class="Table__Cell"><span class="equation-inline">-V_o</span></td><td class="Table__Cell"><span class="equation-inline">V_{\mathrm{in}}-V_o</span></td></tr><tr><td class="Table__Cell">电压增益</td><td class="Table__Cell"><span class="equation-inline">D</span></td><td class="Table__Cell"><span class="equation-inline">1/(1-D)</span></td></tr><tr><td class="Table__Cell">电感平均电流</td><td class="Table__Cell"><span class="equation-inline">I_o</span></td><td class="Table__Cell"><span class="equation-inline">I_o/(1-D)</span></td></tr><tr><td class="Table__Cell">电感电流峰峰值</td><td class="Table__Cell"><span class="equation-inline">(V_{\mathrm{in}}-V_o)D/(Lf_s)</span></td><td class="Table__Cell"><span class="equation-inline">V_{\mathrm{in}}D/(Lf_s)</span></td></tr><tr><td class="Table__Cell">算例输入与输出</td><td class="Table__Cell"><span class="equation-inline">48\,\mathrm{V}\to12\,\mathrm{V}</span></td><td class="Table__Cell"><span class="equation-inline">12\,\mathrm{V}\to24\,\mathrm{V}</span></td></tr></table></div>
+<p class="Paragraph ">分析其他变换器时，先标出电感电压的参考方向，分别画出两个开关状态的电流通路，再用伏秒平衡求增益、用电荷平衡求平均电流。最后核对电流谷值，确认使用的导通模式成立。</p><p class="Paragraph ">理想 Boost 的增益在 <span class="equation-inline">D\to1</span> 时趋于无穷大。实际电路受绕组电阻、开关损耗、器件电流上限和最小关断时间限制，不能由这个极限推断可实现的输出电压。</p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
   <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
@@ -592,8 +686,15 @@
 
 
 
+<script defer src="..&#x2F;../assets/wavedrom/json5.min.js"></script>
 
 
+
+<script defer src="..&#x2F;../assets/svgjs/svg.min.js"></script>
+<script defer src="..&#x2F;../assets/svgjs/converters.js"></script>
+
+
+<script defer src="..&#x2F;../assets/engineering.js"></script>
 
 
 
