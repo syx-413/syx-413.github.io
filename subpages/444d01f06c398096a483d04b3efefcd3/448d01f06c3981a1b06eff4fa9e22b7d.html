@@ -582,7 +582,13 @@
       ]
     }
   ]
-}</code></pre><p class="Paragraph ">试着点击图例，只保留 A − B。1 到 5 µs 两点都为 48 V，6 到 10 µs 两点都为 0 V。两种情况下绕组电压都为零。</p><h2 id="heading-448d01f06c3981e2b74dc5c34fcaeaea" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981e2b74dc5c34fcaeaea" aria-label="Anchor">#</a><span class="SemanticString">2　为什么要把副边电压折算到原边？</span></h2><p class="Paragraph ">靠近输入的绕组叫原边，另一侧叫副边。两侧通过磁场传递能量，可以没有直接的导电连接，这就是电气隔离。周期稳态下，绕组电压在一周期内的正负伏秒要抵消，避免磁通逐周期偏移。</p><p class="Paragraph ">理想变压器的电压比等于匝数比。假设原边 20 匝、副边 10 匝，那么副边 24 V 折算到原边就是 48 V。把两侧电压放在同一侧比较，才能计算串联电感两端的电压。</p><div class="Equation"><div class="equation-block">n=\frac{N_1}{N_2}=2,\qquad v_2&#39;=n v_2</div></div><p class="Paragraph ">在 DAB 里，若原边桥输出 +48 V，副边桥输出 +24 V，按同名端取正方向，电感两端就是 48 − 48 = 0 V。若副边桥翻转成 −24 V，电感两端就变成 48 − (−48) = 96 V。</p><h2 id="heading-448d01f06c398119a685feb5001fa178" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c398119a685feb5001fa178" aria-label="Anchor">#</a><span class="SemanticString">3　占空比、移相和频率怎么区分？</span></h2><p class="Paragraph ">画一条时间轴，标出 0、5、10 µs。第一路方波前 5 µs 为正，后 5 µs 为负，每 10 µs 重复一次。</p><ul class="BulletedListWrapper">
+}</code></pre><p class="Paragraph ">试着点击图例，只保留 A − B。1 到 5 µs 两点都为 48 V，6 到 10 µs 两点都为 0 V。两种情况下绕组电压都为零。</p><p class="Paragraph ">沿图从上往下读。每个桥臂只选一只管导通，先确定 A、B 电位，再算绕组电压。图中省略换向死区。</p><pre class="Code"><code class="language-mermaid">flowchart TD
+  A{&quot;A 侧哪只管导通&quot;} --&gt;|上管 Q1| B[&quot;A 为 48 V&quot;]
+  A --&gt;|下管 Q2| C[&quot;A 为 0 V&quot;]
+  B --&gt;|B 侧下管 Q4| D[&quot;正向 48 V&quot;]
+  B --&gt;|B 侧上管 Q3| E[&quot;绕组电压为零&quot;]
+  C --&gt;|B 侧下管 Q4| E
+  C --&gt;|B 侧上管 Q3| F[&quot;反向 48 V&quot;]</code></pre><h2 id="heading-448d01f06c3981e2b74dc5c34fcaeaea" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981e2b74dc5c34fcaeaea" aria-label="Anchor">#</a><span class="SemanticString">2　为什么要把副边电压折算到原边？</span></h2><p class="Paragraph ">靠近输入的绕组叫原边，另一侧叫副边。两侧通过磁场传递能量，可以没有直接的导电连接，这就是电气隔离。周期稳态下，绕组电压在一周期内的正负伏秒要抵消，避免磁通逐周期偏移。</p><p class="Paragraph ">理想变压器的电压比等于匝数比。假设原边 20 匝、副边 10 匝，那么副边 24 V 折算到原边就是 48 V。把两侧电压放在同一侧比较，才能计算串联电感两端的电压。</p><div class="Equation"><div class="equation-block">n=\frac{N_1}{N_2}=2,\qquad v_2&#39;=n v_2</div></div><p class="Paragraph ">在 DAB 里，若原边桥输出 +48 V，副边桥输出 +24 V，按同名端取正方向，电感两端就是 48 − 48 = 0 V。若副边桥翻转成 −24 V，电感两端就变成 48 − (−48) = 96 V。</p><h2 id="heading-448d01f06c398119a685feb5001fa178" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c398119a685feb5001fa178" aria-label="Anchor">#</a><span class="SemanticString">3　占空比、移相和频率怎么区分？</span></h2><p class="Paragraph ">画一条时间轴，标出 0、5、10 µs。第一路方波前 5 µs 为正，后 5 µs 为负，每 10 µs 重复一次。</p><ul class="BulletedListWrapper">
 <li class="BulletedList "><strong>频率</strong>看多久重复一次。周期 10 µs，对应 100 kHz。</li><li class="BulletedList "><strong>占空比</strong>看高电平占了多久。5 µs 除以 10 µs，得到 50%。</li><li class="BulletedList "><strong>移相</strong>看两路对应边沿错开多久。第二路整体向右移 0.5 µs，两路占空比仍为 50%，相位差为 360° × 0.5 / 10 = 18°。</li></ul>
 <h2 id="heading-448d01f06c3981c4b0fce14b87528fd9" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981c4b0fce14b87528fd9" aria-label="Anchor">#</a><span class="SemanticString">4　电感电流图只需要先会画三种线</span></h2><p class="Paragraph ">规定电流从原边桥流向变压器为正。电感电压为正，电流曲线向上倾斜。电压为零，曲线水平。电压为负，曲线向下倾斜。水平线可以停在任何电流值。</p><div class="Equation"><div class="equation-block">\Delta i=\frac{v_L}{L}\Delta t</div></div><p class="Paragraph "><strong>试算</strong>　20 µH 电感承受 +96 V，初始电流 −1.2 A。经过 0.5 µs，电流是多少？</p><p class="Paragraph "><strong>核对</strong>　每微秒增加 4.8 A，经过 0.25 µs 时过零，到 0.5 µs 时达到 +1.2 A。前半段电流仍为负，后半段才变成正值。</p><pre class="Code"><code class="language-json">{
   &quot;plot&quot;: &quot;waveform&quot;,
@@ -706,6 +712,8 @@
     
 
 
+<script defer src="..&#x2F;../assets/pele/pele.js"></script>
+
 
 
 
@@ -722,6 +730,8 @@
 
 
 
+
+<script defer src="..&#x2F;../assets/mermaid.js"></script>
 
 
     <script defer src="..&#x2F;../assets/code-copy.js"></script>

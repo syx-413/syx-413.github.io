@@ -760,7 +760,12 @@ M_{\mathrm{Boost}}=\frac{V_o}{V_{\mathrm{in}}}&amp;=\frac{1}{1-D}.
       ]
     }
   ]
-}</code></pre><p class="Paragraph ">看零线下方的三角形。底边是 0.25 µs，高是 57.6 W。用瓦乘微秒，得到的面积单位正好是微焦耳。</p><p class="Paragraph ">前 0.25 µs 内，原边功率从 −57.6 W 线性升到零。画在功率图上，零线下方是一个三角形。取它的面积大小，就得到这一次回流的能量。</p><div class="Equation"><div class="equation-block">E_{\mathrm{back}}=\frac{1}{2}\times57.6\,\mathrm{W}\times0.25\,\mu\mathrm{s}=7.2\,\mu\mathrm{J}</div></div><p class="Paragraph ">后半周期的电压和电流同时反向，功率波形重复一次。每周期有两块这样的三角形，因此原边平均回流功率为 <span class="equation-inline">2\times7.2\,\mu\mathrm{J}/10\,\mu\mathrm{s}=1.44\,\mathrm{W}</span>。</p><p class="Paragraph ">计算净传输功率时，前两个等面积的正负三角形互相抵消。每半周期剩下 4.5 µs 的正功率平台，平均净传输功率为 <span class="equation-inline">57.6\times4.5/5=51.84\,\mathrm{W}</span>。</p><p class="Paragraph "><strong>这 1.44 W 会全部变成热吗？</strong> 能量已经返回原边。真正造成额外发热的是往返电流流过绕组和开关管电阻时产生的损耗。即使净传输功率很小，电流有效值也可能很大。</p><h2 id="heading-448d01f06c3981f49049d56600e52e5b" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981f49049d56600e52e5b" aria-label="Anchor">#</a><span class="SemanticString">12　PSFB、DAB、CLLC 的软开关边界</span></h2><p class="Paragraph ">先看桥的位置。PSFB 调整同一座桥的两个桥臂，DAB 调整变压器两侧的两座桥，双向 CLLC 则在变压器两侧都布置谐振元件。</p><h3 id="heading-448d01f06c3981de91c8e1f378ab6bfb" class="Heading Heading--3 "><a class="Anchor" href="#heading-448d01f06c3981de91c8e1f378ab6bfb" aria-label="Anchor">#</a><span class="SemanticString">PSFB：两条桥臂错开，绕组才得到电压脉冲</span></h3><p class="Paragraph ">回到前置知识里的 A、B 两点。若两个桥臂同步动作，A 和 B 同时为高或同时为低，绕组电压始终为零。让 B 晚一点翻转，A 和 B 就会短暂处于不同电位。调节这段时间，就能改变送到副边的有效电压脉宽。</p><p class="Paragraph ">当 A 和 B 又回到同一电位时，原边电流可能还在桥内循环。这个电流会带来导通损耗，也能帮助开关管的输出电容充放电。轻载时，传统 PSFB 的滞后桥臂常常先失去零电压开通条件，因为换向时可用的电感储能较少。传统二极管整流的 PSFB 通常只能单向送电。</p><h3 id="heading-448d01f06c39816897f3c71958c7dc95" class="Heading Heading--3 "><a class="Anchor" href="#heading-448d01f06c39816897f3c71958c7dc95" aria-label="Anchor">#</a><span class="SemanticString">DAB：少一点回流，为什么有时反而更难开通？</span></h3><p class="Paragraph ">在第 11 节的电压匹配条件下，把移相时间由 0.5 µs 减到 0.1 µs，电流变化量从 2.4 A 减到 0.48 A，换相时的电流幅值也从 1.2 A 减到 0.24 A。负功率三角形变小了，可用于搬移电荷的电流也变小了。</p><p class="Paragraph ">假设某个桥臂完成一次换向需要搬移 60 nC 的总电荷，死区为 100 ns。先假定电流方向正确且在死区内近似不变，估算需要的电流大小。</p><div class="Equation"><div class="equation-block">I_{\mathrm{req}}\approx\frac{Q_{\mathrm{comm}}}{t_{\mathrm{dead}}}
+}</code></pre><p class="Paragraph ">看零线下方的三角形。底边是 0.25 µs，高是 57.6 W。用瓦乘微秒，得到的面积单位正好是微焦耳。</p><p class="Paragraph ">前 0.25 µs 内，原边功率从 −57.6 W 线性升到零。画在功率图上，零线下方是一个三角形。取它的面积大小，就得到这一次回流的能量。</p><div class="Equation"><div class="equation-block">E_{\mathrm{back}}=\frac{1}{2}\times57.6\,\mathrm{W}\times0.25\,\mu\mathrm{s}=7.2\,\mu\mathrm{J}</div></div><p class="Paragraph ">后半周期的电压和电流同时反向，功率波形重复一次。每周期有两块这样的三角形，因此原边平均回流功率为 <span class="equation-inline">2\times7.2\,\mu\mathrm{J}/10\,\mu\mathrm{s}=1.44\,\mathrm{W}</span>。</p><p class="Paragraph ">计算净传输功率时，前两个等面积的正负三角形互相抵消。每半周期剩下 4.5 µs 的正功率平台，平均净传输功率为 <span class="equation-inline">57.6\times4.5/5=51.84\,\mathrm{W}</span>。</p><p class="Paragraph "><strong>这 1.44 W 会全部变成热吗？</strong> 能量已经返回原边。真正造成额外发热的是往返电流流过绕组和开关管电阻时产生的损耗。即使净传输功率很小，电流有效值也可能很大。</p><p class="Paragraph ">如何判断回流？先约定从原边桥流出的电流为正。即使电流为负，也要同时看电压的符号。</p><pre class="Code"><code class="language-mermaid">flowchart TD
+  A[&quot;在同一时刻读出原边电压和电流&quot;] --&gt; B{&quot;两者中有零值吗&quot;}
+  B --&gt;|有| C[&quot;瞬时功率为零&quot;]
+  B --&gt;|没有| D{&quot;电压与电流同号吗&quot;}
+  D --&gt;|同号| E[&quot;功率为正 · 原边送出能量&quot;]
+  D --&gt;|异号| F[&quot;功率为负 · 能量回到原边&quot;]</code></pre><h2 id="heading-448d01f06c3981f49049d56600e52e5b" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981f49049d56600e52e5b" aria-label="Anchor">#</a><span class="SemanticString">12　PSFB、DAB、CLLC 的软开关边界</span></h2><p class="Paragraph ">先看桥的位置。PSFB 调整同一座桥的两个桥臂，DAB 调整变压器两侧的两座桥，双向 CLLC 则在变压器两侧都布置谐振元件。</p><h3 id="heading-448d01f06c3981de91c8e1f378ab6bfb" class="Heading Heading--3 "><a class="Anchor" href="#heading-448d01f06c3981de91c8e1f378ab6bfb" aria-label="Anchor">#</a><span class="SemanticString">PSFB：两条桥臂错开，绕组才得到电压脉冲</span></h3><p class="Paragraph ">回到前置知识里的 A、B 两点。若两个桥臂同步动作，A 和 B 同时为高或同时为低，绕组电压始终为零。让 B 晚一点翻转，A 和 B 就会短暂处于不同电位。调节这段时间，就能改变送到副边的有效电压脉宽。</p><p class="Paragraph ">当 A 和 B 又回到同一电位时，原边电流可能还在桥内循环。这个电流会带来导通损耗，也能帮助开关管的输出电容充放电。轻载时，传统 PSFB 的滞后桥臂常常先失去零电压开通条件，因为换向时可用的电感储能较少。传统二极管整流的 PSFB 通常只能单向送电。</p><h3 id="heading-448d01f06c39816897f3c71958c7dc95" class="Heading Heading--3 "><a class="Anchor" href="#heading-448d01f06c39816897f3c71958c7dc95" aria-label="Anchor">#</a><span class="SemanticString">DAB：少一点回流，为什么有时反而更难开通？</span></h3><p class="Paragraph ">在第 11 节的电压匹配条件下，把移相时间由 0.5 µs 减到 0.1 µs，电流变化量从 2.4 A 减到 0.48 A，换相时的电流幅值也从 1.2 A 减到 0.24 A。负功率三角形变小了，可用于搬移电荷的电流也变小了。</p><p class="Paragraph ">假设某个桥臂完成一次换向需要搬移 60 nC 的总电荷，死区为 100 ns。先假定电流方向正确且在死区内近似不变，估算需要的电流大小。</p><div class="Equation"><div class="equation-block">I_{\mathrm{req}}\approx\frac{Q_{\mathrm{comm}}}{t_{\mathrm{dead}}}
 =\frac{60\,\mathrm{nC}}{100\,\mathrm{ns}}=0.6\,\mathrm{A}</div></div><p class="Paragraph ">在这个简化模型中，1.2 A 足够，0.24 A 只来得及搬移 24 nC。这个分界就是理解软开关边界的起点。实际还要分别检查各桥臂的电流方向、电压相关的输出电荷和死区内的电流变化。最终看目标管开通前，漏源电压是否已经降到接近零。</p><pre class="Code"><code class="language-json">{
   &quot;plot&quot;: &quot;waveform&quot;,
   &quot;title&quot;: &quot;100 ns 死区内能搬移多少电荷？&quot;,
@@ -839,7 +844,15 @@ M_{\mathrm{Boost}}=\frac{V_o}{V_{\mathrm{in}}}&amp;=\frac{1}{1-D}.
       ]
     }
   ]
-}</code></pre><p class="Paragraph ">把过零时刻设为 0。只看右半边，两条线之间的三角形表示延迟关断导致的反向电荷，约为 0.1 µC。</p><h3 id="heading-448d01f06c398114bddbc42bef2255c4" class="Heading Heading--3 "><a class="Anchor" href="#heading-448d01f06c398114bddbc42bef2255c4" aria-label="Anchor">#</a><span class="SemanticString">看波形时，先遮住公式</span></h3><ol class="NumberedListWrapper">
+}</code></pre><p class="Paragraph ">把过零时刻设为 0。只看右半边，两条线之间的三角形表示延迟关断导致的反向电荷，约为 0.1 µC。</p><p class="Paragraph ">同一张波形图里，先选定要观察的器件和切换时刻。</p><pre class="Code"><code class="language-mermaid">flowchart TD
+  A{&quot;观察哪个切换动作&quot;} --&gt;|驱动侧开通| B[&quot;看开通前的漏源电压&quot;]
+  A --&gt;|整流侧关断| C[&quot;看关断时的器件电流&quot;]
+  B --&gt; D{&quot;电压接近零吗&quot;}
+  C --&gt; E{&quot;电流接近零吗&quot;}
+  D --&gt;|是| F[&quot;接近零电压开通 ZVS&quot;]
+  D --&gt;|否| G[&quot;检查死区与换向电流&quot;]
+  E --&gt;|是| H[&quot;接近零电流关断 ZCS&quot;]
+  E --&gt;|否| I[&quot;比较关断时刻与过零点&quot;]</code></pre><h3 id="heading-448d01f06c398114bddbc42bef2255c4" class="Heading Heading--3 "><a class="Anchor" href="#heading-448d01f06c398114bddbc42bef2255c4" aria-label="Anchor">#</a><span class="SemanticString">看波形时，先遮住公式</span></h3><ol class="NumberedListWrapper">
 <li class="NumberedList ">找到电压翻转的时刻，读出这一刻的电流方向。</li><li class="NumberedList ">看端口电压与电流是否异号。异号区间表示该端口正在接收能量。</li><li class="NumberedList ">放大死区，查看即将开通的管子是否已经完成电压转换。</li><li class="NumberedList ">在同步整流侧标出电流过零点，再与实际关断时刻比较。</li></ol>
 <p class="Paragraph ">如果只记住一个区别，记住测量对象。判断回流看端口功率，判断软开关看单只器件切换瞬间的电压和电流。</p><h2 id="heading-448d01f06c3981158f8bd0a5967d9948" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981158f8bd0a5967d9948" aria-label="Anchor">#</a><span class="SemanticString">延伸阅读</span></h2><ul class="BulletedListWrapper">
 <li class="BulletedList ">TI · Buck 功率级参数计算</li><li class="BulletedList ">TI · Boost 功率级参数计算</li><li class="BulletedList ">TI · 移相全桥、DAB 与 LLC 的比较</li></ul>
@@ -921,6 +934,8 @@ M_{\mathrm{Boost}}=\frac{V_o}{V_{\mathrm{in}}}&amp;=\frac{1}{1-D}.
     
 
 
+<script defer src="..&#x2F;../assets/pele/pele.js"></script>
+
 
 
 
@@ -940,6 +955,8 @@ M_{\mathrm{Boost}}=\frac{V_o}{V_{\mathrm{in}}}&amp;=\frac{1}{1-D}.
 
 
 
+
+<script defer src="..&#x2F;../assets/mermaid.js"></script>
 
 
     <script defer src="..&#x2F;../assets/code-copy.js"></script>
