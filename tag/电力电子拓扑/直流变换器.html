@@ -273,8 +273,8 @@
   <meta property="og:type" content="blog">
   <meta property="og:title" content="直流变换器">
   
-    <meta name="description" content="直流变换器 同一个开关，为什么在 Buck 中可以把 48\,\mathrm{V} 降到 12\,\mathrm{V}，在 Boost 中却能把 12\,\mathrm{V} 升到 24\,\mathrm{V}？先看开关导通和关断时电流从哪里流过，再看电感两端的电压如何变化。 01　分析起点：一个开...">
-    <meta property="og:description" content="直流变换器 同一个开关，为什么在 Buck 中可以把 48\,\mathrm{V} 降到 12\,\mathrm{V}，在 Boost 中却能把 12\,\mathrm{V} 升到 24\,\mathrm{V}？先看开关导通和关断时电流从哪里流过，再看电感两端的电压如何变化。 01　分析起点：一个开...">
+    <meta name="description" content="直流变换器 前置知识 零基础电路入门 从四只开关读懂隔离型 DC-DC 波形 gray 同一个开关，为什么在 Buck 中可以把 48\,\mathrm{V} 降到 12\,\mathrm{V}，在 Boost 中却能把 12\,\mathrm{V} 升到 24\,\mathrm{V}？先看开关导通...">
+    <meta property="og:description" content="直流变换器 前置知识 零基础电路入门 从四只开关读懂隔离型 DC-DC 波形 gray 同一个开关，为什么在 Buck 中可以把 48\,\mathrm{V} 降到 12\,\mathrm{V}，在 Boost 中却能把 12\,\mathrm{V} 升到 24\,\mathrm{V}？先看开关导通...">
   
   
   <link rel="stylesheet" href="..&#x2F;../css/comments.css">
@@ -294,8 +294,6 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
     </button>
     <div class="Navbar__Links" id="nav-links">
-      
-      
       
       
       
@@ -514,7 +512,9 @@
 </header>
 
   <main class="PageRoot">
-    <h1 id="heading-447d01f06c3980ac8978df8b2df6ed17" class="Heading Heading--1 "><a class="Anchor" href="#heading-447d01f06c3980ac8978df8b2df6ed17" aria-label="Anchor">#</a><span class="SemanticString">直流变换器</span></h1><p class="Paragraph ">同一个开关，为什么在 Buck 中可以把 <span class="equation-inline">48\,\mathrm{V}</span> 降到 <span class="equation-inline">12\,\mathrm{V}</span>，在 Boost 中却能把 <span class="equation-inline">12\,\mathrm{V}</span> 升到 <span class="equation-inline">24\,\mathrm{V}</span>？先看开关导通和关断时电流从哪里流过，再看电感两端的电压如何变化。</p><h2 id="heading-447d01f06c3980f2a8e8cda8d5724e8d" class="Heading Heading--2 "><a class="Anchor" href="#heading-447d01f06c3980f2a8e8cda8d5724e8d" aria-label="Anchor">#</a><span class="SemanticString">01　分析起点：一个开关周期</span></h2><p class="Paragraph ">假设开关、二极管、电感和电容均为理想器件，负载为电阻 <span class="equation-inline">R</span>，输出电压纹波远小于平均值。以下先讨论周期稳态下的连续导通模式（CCM），即电感电流在整个周期内始终大于零。</p><p class="Paragraph ">设开关频率为 <span class="equation-inline">f_s</span>，周期为 <span class="equation-inline">T_s</span>，开关导通时间占整个周期的比例为占空比 <span class="equation-inline">D</span>。</p><div class="Equation"><div class="equation-block">T_s=\frac{1}{f_s},\qquad D=\frac{t_{\mathrm{on}}}{T_s},\qquad
+    <h1 id="heading-447d01f06c3980ac8978df8b2df6ed17" class="Heading Heading--1 "><a class="Anchor" href="#heading-447d01f06c3980ac8978df8b2df6ed17" aria-label="Anchor">#</a><span class="SemanticString">直流变换器</span></h1><h2 id="heading-448d01f06c39817abb72e22cca96eed7" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c39817abb72e22cca96eed7" aria-label="Anchor">#</a><span class="SemanticString">前置知识</span></h2><ol class="NumberedListWrapper">
+<li class="NumberedList ">零基础电路入门</li><li class="NumberedList ">从四只开关读懂隔离型 DC-DC 波形</li></ol>
+<aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="1"><a href="#heading-447d01f06c3980ac8978df8b2df6ed17">直流变换器</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c39817abb72e22cca96eed7">前置知识</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-447d01f06c3980f2a8e8cda8d5724e8d">01　分析起点：一个开关周期</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-447d01f06c3980cfa6ebeeac24544175">02　Buck 降压变换器</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-447d01f06c398059b7dce6fa34116f34">03　Buck 的 PWM 波形与电流纹波</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-447d01f06c3980d39a06e48dcdb89d26">04　输出电压纹波与轻载边界</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-447d01f06c3980b9a611dcfafda7d25e">05　Boost 升压变换器</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-447d01f06c39807493edd41052ed73cb">06　Boost 的电流与输出纹波</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-447d01f06c398019a843cd74d371b76d">07　两种拓扑对照</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981a3821cc1d74806be8a">08　轻载实验：占空比不变，输出为什么升高？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c398144ac4cce18a095526d">09　从纹波指标反推元件参数</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c39816191b1cd9dafad65ee">10　从占空比到移相与调频</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-448d01f06c3981a08d3dc68901113af5">DAB：两个方波错开多久？</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-448d01f06c3981e4a1dcd61b9720d031">LLC：开关频率离谐振点有多远？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c398185b825da1c8bdd6665">11　DAB 的回流：电源为什么会短暂地收到能量？</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-448d01f06c3981409418da4b6483f79b">跟着前半个周期走一遍</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-448d01f06c3981249dcfc133ce202cb1">回流了多少？真正送过去多少？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981f49049d56600e52e5b">12　PSFB、DAB、CLLC 的软开关边界</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-448d01f06c3981de91c8e1f378ab6bfb">PSFB：两条桥臂错开，绕组才得到电压脉冲</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-448d01f06c39816897f3c71958c7dc95">DAB：少一点回流，为什么有时反而更难开通？</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-448d01f06c3981db82efeb3ab479e7cd">CLLC：为什么电流过零了，整流管还要及时关断？</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-448d01f06c398114bddbc42bef2255c4">看波形时，先遮住公式</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981158f8bd0a5967d9948">延伸阅读</a></div></details></aside><p class="Paragraph ">同一个开关，为什么在 Buck 中可以把 <span class="equation-inline">48\,\mathrm{V}</span> 降到 <span class="equation-inline">12\,\mathrm{V}</span>，在 Boost 中却能把 <span class="equation-inline">12\,\mathrm{V}</span> 升到 <span class="equation-inline">24\,\mathrm{V}</span>？先看开关导通和关断时电流从哪里流过，再看电感两端的电压如何变化。</p><h2 id="heading-447d01f06c3980f2a8e8cda8d5724e8d" class="Heading Heading--2 "><a class="Anchor" href="#heading-447d01f06c3980f2a8e8cda8d5724e8d" aria-label="Anchor">#</a><span class="SemanticString">01　分析起点：一个开关周期</span></h2><p class="Paragraph ">假设开关、二极管、电感和电容均为理想器件，负载为电阻 <span class="equation-inline">R</span>，输出电压纹波远小于平均值。以下先讨论周期稳态下的连续导通模式（CCM），即电感电流在整个周期内始终大于零。</p><p class="Paragraph ">设开关频率为 <span class="equation-inline">f_s</span>，周期为 <span class="equation-inline">T_s</span>，开关导通时间占整个周期的比例为占空比 <span class="equation-inline">D</span>。</p><div class="Equation"><div class="equation-block">T_s=\frac{1}{f_s},\qquad D=\frac{t_{\mathrm{on}}}{T_s},\qquad
 t_{\mathrm{off}}=(1-D)T_s</div></div><p class="Paragraph ">规定电感电流从左向右为正，电感电压取左端电位减右端电位。电感电压决定电流的变化率，流入电容正端的电流决定电容电压的变化率。</p><div class="Equation"><div class="equation-block">v_L=L\frac{\mathrm{d}i_L}{\mathrm{d}t},
 \qquad i_C=C\frac{\mathrm{d}v_C}{\mathrm{d}t}</div></div><p class="Paragraph ">周期稳态下，电感电流和电容电压经过一个周期后都回到起点。由此得到电感伏秒平衡与电容电荷平衡。</p><div class="Equation"><div class="equation-block">\int_0^{T_s}v_L(t)\,\mathrm{d}t=0,\qquad
 \int_0^{T_s}i_C(t)\,\mathrm{d}t=0</div></div><h2 id="heading-447d01f06c3980cfa6ebeeac24544175" class="Heading Heading--2 "><a class="Anchor" href="#heading-447d01f06c3980cfa6ebeeac24544175" aria-label="Anchor">#</a><span class="SemanticString">02　Buck 降压变换器</span></h2><div class="Image Image--Normal Circuit"><figure><img src="../../assets/circuits/cdd5582c7352acec54c99fbc5f76a4b90f1b468395be52e0cbeb50c92910c58b.svg" alt="电路图" loading="lazy"></figure></div><details class="WaveSource"><summary>绘图源码</summary><pre class="Code CircuitSource"><code class="language-latex">\begin{circuitikz}[american]
@@ -605,7 +605,245 @@ M_{\mathrm{Boost}}=\frac{V_o}{V_{\mathrm{in}}}&amp;=\frac{1}{1-D}.
 =\frac{I_o}{1-D}=2\,\mathrm{A}</div></div><p class="Paragraph ">仍取 <span class="equation-inline">L=100\,\mu\mathrm{H}</span>、<span class="equation-inline">f_s=100\,\mathrm{kHz}</span>。导通阶段电感承受完整的输入电压，得到</p><div class="Equation"><div class="equation-block">\Delta i_{L,\mathrm{pp}}=\frac{V_{\mathrm{in}}D}{Lf_s}
 =0.6\,\mathrm{A}</div></div><p class="Paragraph ">电流在 <span class="equation-inline">1.7\,\mathrm{A}</span> 和 <span class="equation-inline">2.3\,\mathrm{A}</span> 之间变化。关断阶段电感电流始终大于负载电流，因此电容在这一阶段持续充电，在导通阶段持续放电。取 <span class="equation-inline">C=47\,\mu\mathrm{F}</span>，忽略 ESR，可由导通阶段流失的电荷估算峰峰值。</p><div class="Equation"><div class="equation-block">\Delta v_{o,\mathrm{pp}}\approx\frac{I_oDT_s}{C}
 =\frac{I_oD}{Cf_s}\approx106.4\,\mathrm{mV}</div></div><p class="Paragraph ">两例输出功率同为 <span class="equation-inline">24\,\mathrm{W}</span>，但 Buck 的输出电容主要吸收电感电流的纹波分量，Boost 的输出电容还需在开关导通期间独自承担负载电流。这就是两例使用相同电容时纹波差异较大的原因。</p><h2 id="heading-447d01f06c398019a843cd74d371b76d" class="Heading Heading--2 "><a class="Anchor" href="#heading-447d01f06c398019a843cd74d371b76d" aria-label="Anchor">#</a><span class="SemanticString">07　两种拓扑对照</span></h2><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">对比项</td><td class="Table__Cell">Buck</td><td class="Table__Cell">Boost</td></tr><tr><td class="Table__Cell">电感位置</td><td class="Table__Cell">输出侧</td><td class="Table__Cell">输入侧</td></tr><tr><td class="Table__Cell">导通时电感电压</td><td class="Table__Cell"><span class="equation-inline">V_{\mathrm{in}}-V_o</span></td><td class="Table__Cell"><span class="equation-inline">V_{\mathrm{in}}</span></td></tr><tr><td class="Table__Cell">关断时电感电压</td><td class="Table__Cell"><span class="equation-inline">-V_o</span></td><td class="Table__Cell"><span class="equation-inline">V_{\mathrm{in}}-V_o</span></td></tr><tr><td class="Table__Cell">电压增益</td><td class="Table__Cell"><span class="equation-inline">D</span></td><td class="Table__Cell"><span class="equation-inline">1/(1-D)</span></td></tr><tr><td class="Table__Cell">电感平均电流</td><td class="Table__Cell"><span class="equation-inline">I_o</span></td><td class="Table__Cell"><span class="equation-inline">I_o/(1-D)</span></td></tr><tr><td class="Table__Cell">电感电流峰峰值</td><td class="Table__Cell"><span class="equation-inline">(V_{\mathrm{in}}-V_o)D/(Lf_s)</span></td><td class="Table__Cell"><span class="equation-inline">V_{\mathrm{in}}D/(Lf_s)</span></td></tr><tr><td class="Table__Cell">算例输入与输出</td><td class="Table__Cell"><span class="equation-inline">48\,\mathrm{V}\to12\,\mathrm{V}</span></td><td class="Table__Cell"><span class="equation-inline">12\,\mathrm{V}\to24\,\mathrm{V}</span></td></tr></table></div>
-<p class="Paragraph ">分析其他变换器时，先标出电感电压的参考方向，分别画出两个开关状态的电流通路，再用伏秒平衡求增益、用电荷平衡求平均电流。最后核对电流谷值，确认使用的导通模式成立。</p><p class="Paragraph ">理想 Boost 的增益在 <span class="equation-inline">D\to1</span> 时趋于无穷大。实际电路受绕组电阻、开关损耗、器件电流上限和最小关断时间限制，不能由这个极限推断可实现的输出电压。</p>
+<p class="Paragraph ">分析其他变换器时，先标出电感电压的参考方向，分别画出两个开关状态的电流通路，再用伏秒平衡求增益、用电荷平衡求平均电流。最后核对电流谷值，确认使用的导通模式成立。</p><p class="Paragraph ">理想 Boost 的增益在 <span class="equation-inline">D\to1</span> 时趋于无穷大。实际电路受绕组电阻、开关损耗、器件电流上限和最小关断时间限制，不能由这个极限推断可实现的输出电压。</p><h2 id="heading-448d01f06c3981a3821cc1d74806be8a" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981a3821cc1d74806be8a" aria-label="Anchor">#</a><span class="SemanticString">08　轻载实验：占空比不变，输出为什么升高？</span></h2><p class="Paragraph ">把第 04 节 Buck 的负载从 <span class="equation-inline">6\,\Omega</span> 换成 <span class="equation-inline">72\,\Omega</span>，保持输入 <span class="equation-inline">48\,\mathrm{V}</span>、占空比 <span class="equation-inline">0.25</span> 和开关频率 <span class="equation-inline">100\,\mathrm{kHz}</span> 不变。先断开调压反馈，只看固定 PWM 下的理想稳态。</p><p class="Paragraph ">如果输出仍是 <span class="equation-inline">12\,\mathrm{V}</span>，负载电流就只有 <span class="equation-inline">0.167\,\mathrm{A}</span>。套用连续导通时的三角波，谷值将降到 <span class="equation-inline">-0.283\,\mathrm{A}</span>。续流二极管无法让电流反向，因此这个假设不成立。</p><p class="Paragraph ">用 <span class="equation-inline">\delta</span> 表示二极管导通时间占整个周期的比例。电感电流从零上升到峰值，再下降到零，剩余时间由输出电容单独供电。由上升、下降两段的斜率和三角形面积得到</p><div class="Equation"><div class="equation-block">I_{\mathrm{pk}}=\frac{(V_{\mathrm{in}}-V_o)D}{Lf_s},\qquad
+\delta=D\frac{V_{\mathrm{in}}-V_o}{V_o},\qquad
+\frac{V_o}{R}=\frac{I_{\mathrm{pk}}}{2}(D+\delta).</div></div><p class="Paragraph ">代入参数，取正根得 <span class="equation-inline">V_o=18\,\mathrm{V}</span>。现在可以按时间逐段核对波形。</p><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">周期内的时间</td><td class="Table__Cell">电感电压</td><td class="Table__Cell">电感电流</td></tr><tr><td class="Table__Cell">0 至 2.50 µs</td><td class="Table__Cell">+30 V</td><td class="Table__Cell">从 0 升至 0.75 A</td></tr><tr><td class="Table__Cell">2.50 至 6.67 µs</td><td class="Table__Cell">−18 V</td><td class="Table__Cell">从 0.75 A 降至 0</td></tr><tr><td class="Table__Cell">6.67 至 10 µs</td><td class="Table__Cell">0 V</td><td class="Table__Cell">保持为零，开关和二极管均截止</td></tr></table></div>
+<p class="Paragraph ">三角形的面积除以周期得到 <span class="equation-inline">0.25\,\mathrm{A}</span>，恰好等于 <span class="equation-inline">18/72\,\mathrm{A}</span>。如果换成闭环稳压电源，控制器可以缩短导通时间或跳过部分脉冲，轻载输出就不一定升到 18 V。</p><p class="Paragraph ">同样的方法也能判断 Boost 的临界负载。第 06 节中电感纹波为 <span class="equation-inline">0.6\,\mathrm{A}</span>，临界时平均电感电流为 <span class="equation-inline">0.3\,\mathrm{A}</span>。只有关断阶段向输出送电，所以临界输出电流为 <span class="equation-inline">(1-D)\times0.3=0.15\,\mathrm{A}</span>，对应 <span class="equation-inline">R_{\mathrm{crit}}=160\,\Omega</span>。</p><h2 id="heading-448d01f06c398144ac4cce18a095526d" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c398144ac4cce18a095526d" aria-label="Anchor">#</a><span class="SemanticString">09　从纹波指标反推元件参数</span></h2><p class="Paragraph ">沿用前面的两个 24 W 工作点。假设电感电流峰峰值最多为平均值的 30%，输出电压峰峰值最多为额定值的 0.5%。两例平均电感电流都是 2 A，因此允许的电流纹波都是 0.6 A。用第 03 至 06 节的公式反算，先忽略 ESR 和寄生参数。</p><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">设计量</td><td class="Table__Cell">Buck，48 V 降至 12 V</td><td class="Table__Cell">Boost，12 V 升至 24 V</td></tr><tr><td class="Table__Cell">允许的输出纹波</td><td class="Table__Cell">60 mV</td><td class="Table__Cell">120 mV</td></tr><tr><td class="Table__Cell">最小电感</td><td class="Table__Cell">36 × 0.25 / (0.6 × 100 kHz) = 150 µH</td><td class="Table__Cell">12 × 0.5 / (0.6 × 100 kHz) = 100 µH</td></tr><tr><td class="Table__Cell">按 0.6 A 纹波计算的最小输出电容</td><td class="Table__Cell">12.5 µF</td><td class="Table__Cell">约 41.7 µF</td></tr><tr><td class="Table__Cell">按上述电感计算的峰值电流</td><td class="Table__Cell">2.3 A</td><td class="Table__Cell">2.3 A</td></tr><tr><td class="Table__Cell">开关管理想关断电压</td><td class="Table__Cell">48 V</td><td class="Table__Cell">24 V</td></tr><tr><td class="Table__Cell">二极管理想反向电压</td><td class="Table__Cell">48 V</td><td class="Table__Cell">24 V</td></tr></table></div>
+<p class="Paragraph ">回看原来的 100 µH 电感，Buck 的电流纹波占平均值的 45%，Boost 刚好为 30%。即便两路的输出电压纹波都达标，Buck 仍需增大电感才能满足新增的电流纹波指标。</p><p class="Paragraph ">实际选型还要检查输入电压范围、频率偏差和满载温升。电感要核对峰值电流下的电感量与饱和特性，陶瓷电容要看直流偏压下的有效容量。以 Boost 为例，标称 47 µF 的电容若在 24 V 下只剩 30 µF，单算电荷变化就有约 167 mV 的纹波，已经超过 120 mV。表中的理想阻断电压也没有计入开关尖峰。</p><h2 id="heading-448d01f06c39816191b1cd9dafad65ee" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c39816191b1cd9dafad65ee" aria-label="Anchor">#</a><span class="SemanticString">10　从占空比到移相与调频</span></h2><p class="Paragraph ">桥的输出电压已经翻转，电感电流为什么还沿原方向流动？</p><p class="Paragraph ">如果两端必须电气隔离，就需要重新考虑能量怎样跨过变压器。以双有源桥（DAB）和 LLC 谐振变换器为例，观察波形时可以先找出控制器正在改变哪个时间量。</p><h3 id="heading-448d01f06c3981a08d3dc68901113af5" class="Heading Heading--3 "><a class="Anchor" href="#heading-448d01f06c3981a08d3dc68901113af5" aria-label="Anchor">#</a><span class="SemanticString">DAB：两个方波错开多久？</span></h3><div class="Image Image--Normal Circuit"><figure><img src="../../assets/circuits/78273752d9d4dfaf37f70c63e7fff2e92dbec2c488b91066f53d4d846c736210.svg" alt="电路图" loading="lazy"></figure></div><details class="WaveSource"><summary>绘图源码</summary><pre class="Code CircuitSource"><code class="language-latex">\begin{circuitikz}[american]
+  \draw (0,0) to[V,invert,l=$v_1$] (0,3) to[L,l=$L_s$] (6,3)
+    to[V,l=$v_2&#39;$] (6,0) -- (0,0);
+  \draw[-&gt;] (0.4,3.4) -- (1.7,3.4) node[midway,above] {$i_L$};
+\end{circuitikz}</code></pre></details><p class="Paragraph ">这是折算到原边的等效电路。左右两个电压源分别代表两座桥的方波输出，变压器的匝数比已计入右侧电压。沿箭头方向，电感电压等于左侧电压减去右侧电压。</p><p class="Paragraph ">在单移相控制下，两侧全桥各自产生约 50% 占空比的双极性方波。把副边电压折算到原边，记为 <span class="equation-inline">v_2&#39;</span>，两桥之间的等效串联电感为 <span class="equation-inline">L_s</span>。沿原边到副边取电流正方向，则</p><div class="Equation"><div class="equation-block">\frac{\mathrm{d}i_L}{\mathrm{d}t}=\frac{v_1-v_2&#39;}{L_s}.</div></div><p class="Paragraph ">假设两侧折算后的方波幅值均为 48 V，<span class="equation-inline">L_s=20\,\mu\mathrm{H}</span>。两桥同极性时，电感电压为零，电流保持不变。若原边已切换至 +48 V，副边仍为 −48 V，电流就以 <span class="equation-inline">4.8\,\mathrm{A}/\mu\mathrm{s}</span> 上升。这个区间持续 0.5 µs，电流便增加 2.4 A。改变两桥的先后顺序可以反转平均功率方向。</p><pre class="Code"><code class="language-json">{
+  &quot;plot&quot;: &quot;waveform&quot;,
+  &quot;title&quot;: &quot;两座桥相差 0.5 µs&quot;,
+  &quot;xlabel&quot;: &quot;时间 (µs)&quot;,
+  &quot;ylabel&quot;: &quot;折算电压 (V)&quot;,
+  &quot;series&quot;: [
+    {
+      &quot;name&quot;: &quot;原边&quot;,
+      &quot;x&quot;: [
+        0,
+        5,
+        5,
+        10
+      ],
+      &quot;y&quot;: [
+        48,
+        48,
+        -48,
+        -48
+      ]
+    },
+    {
+      &quot;name&quot;: &quot;副边折算值&quot;,
+      &quot;x&quot;: [
+        0,
+        0.5,
+        0.5,
+        5.5,
+        5.5,
+        10
+      ],
+      &quot;y&quot;: [
+        -48,
+        -48,
+        48,
+        48,
+        -48,
+        -48
+      ]
+    },
+    {
+      &quot;name&quot;: &quot;电感电压&quot;,
+      &quot;x&quot;: [
+        0,
+        0.5,
+        0.5,
+        5,
+        5,
+        5.5,
+        5.5,
+        10
+      ],
+      &quot;y&quot;: [
+        96,
+        96,
+        0,
+        0,
+        -96,
+        -96,
+        0,
+        0
+      ]
+    }
+  ]
+}</code></pre><p class="Paragraph ">先看两路方波的边沿，再单独显示电感电压。只有两桥极性相反的两段时间，电流才改变。重合的线可以点击图例分别查看。</p><h3 id="heading-448d01f06c3981e4a1dcd61b9720d031" class="Heading Heading--3 "><a class="Anchor" href="#heading-448d01f06c3981e4a1dcd61b9720d031" aria-label="Anchor">#</a><span class="SemanticString">LLC：开关频率离谐振点有多远？</span></h3><p class="Paragraph ">LLC 的谐振腔包含谐振电感 <span class="equation-inline">L_r</span>、谐振电容 <span class="equation-inline">C_r</span> 和励磁电感 <span class="equation-inline">L_m</span>。先用串联支路确定一个频率基准。</p><div class="Equation"><div class="equation-block">f_r=\frac{1}{2\pi\sqrt{L_rC_r}}.</div></div><p class="Paragraph ">取 <span class="equation-inline">L_r=10\,\mu\mathrm{H}</span>、<span class="equation-inline">C_r=100\,\mathrm{nF}</span>，得到 <span class="equation-inline">f_r\approx159\,\mathrm{kHz}</span>。典型 LLC 保持桥臂驱动占空比接近 50%，通过调节开关频率改变增益。要判断某一频率能否稳压，还需结合变压器匝比、励磁电感和负载查看增益曲线。</p><p class="Paragraph ">读波形时，Buck 和 Boost 先量单个周期里的导通时间，单移相 DAB 先量两桥对应边沿的时间差，调频 LLC 则先量周期，再换算为 <span class="equation-inline">f_s/f_r</span>。三者都能回到同一个问题——电感在每一段时间里承受多大的电压，电流因此改变多少？</p><h2 id="heading-448d01f06c398185b825da1c8bdd6665" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c398185b825da1c8bdd6665" aria-label="Anchor">#</a><span class="SemanticString">11　DAB 的回流：电源为什么会短暂地收到能量？</span></h2><p class="Paragraph ">沿用第 10 节的例子。两桥方波幅值折算后都是 48 V，串联电感为 20 µH，开关频率为 100 kHz。原边比副边早翻转 0.5 µs。忽略死区和损耗，假设电感电流正负半周对称。</p><p class="Paragraph ">先把原边桥看成一个会双向传递能量的端口。规定电流从原边桥流出为正，原边输出的瞬时功率为 <span class="equation-inline">p_1=v_1 i_L</span>。当原边电压为正，电流却流回原边桥时，功率为负。把这一小段负功率在时间上累加，就得到返回原边的能量。</p><h3 id="heading-448d01f06c3981409418da4b6483f79b" class="Heading Heading--3 "><a class="Anchor" href="#heading-448d01f06c3981409418da4b6483f79b" aria-label="Anchor">#</a><span class="SemanticString">跟着前半个周期走一遍</span></h3><p class="Paragraph ">原边刚从 −48 V 翻到 +48 V 时，副边还没翻转。两桥电压相减得到 +96 V。第 10 节算出电流在这段时间增加 2.4 A，随后两桥同极性，电流保持不变。由于半周期末的电流与起点大小相等、方向相反，起点必然是 −1.2 A，终点是 +1.2 A。</p><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">时间</td><td class="Table__Cell">电感电压</td><td class="Table__Cell">电感电流</td><td class="Table__Cell">原边端口发生了什么</td></tr><tr><td class="Table__Cell">0 至 0.25 µs</td><td class="Table__Cell">+96 V</td><td class="Table__Cell">−1.2 A 升到 0</td><td class="Table__Cell">电流流回原边，电感释放能量</td></tr><tr><td class="Table__Cell">0.25 至 0.5 µs</td><td class="Table__Cell">+96 V</td><td class="Table__Cell">0 升到 +1.2 A</td><td class="Table__Cell">原边送出能量，电感储能增加</td></tr><tr><td class="Table__Cell">0.5 至 5 µs</td><td class="Table__Cell">0 V</td><td class="Table__Cell">保持 +1.2 A</td><td class="Table__Cell">原边持续向副边送电</td></tr></table></div>
+<p class="Paragraph ">最后一行最容易看错。电感两端电压为零，只说明电流不再变化。此时原边桥输出仍为 48 V，电流仍为 1.2 A，传输功率正好是 57.6 W。</p><pre class="Code"><code class="language-json">{
+  &quot;plot&quot;: &quot;waveform&quot;,
+  &quot;title&quot;: &quot;同一只电感，两种移相时间&quot;,
+  &quot;xlabel&quot;: &quot;时间 (µs)&quot;,
+  &quot;ylabel&quot;: &quot;电流 (A)&quot;,
+  &quot;series&quot;: [
+    {
+      &quot;name&quot;: &quot;移相 0.5 µs&quot;,
+      &quot;x&quot;: [
+        0,
+        0.25,
+        0.5,
+        5,
+        5.25,
+        5.5,
+        10
+      ],
+      &quot;y&quot;: [
+        -1.2,
+        0,
+        1.2,
+        1.2,
+        0,
+        -1.2,
+        -1.2
+      ]
+    },
+    {
+      &quot;name&quot;: &quot;移相 0.1 µs&quot;,
+      &quot;x&quot;: [
+        0,
+        0.05,
+        0.1,
+        5,
+        5.05,
+        5.1,
+        10
+      ],
+      &quot;y&quot;: [
+        -0.24,
+        0,
+        0.24,
+        0.24,
+        0,
+        -0.24,
+        -0.24
+      ]
+    }
+  ]
+}</code></pre><p class="Paragraph ">先沿大幅度曲线走完一个周期。5 µs 后电流开始下降，到 5.25 µs 才过零。缩短移相时间后斜率相同，但上升和下降的时间都缩短了。</p><h3 id="heading-448d01f06c3981249dcfc133ce202cb1" class="Heading Heading--3 "><a class="Anchor" href="#heading-448d01f06c3981249dcfc133ce202cb1" aria-label="Anchor">#</a><span class="SemanticString">回流了多少？真正送过去多少？</span></h3><pre class="Code"><code class="language-json">{
+  &quot;plot&quot;: &quot;waveform&quot;,
+  &quot;title&quot;: &quot;放大换向后的第一个微秒&quot;,
+  &quot;xlabel&quot;: &quot;时间 (µs)&quot;,
+  &quot;ylabel&quot;: &quot;原边功率 (W)&quot;,
+  &quot;series&quot;: [
+    {
+      &quot;name&quot;: &quot;原边瞬时功率&quot;,
+      &quot;x&quot;: [
+        0,
+        0.25,
+        0.5,
+        1
+      ],
+      &quot;y&quot;: [
+        -57.6,
+        0,
+        57.6,
+        57.6
+      ]
+    },
+    {
+      &quot;name&quot;: &quot;零功率参考&quot;,
+      &quot;x&quot;: [
+        0,
+        1
+      ],
+      &quot;y&quot;: [
+        0,
+        0
+      ]
+    }
+  ]
+}</code></pre><p class="Paragraph ">看零线下方的三角形。底边是 0.25 µs，高是 57.6 W。用瓦乘微秒，得到的面积单位正好是微焦耳。</p><p class="Paragraph ">前 0.25 µs 内，原边功率从 −57.6 W 线性升到零。画在功率图上，零线下方是一个三角形。取它的面积大小，就得到这一次回流的能量。</p><div class="Equation"><div class="equation-block">E_{\mathrm{back}}=\frac{1}{2}\times57.6\,\mathrm{W}\times0.25\,\mu\mathrm{s}=7.2\,\mu\mathrm{J}</div></div><p class="Paragraph ">后半周期的电压和电流同时反向，功率波形重复一次。每周期有两块这样的三角形，因此原边平均回流功率为 <span class="equation-inline">2\times7.2\,\mu\mathrm{J}/10\,\mu\mathrm{s}=1.44\,\mathrm{W}</span>。</p><p class="Paragraph ">计算净传输功率时，前两个等面积的正负三角形互相抵消。每半周期剩下 4.5 µs 的正功率平台，平均净传输功率为 <span class="equation-inline">57.6\times4.5/5=51.84\,\mathrm{W}</span>。</p><p class="Paragraph "><strong>这 1.44 W 会全部变成热吗？</strong> 能量已经返回原边。真正造成额外发热的是往返电流流过绕组和开关管电阻时产生的损耗。即使净传输功率很小，电流有效值也可能很大。</p><h2 id="heading-448d01f06c3981f49049d56600e52e5b" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981f49049d56600e52e5b" aria-label="Anchor">#</a><span class="SemanticString">12　PSFB、DAB、CLLC 的软开关边界</span></h2><p class="Paragraph ">先看桥的位置。PSFB 调整同一座桥的两个桥臂，DAB 调整变压器两侧的两座桥，双向 CLLC 则在变压器两侧都布置谐振元件。</p><h3 id="heading-448d01f06c3981de91c8e1f378ab6bfb" class="Heading Heading--3 "><a class="Anchor" href="#heading-448d01f06c3981de91c8e1f378ab6bfb" aria-label="Anchor">#</a><span class="SemanticString">PSFB：两条桥臂错开，绕组才得到电压脉冲</span></h3><p class="Paragraph ">回到前置知识里的 A、B 两点。若两个桥臂同步动作，A 和 B 同时为高或同时为低，绕组电压始终为零。让 B 晚一点翻转，A 和 B 就会短暂处于不同电位。调节这段时间，就能改变送到副边的有效电压脉宽。</p><p class="Paragraph ">当 A 和 B 又回到同一电位时，原边电流可能还在桥内循环。这个电流会带来导通损耗，也能帮助开关管的输出电容充放电。轻载时，传统 PSFB 的滞后桥臂常常先失去零电压开通条件，因为换向时可用的电感储能较少。传统二极管整流的 PSFB 通常只能单向送电。</p><h3 id="heading-448d01f06c39816897f3c71958c7dc95" class="Heading Heading--3 "><a class="Anchor" href="#heading-448d01f06c39816897f3c71958c7dc95" aria-label="Anchor">#</a><span class="SemanticString">DAB：少一点回流，为什么有时反而更难开通？</span></h3><p class="Paragraph ">在第 11 节的电压匹配条件下，把移相时间由 0.5 µs 减到 0.1 µs，电流变化量从 2.4 A 减到 0.48 A，换相时的电流幅值也从 1.2 A 减到 0.24 A。负功率三角形变小了，可用于搬移电荷的电流也变小了。</p><p class="Paragraph ">假设某个桥臂完成一次换向需要搬移 60 nC 的总电荷，死区为 100 ns。先假定电流方向正确且在死区内近似不变，估算需要的电流大小。</p><div class="Equation"><div class="equation-block">I_{\mathrm{req}}\approx\frac{Q_{\mathrm{comm}}}{t_{\mathrm{dead}}}
+=\frac{60\,\mathrm{nC}}{100\,\mathrm{ns}}=0.6\,\mathrm{A}</div></div><p class="Paragraph ">在这个简化模型中，1.2 A 足够，0.24 A 只来得及搬移 24 nC。这个分界就是理解软开关边界的起点。实际还要分别检查各桥臂的电流方向、电压相关的输出电荷和死区内的电流变化。最终看目标管开通前，漏源电压是否已经降到接近零。</p><pre class="Code"><code class="language-json">{
+  &quot;plot&quot;: &quot;waveform&quot;,
+  &quot;title&quot;: &quot;100 ns 死区内能搬移多少电荷？&quot;,
+  &quot;xlabel&quot;: &quot;死区内时间 (ns)&quot;,
+  &quot;ylabel&quot;: &quot;电荷 (nC)&quot;,
+  &quot;series&quot;: [
+    {
+      &quot;name&quot;: &quot;1.2 A&quot;,
+      &quot;x&quot;: [
+        0,
+        50,
+        100
+      ],
+      &quot;y&quot;: [
+        0,
+        60,
+        120
+      ]
+    },
+    {
+      &quot;name&quot;: &quot;0.24 A&quot;,
+      &quot;x&quot;: [
+        0,
+        100
+      ],
+      &quot;y&quot;: [
+        0,
+        24
+      ]
+    },
+    {
+      &quot;name&quot;: &quot;所需电荷&quot;,
+      &quot;x&quot;: [
+        0,
+        100
+      ],
+      &quot;y&quot;: [
+        60,
+        60
+      ]
+    }
+  ]
+}</code></pre><p class="Paragraph ">斜线表示恒流假设下可提供的电荷量。1.2 A 仅需 50 ns 即达到目标，后续延长线表示可用余量。0.24 A 到死区结束仍未达到目标。</p><p class="Paragraph ">如果电池电压变化，折算后的两桥电压也可能不再相等。比如同极性时一侧是 48 V，另一侧是 40 V，电感上仍有 8 V。第 11 节中的水平线会变成斜线，此时不能再用同一组对称三角形计算回流。</p><h3 id="heading-448d01f06c3981db82efeb3ab479e7cd" class="Heading Heading--3 "><a class="Anchor" href="#heading-448d01f06c3981db82efeb3ab479e7cd" aria-label="Anchor">#</a><span class="SemanticString">CLLC：为什么电流过零了，整流管还要及时关断？</span></h3><div class="Image Image--Normal Circuit"><figure><img src="../../assets/circuits/fcdfa6c1bf87f57c8b978932326be223921622354d2f6814bbcfabcf7fbf664b.svg" alt="电路图" loading="lazy"></figure></div><details class="WaveSource"><summary>绘图源码</summary><pre class="Code CircuitSource"><code class="language-latex">\begin{circuitikz}[american]
+  \draw (0,0) to[V,invert,l=$v_1$] (0,3) to[L,l=$L_{r1}$] (2.5,3)
+    to[C,l=$C_{r1}$] (5,3) to[C,l=$C_{r2}&#39;$] (7.5,3)
+    to[L,l=$L_{r2}&#39;$] (10,3) to[V,l=$v_2&#39;$] (10,0) -- (0,0);
+  \draw (5,3) to[L,l=$L_m$, *-*] (5,0);
+\end{circuitikz}</code></pre></details><p class="Paragraph ">这是折算到原边的 CLLC 等效电路。沿上方导线从左往右看，左右两侧各有一组串联谐振电感和电容，中间向下的支路是变压器励磁电感。带撇号的量已折算到原边，实际电路两侧保持电气隔离。</p><p class="Paragraph ">先看从充电器向电池送电的方向。原边全桥产生交变电压，谐振电感和电容塑造电流波形，副边用受控开关把交流电变成流向电池的直流电，这叫同步整流。双向 CLLC 的两侧都有谐振支路和有源桥，反向送电时两侧可以互换驱动与整流角色。</p><p class="Paragraph ">假设副边电流正在下降。它降到零时，本次正向送电已经结束。如果同步整流管仍然导通，电流可能越过零点，短暂地从电池流回谐振腔。举例说，过零附近的电流斜率为 −5 A/µs，实际关断晚了 0.2 µs，关断前的反向电流就会达到约 1 A。</p><p class="Paragraph ">这里要分开看两个时刻。驱动侧开通时检查管子两端的电压，整流侧关断时检查流过管子的电流。仅知道开关频率低于谐振频率，还无法确定两侧都实现了软开关。</p><pre class="Code"><code class="language-json">{
+  &quot;plot&quot;: &quot;waveform&quot;,
+  &quot;title&quot;: &quot;同步整流管晚关了 0.2 µs&quot;,
+  &quot;xlabel&quot;: &quot;相对过零时刻 (µs)&quot;,
+  &quot;ylabel&quot;: &quot;整流管电流 (A)&quot;,
+  &quot;series&quot;: [
+    {
+      &quot;name&quot;: &quot;延迟关断前&quot;,
+      &quot;x&quot;: [
+        -0.2,
+        0,
+        0.2
+      ],
+      &quot;y&quot;: [
+        1,
+        0,
+        -1
+      ]
+    },
+    {
+      &quot;name&quot;: &quot;过零即关断&quot;,
+      &quot;x&quot;: [
+        0,
+        0.2
+      ],
+      &quot;y&quot;: [
+        0,
+        0
+      ]
+    }
+  ]
+}</code></pre><p class="Paragraph ">把过零时刻设为 0。只看右半边，两条线之间的三角形表示延迟关断导致的反向电荷，约为 0.1 µC。</p><h3 id="heading-448d01f06c398114bddbc42bef2255c4" class="Heading Heading--3 "><a class="Anchor" href="#heading-448d01f06c398114bddbc42bef2255c4" aria-label="Anchor">#</a><span class="SemanticString">看波形时，先遮住公式</span></h3><ol class="NumberedListWrapper">
+<li class="NumberedList ">找到电压翻转的时刻，读出这一刻的电流方向。</li><li class="NumberedList ">看端口电压与电流是否异号。异号区间表示该端口正在接收能量。</li><li class="NumberedList ">放大死区，查看即将开通的管子是否已经完成电压转换。</li><li class="NumberedList ">在同步整流侧标出电流过零点，再与实际关断时刻比较。</li></ol>
+<p class="Paragraph ">如果只记住一个区别，记住测量对象。判断回流看端口功率，判断软开关看单只器件切换瞬间的电压和电流。</p><h2 id="heading-448d01f06c3981158f8bd0a5967d9948" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981158f8bd0a5967d9948" aria-label="Anchor">#</a><span class="SemanticString">延伸阅读</span></h2><ul class="BulletedListWrapper">
+<li class="BulletedList ">TI · Buck 功率级参数计算</li><li class="BulletedList ">TI · Boost 功率级参数计算</li><li class="BulletedList ">TI · 移相全桥、DAB 与 LLC 的比较</li></ul>
+<p class="Paragraph "></p><p class="Paragraph ">专题参考：WenZhenJian-EE · 双向隔离 DC-DC（PSFB / DAB / CLLC）软开关边界与回流功率分析</p><p class="Paragraph "></p><a class="ChildLink" href="../../subpages/444d01f06c398096a483d04b3efefcd3/448d01f06c3981a1b06eff4fa9e22b7d.html"><span aria-hidden="true">📄</span><span class="ChildLink__Title">前置知识｜从四只开关读懂隔离型 DC-DC 波形</span><span class="ChildLink__Preview">先想一个问题。电池给出的是直流电压，变压器需要交变的磁通。中间缺了哪一步？ 1　让直流电压交替换向 把变压器原边绕组的两端叫作 A 和 B。每一端都有一个上管接到电源正极、一个下管接到负极，这一对开关叫一个桥臂。两个桥臂共四只开关，组成全桥。以负极为 0 V，电源为 48 V。 \begin{cir...</span></a><a class="ChildLink" href="../../subpages/444d01f06c398096a483d04b3efefcd3/448d01f06c39819b97ece1e088256b9b.html"><span aria-hidden="true">📄</span><span class="ChildLink__Title">零基础电路入门｜从电池、开关和电阻开始</span><span class="ChildLink__Preview">先看一个最小的电路。电源标着 6 V，开关还没合上。此时电路里有没有电压？有没有电流？读完第一节，你就可以分别回答这两个问题。 1　从一条闭合的路开始 把一个理想的 6 V 电源、开关 S、电阻 R 和导线接成一圈。这里用电阻代表消耗电能的负载。图中的箭头表示开关闭合后的约定电流方向。 \begin...</span></a><p class="Paragraph "></p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
   <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
@@ -688,6 +926,9 @@ M_{\mathrm{Boost}}=\frac{V_o}{V_{\mathrm{in}}}&amp;=\frac{1}{1-D}.
 
 <script defer src="..&#x2F;../assets/wavedrom/json5.min.js"></script>
 
+
+<script defer src="..&#x2F;../assets/plotly/plotly-basic.min.js"></script>
+<script defer src="..&#x2F;../assets/plotly/signals.js"></script>
 
 
 <script defer src="..&#x2F;../assets/svgjs/svg.min.js"></script>
