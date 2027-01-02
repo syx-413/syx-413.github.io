@@ -522,7 +522,7 @@ cargo install cargo...">
 </header>
 
   <main class="PageRoot">
-    <p class="Paragraph ">参考：https://esp-rs.github.io/book/introduction.https</p><p class="Paragraph "></p><p class="Paragraph ">安装前置依赖: 不需要先安装 <code>esp-idf</code>，后续构建 std 应用时会自动下载和安装 <code>esp-idf</code>。</p><p class="Paragraph "></p><pre class="Code"><code class="language-bash"># 提供 cargo generate 子命令
+    <p class="Paragraph ">参考：<a class="RichLink" href="https://esp-rs.github.io/book/introduction.https" target="_blank" rel="noopener noreferrer">https://esp-rs.github.io/book/introduction.https</a></p><p class="Paragraph "></p><p class="Paragraph "><a class="RichLink" href="https://github.com/esp-rs/esp-idf-template?tab=readme-ov-file#prerequisites" target="_blank" rel="noopener noreferrer">安装前置依赖</a>: 不需要先安装 <code>esp-idf</code>，后续构建 std 应用时会自动下载和安装 <code>esp-idf</code>。</p><p class="Paragraph "></p><pre class="Code"><code class="language-bash"># 提供 cargo generate 子命令
 cargo install cargo-generate
 
 # A tool that forwards linker arguments to the actual linker that is also given as an argument to
@@ -576,7 +576,7 @@ export PATH=&quot;/Users/alizj/.rustup/toolchains/esp/xtensa-esp-elf/esp-13.2.0_
 zj@a:~/esp$ grep esp ~/.bashrc
 alias export_idf=&#39;. $HOME/esp/esp-idf/export.sh&#39;
 alias export_esp=&#39;. $HOME/esp/export-esp.sh&#39; </code></pre><p class="Paragraph ">后续每次使用 esp-rs 前都需要 <code>source ~/esp/export-esp.sh</code> 脚本。</p><h2 id="heading-ee9d01f06c3983ba828801daa7cd4a89" class="Heading Heading--2 "><a class="Anchor" href="#heading-ee9d01f06c3983ba828801daa7cd4a89" aria-label="Anchor">#</a><span class="SemanticString">修正 esp toolchain 缺失 rust-analyzer 的问题</span></h2><p class="Paragraph ">esp 是 espup 安装的自定义 toolchain，不包含 rust-analyzer，需要建一个软链接：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">https://www.reddit.com/r/rust/comments/13d2tls/rustanalyzer_and_toolchain_for_esp/</li></ul>
+<li class="BulletedList "><a class="RichLink" href="https://www.reddit.com/r/rust/comments/13d2tls/rustanalyzer_and_toolchain_for_esp/" target="_blank" rel="noopener noreferrer">https://www.reddit.com/r/rust/comments/13d2tls/rustanalyzer_and_toolchain_for_esp/</a></li></ul>
 <p class="Paragraph "></p><pre class="Code"><code class="language-bash">zj@a:~$ rustup component add rust-analyzer
 info: downloading component &#39;rust-analyzer&#39;
 info: installing component &#39;rust-analyzer&#39;
@@ -595,7 +595,7 @@ total 96M
 -rwxr-xr-x 1 alizj  11M  5  5 12:11 rustdoc*
 -rwxr-xr-x 1 alizj 6.3M  5  5 12:11 rustfmt*
 
-zj@a:~/docs$ ln -sf ~/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rust-analyzer ~/.rustup/toolchains/esp/bin/rust-analyzer</code></pre><p class="Paragraph ">也可以从 esp-rs/rust 源码编译安装 <code>rust-analyer</code>:</p><pre class="Code"><code class="language-bash"># 在 --tools 中指定 rust-analyzer 来编译安装 esp32 使用的 rust-analyzer
+zj@a:~/docs$ ln -sf ~/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rust-analyzer ~/.rustup/toolchains/esp/bin/rust-analyzer</code></pre><p class="Paragraph ">也可以从 <a class="RichLink" href="https://github.com/esp-rs/rust/tree/esp-1.76.0.0/src/tools/rust-analyzer" target="_blank" rel="noopener noreferrer">esp-rs/rust</a> 源码编译安装 <code>rust-analyer</code>:</p><pre class="Code"><code class="language-bash"># 在 --tools 中指定 rust-analyzer 来编译安装 esp32 使用的 rust-analyzer
 ./configure --experimental-targets=Xtensa --release-channel=nightly --enable-extended
   --tools=clippy,cargo,rustfmt,rust-analyzer --enable-lld </code></pre><p class="Paragraph "></p><p class="Paragraph "><code>espup </code>安装的内容位于 <code>~/.espup</code> 目录下，主要包含如下内容：</p><ul class="BulletedListWrapper">
 <li class="BulletedList "><code>Espressif Rust fork</code> with support for Espressif targets</li><li class="BulletedList "><code>nightly toolchain</code> with support for RISC-V targets</li><li class="BulletedList "><code>LLVM fork</code> with support for Xtensa targets</li><li class="BulletedList "><code>GCC toolchain</code> that links the final binary</li></ul>

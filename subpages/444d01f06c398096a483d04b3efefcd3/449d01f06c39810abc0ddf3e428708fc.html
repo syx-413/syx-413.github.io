@@ -552,7 +552,7 @@
   ]
 }</code></pre><h2 id="heading-449d01f06c3981e2ac04ddda796192fb" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c3981e2ac04ddda796192fb" aria-label="Anchor">#</a><span class="SemanticString">3　输出稳住了，磁芯为什么仍可能饱和？</span></h2><p class="Paragraph ">正激有两个要分别检查的量。输出电感的伏秒平衡决定稳态输出，原边绕组的伏秒平衡决定磁通能否每周期回到起点。原边电压的积分给出磁通密度变化：</p><div class="Equation"><div class="equation-block">\Delta B=\frac{1}{N_p A_e}\int v_p(t)\,\mathrm{d}t</div></div><p class="Paragraph "><span class="equation-inline">A_e</span> 为磁芯有效截面积。若单管正激采用与原边等匝、回接输入的复位绕组，导通加 +48 V，复位加 −48 V。上例需要 3.75 µs 完成复位，还剩 2.50 µs。此时输出电感仍在续流。</p><p class="Paragraph ">若改用 1∶1 的原副边匝比，同样输出只需 25% 占空比。反过来，若把副边匝数减到原边的一半，就需要 50%，恰好用完整个周期，没有复位余量。这个 50% 上限只适用于这里的等匝复位条件。有源钳位等方案要按实际复位电压重新计算。</p><h2 id="heading-449d01f06c39819dbbcbd234819a47f5" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c39819dbbcbd234819a47f5" aria-label="Anchor">#</a><span class="SemanticString">4　拿到波形后按什么顺序看？</span></h2><ol class="NumberedListWrapper">
 <li class="NumberedList ">对齐主开关驱动与副边主整流电流，判断送能发生在哪一段。</li><li class="NumberedList ">反激先找副边电流是否提前归零，再分清关断平台和漏感尖峰。</li><li class="NumberedList ">正激把原边复位结束与输出续流结束分别标出来。若励磁电流逐周期爬高，检查原边正负伏秒面积及磁通峰值。</li></ol>
-<p class="Paragraph ">原理图可对照 TI · 隔离电源拓扑及取舍 和 ADI · 从反激、正激到桥式电源。</p>
+<p class="Paragraph ">原理图可对照 <a class="RichLink" href="https://www.ti.com/lit/an/snva603/snva603.pdf" target="_blank" rel="noopener noreferrer">TI · 隔离电源拓扑及取舍</a> 和 <a class="RichLink" href="https://www.analog.com/en/resources/technical-articles/smart-hardware-eng-can-easily-design-power-supp.html" target="_blank" rel="noopener noreferrer">ADI · 从反激、正激到桥式电源</a>。</p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
   <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>

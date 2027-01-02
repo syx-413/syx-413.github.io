@@ -750,7 +750,7 @@ or from the &quot;/Users/alizj/code/esp32/mycmake/build&quot; directory
  python -m esptool --chip esp32 -b 460800 --before default_reset --after hard_reset write_flash &quot;@flash_args&quot;
 
 # 构建的产物位于 build 目录下 。</code></pre><p class="Paragraph ">烧录到设备 flash</p><p class="Paragraph ">Copy</p><pre class="Code"><code class="language-bash">idf.py -p /dev/cu.usbmodem2101 flash monitor</code></pre><p class="Paragraph ">参考:</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">esp-idf-template 的 cmake 文档;</li><li class="NumberedList ">Integrating a Rust Component into an ESP-IDF Project</li></ol>
+<li class="NumberedList "><a class="RichLink" href="https://github.com/esp-rs/esp-idf-template/blob/master/README-cmake.md" target="_blank" rel="noopener noreferrer">esp-idf-template 的 cmake 文档</a>;</li><li class="NumberedList "><a class="RichLink" href="https://github.com/esp-rs/esp-idf-template/blob/master/README-cmake-details" target="_blank" rel="noopener noreferrer">Integrating a Rust Component into an ESP-IDF Project</a></li></ol>
 
   </main>
   <nav class="PostNav" aria-label="文章导航">
