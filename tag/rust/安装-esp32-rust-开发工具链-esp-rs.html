@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -513,16 +510,20 @@ cargo install cargo...">
       <time datetime="2024-09-02T14:55:00+08:00">2024-09-02</time>
     
     
-      <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+      
+        <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+      
     
-      <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
+        <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <p class="Paragraph ">参考：<a class="RichLink" href="https://esp-rs.github.io/book/introduction.https" target="_blank" rel="noopener noreferrer">https://esp-rs.github.io/book/introduction.https</a></p><p class="Paragraph "></p><p class="Paragraph "><a class="RichLink" href="https://github.com/esp-rs/esp-idf-template?tab=readme-ov-file#prerequisites" target="_blank" rel="noopener noreferrer">安装前置依赖</a>: 不需要先安装 <code>esp-idf</code>，后续构建 std 应用时会自动下载和安装 <code>esp-idf</code>。</p><p class="Paragraph "></p><pre class="Code"><code class="language-bash"># 提供 cargo generate 子命令
+    <p class="Paragraph " id="block-b1ed01f06c3982df80a58123acfa02e7">参考：<a class="RichLink" href="https://esp-rs.github.io/book/introduction.https" target="_blank" rel="noopener noreferrer">https://esp-rs.github.io/book/introduction.https</a></p><p class="Paragraph " id="block-062d01f06c3982538bc281c1c7ebcd09"></p><p class="Paragraph " id="block-4c4d01f06c3982b0b5d181b0ac184173"><a class="RichLink" href="https://github.com/esp-rs/esp-idf-template?tab=readme-ov-file#prerequisites" target="_blank" rel="noopener noreferrer">安装前置依赖</a>: 不需要先安装 <code>esp-idf</code>，后续构建 std 应用时会自动下载和安装 <code>esp-idf</code>。</p><p class="Paragraph " id="block-776d01f06c39831ca604016667a58826"></p><span id="block-aa4d01f06c39823d896c0173960bf6a9"></span><pre class="Code"><code class="language-bash"># 提供 cargo generate 子命令
 cargo install cargo-generate
 
 # A tool that forwards linker arguments to the actual linker that is also given as an argument to
@@ -536,11 +537,11 @@ cargo install espup
 brew install libuv  # espflash 依赖它
 
 cargo install espflash
-cargo install cargo-espflash # 可选，后续可以直接使用命令 cargo espflash</code></pre><h2 id="heading-36fd01f06c3982509c4d0182933c3c50" class="Heading Heading--2 "><a class="Anchor" href="#heading-36fd01f06c3982509c4d0182933c3c50" aria-label="Anchor">#</a><span class="SemanticString">espup 安装和维护</span></h2><p class="Paragraph ">espup 同时安装和维护 Xtensa and RISC-V architectures 两种 CPU 架构工具链</p><p class="Paragraph ">包括 esp fork 的 rust， GCC 和 LLVM 等。</p><p class="Paragraph ">Rust 官方编译器提供了对 RISC-V target 的 Tier2 支持，可以直接向官方 toolchain 添加对应 target：</p><pre class="Code"><code class="language-bash">rustup toolchain install nightly --component rust-src 
+cargo install cargo-espflash # 可选，后续可以直接使用命令 cargo espflash</code></pre><h2 id="heading-36fd01f06c3982509c4d0182933c3c50" class="Heading Heading--2 "><a class="Anchor" href="#heading-36fd01f06c3982509c4d0182933c3c50" aria-label="Anchor">#</a><span class="SemanticString">espup 安装和维护</span></h2><p class="Paragraph " id="block-1c4d01f06c39830792e681327a500b25">espup 同时安装和维护 Xtensa and RISC-V architectures 两种 CPU 架构工具链</p><p class="Paragraph " id="block-677d01f06c3982dbb69901ad99135a8a">包括 esp fork 的 rust， GCC 和 LLVM 等。</p><p class="Paragraph " id="block-511d01f06c3982c1a3fe01c4676b5ea6">Rust 官方编译器提供了对 RISC-V target 的 Tier2 支持，可以直接向官方 toolchain 添加对应 target：</p><span id="block-49ad01f06c39832e988b0142b190afaa"></span><pre class="Code"><code class="language-bash">rustup toolchain install nightly --component rust-src 
 
 # For no_std (bare-metal) applications
 rustup target add riscv32imc-unknown-none-elf # For ESP32-C2 and ESP32-C3
-rustup target add riscv32imac-unknown-none-elf # For ESP32-C6 and ESP32-H2</code></pre><p class="Paragraph "><code>ESP32-S3 </code>使用 <code>xtensa</code> 处理器，不再 <code>Rust </code>官方<code> toolchain </code>支持范围内，<code>ESP fork </code>了 <code>Rust </code>编译器工具链来进行支持。</p><p class="Paragraph ">使用 <code>espup </code>安装 <code>esp channel</code>：</p><p class="Paragraph "></p><pre class="Code"><code class="language-bash"># 清理旧版本
+rustup target add riscv32imac-unknown-none-elf # For ESP32-C6 and ESP32-H2</code></pre><p class="Paragraph " id="block-0cad01f06c3983329c238179f2329f39"><code>ESP32-S3 </code>使用 <code>xtensa</code> 处理器，不再 <code>Rust </code>官方<code> toolchain </code>支持范围内，<code>ESP fork </code>了 <code>Rust </code>编译器工具链来进行支持。</p><p class="Paragraph " id="block-598d01f06c39832ab32c8165962a1161">使用 <code>espup </code>安装 <code>esp channel</code>：</p><p class="Paragraph " id="block-f00d01f06c3982929ec481fc20f11e04"></p><span id="block-8e8d01f06c3982acbf3d810926cf0a6e"></span><pre class="Code"><code class="language-bash"># 清理旧版本
 zj@a:~/esp$ espup uninstall
 [info]: Uninstalling the Espressif Rust ecosystem
 [info]: Uninstalling Xtensa LLVM 
@@ -572,12 +573,12 @@ CRATE_CC_NO_DEFAULTS=1
 enable_http_proxy
 
 export LIBCLANG_PATH=&quot;/Users/alizj/.rustup/toolchains/esp/xtensa-esp32-elf-clang/esp-16.0.4-20231113/esp-clang/lib&quot;
-export PATH=&quot;/Users/alizj/.rustup/toolchains/esp/xtensa-esp-elf/esp-13.2.0_20230928/xtensa-esp-elf/bin:$PATH&quot;</code></pre><p class="Paragraph ">为了方便使用，将 ~/export-esp.sh 脚本 mv 到 ~/esp 目录，同时添加两个 alias：</p><p class="Paragraph "> </p><pre class="Code"><code class="language-bash">zj@a:~/esp$ mv ~/export-esp.sh ~/esp/
+export PATH=&quot;/Users/alizj/.rustup/toolchains/esp/xtensa-esp-elf/esp-13.2.0_20230928/xtensa-esp-elf/bin:$PATH&quot;</code></pre><p class="Paragraph " id="block-382d01f06c39825e8d0c0192cc31808e">为了方便使用，将 ~/export-esp.sh 脚本 mv 到 ~/esp 目录，同时添加两个 alias：</p><p class="Paragraph " id="block-a59d01f06c398387905b01659cc55096"> </p><span id="block-435d01f06c3983a993188137ca163633"></span><pre class="Code"><code class="language-bash">zj@a:~/esp$ mv ~/export-esp.sh ~/esp/
 zj@a:~/esp$ grep esp ~/.bashrc
 alias export_idf=&#39;. $HOME/esp/esp-idf/export.sh&#39;
-alias export_esp=&#39;. $HOME/esp/export-esp.sh&#39; </code></pre><p class="Paragraph ">后续每次使用 esp-rs 前都需要 <code>source ~/esp/export-esp.sh</code> 脚本。</p><h2 id="heading-ee9d01f06c3983ba828801daa7cd4a89" class="Heading Heading--2 "><a class="Anchor" href="#heading-ee9d01f06c3983ba828801daa7cd4a89" aria-label="Anchor">#</a><span class="SemanticString">修正 esp toolchain 缺失 rust-analyzer 的问题</span></h2><p class="Paragraph ">esp 是 espup 安装的自定义 toolchain，不包含 rust-analyzer，需要建一个软链接：</p><ul class="BulletedListWrapper">
-<li class="BulletedList "><a class="RichLink" href="https://www.reddit.com/r/rust/comments/13d2tls/rustanalyzer_and_toolchain_for_esp/" target="_blank" rel="noopener noreferrer">https://www.reddit.com/r/rust/comments/13d2tls/rustanalyzer_and_toolchain_for_esp/</a></li></ul>
-<p class="Paragraph "></p><pre class="Code"><code class="language-bash">zj@a:~$ rustup component add rust-analyzer
+alias export_esp=&#39;. $HOME/esp/export-esp.sh&#39; </code></pre><p class="Paragraph " id="block-259d01f06c39827498b181f403b63fa2">后续每次使用 esp-rs 前都需要 <code>source ~/esp/export-esp.sh</code> 脚本。</p><h2 id="heading-ee9d01f06c3983ba828801daa7cd4a89" class="Heading Heading--2 "><a class="Anchor" href="#heading-ee9d01f06c3983ba828801daa7cd4a89" aria-label="Anchor">#</a><span class="SemanticString">修正 esp toolchain 缺失 rust-analyzer 的问题</span></h2><p class="Paragraph " id="block-e5dd01f06c39832a83e9010d287f7fad">esp 是 espup 安装的自定义 toolchain，不包含 rust-analyzer，需要建一个软链接：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-7e1d01f06c3982ff938f812855304b9d"><a class="RichLink" href="https://www.reddit.com/r/rust/comments/13d2tls/rustanalyzer_and_toolchain_for_esp/" target="_blank" rel="noopener noreferrer">https://www.reddit.com/r/rust/comments/13d2tls/rustanalyzer_and_toolchain_for_esp/</a></li></ul>
+<p class="Paragraph " id="block-855d01f06c3983118044816af90a592e"></p><span id="block-0ded01f06c39827eb346818a972a890c"></span><pre class="Code"><code class="language-bash">zj@a:~$ rustup component add rust-analyzer
 info: downloading component &#39;rust-analyzer&#39;
 info: installing component &#39;rust-analyzer&#39;
 
@@ -595,11 +596,11 @@ total 96M
 -rwxr-xr-x 1 alizj  11M  5  5 12:11 rustdoc*
 -rwxr-xr-x 1 alizj 6.3M  5  5 12:11 rustfmt*
 
-zj@a:~/docs$ ln -sf ~/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rust-analyzer ~/.rustup/toolchains/esp/bin/rust-analyzer</code></pre><p class="Paragraph ">也可以从 <a class="RichLink" href="https://github.com/esp-rs/rust/tree/esp-1.76.0.0/src/tools/rust-analyzer" target="_blank" rel="noopener noreferrer">esp-rs/rust</a> 源码编译安装 <code>rust-analyer</code>:</p><pre class="Code"><code class="language-bash"># 在 --tools 中指定 rust-analyzer 来编译安装 esp32 使用的 rust-analyzer
+zj@a:~/docs$ ln -sf ~/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rust-analyzer ~/.rustup/toolchains/esp/bin/rust-analyzer</code></pre><p class="Paragraph " id="block-842d01f06c39825e810101e0bff69413">也可以从 <a class="RichLink" href="https://github.com/esp-rs/rust/tree/esp-1.76.0.0/src/tools/rust-analyzer" target="_blank" rel="noopener noreferrer">esp-rs/rust</a> 源码编译安装 <code>rust-analyer</code>:</p><span id="block-55bd01f06c3982f7a27a815dd7cf2b40"></span><pre class="Code"><code class="language-bash"># 在 --tools 中指定 rust-analyzer 来编译安装 esp32 使用的 rust-analyzer
 ./configure --experimental-targets=Xtensa --release-channel=nightly --enable-extended
-  --tools=clippy,cargo,rustfmt,rust-analyzer --enable-lld </code></pre><p class="Paragraph "></p><p class="Paragraph "><code>espup </code>安装的内容位于 <code>~/.espup</code> 目录下，主要包含如下内容：</p><ul class="BulletedListWrapper">
-<li class="BulletedList "><code>Espressif Rust fork</code> with support for Espressif targets</li><li class="BulletedList "><code>nightly toolchain</code> with support for RISC-V targets</li><li class="BulletedList "><code>LLVM fork</code> with support for Xtensa targets</li><li class="BulletedList "><code>GCC toolchain</code> that links the final binary</li></ul>
-<p class="Paragraph "></p><pre class="Code"><code class="language-bash"># 安装了两个 toolchain，分别是 nightly-x86_64-apple-darwin 和 esp
+  --tools=clippy,cargo,rustfmt,rust-analyzer --enable-lld </code></pre><p class="Paragraph " id="block-144d01f06c3982209af8018022da436e"></p><p class="Paragraph " id="block-f6fd01f06c398234818301362f64b4bb"><code>espup </code>安装的内容位于 <code>~/.espup</code> 目录下，主要包含如下内容：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-fbcd01f06c3982ce8edc81ce8d28c112"><code>Espressif Rust fork</code> with support for Espressif targets</li><li class="BulletedList " id="block-d9bd01f06c3983b0a4e181e020865b9b"><code>nightly toolchain</code> with support for RISC-V targets</li><li class="BulletedList " id="block-d4bd01f06c3982808c97010eec5004c9"><code>LLVM fork</code> with support for Xtensa targets</li><li class="BulletedList " id="block-46fd01f06c3982b2872201be9b2846e3"><code>GCC toolchain</code> that links the final binary</li></ul>
+<p class="Paragraph " id="block-9fed01f06c39834eb1d80177c0344cbc"></p><span id="block-f04d01f06c39837fa18881a73c2ae571"></span><pre class="Code"><code class="language-bash"># 安装了两个 toolchain，分别是 nightly-x86_64-apple-darwin 和 esp
 #
 # nightly-x86_64-apple-darwin 是 rust 官方工具链，支持 riscv32xx 和 x86_64-apple-darwin 等 4 个 targets
 # riscv32xx 是 esp32-c3 系列 RISC-V CPU 类型。
@@ -779,29 +780,38 @@ xtensa-esp32s2-espidf
 xtensa-esp32s2-none-elf
 xtensa-esp32s3-espidf  # espidf 后缀的 target 为使用 eps-idf 的 std 应用
 xtensa-esp32s3-none-elf # none-elf 后缀的 target 为不使用 esp-idf 的 non_std 应用
-xtensa-esp8266-none-elf</code></pre><p class="Paragraph "></p><h2 id="heading-c0fd01f06c39836daab78185d4f9e5be" class="Heading Heading--2 "><a class="Anchor" href="#heading-c0fd01f06c39836daab78185d4f9e5be" aria-label="Anchor">#</a><span class="SemanticString">更新 esp-rs 工具链：</span></h2><pre class="Code"><code class="language-plaintext">zj@a:~/esp$ enable_socks_proxy
-zj@a:~/esp$ espup update</code></pre><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-36fd01f06c3982509c4d0182933c3c50">espup 安装和维护</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-ee9d01f06c3983ba828801daa7cd4a89">修正 esp toolchain 缺失 rust-analyzer 的问题</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-c0fd01f06c39836daab78185d4f9e5be">更新 esp-rs 工具链：</a></div></details></aside><p class="Paragraph "></p>
+xtensa-esp8266-none-elf</code></pre><p class="Paragraph " id="block-265d01f06c39828c92e481b2c5435f94"></p><h2 id="heading-c0fd01f06c39836daab78185d4f9e5be" class="Heading Heading--2 "><a class="Anchor" href="#heading-c0fd01f06c39836daab78185d4f9e5be" aria-label="Anchor">#</a><span class="SemanticString">更新 esp-rs 工具链：</span></h2><span id="block-402d01f06c398366b57d8143625d9685"></span><pre class="Code"><code class="language-plaintext">zj@a:~/esp$ enable_socks_proxy
+zj@a:~/esp$ espup update</code></pre><p class="Paragraph " id="block-f07d01f06c39822baff30135f7b0ad42"></p><span id="block-018d01f06c3982019f8f81a708b92cde"></span><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-36fd01f06c3982509c4d0182933c3c50">espup 安装和维护</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-ee9d01f06c3983ba828801daa7cd4a89">修正 esp toolchain 缺失 rust-analyzer 的问题</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-c0fd01f06c39836daab78185d4f9e5be">更新 esp-rs 工具链：</a></div></details></aside><p class="Paragraph " id="block-e08d01f06c3983d2b13c81163b9d9b06"></p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-    <strong>同标签文章</strong>
-    
-      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;esp32中的输出信息.html">ESP32中的输出信息</a>
-    
-  
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/rust.html">#Rust</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+        <strong>同标签文章</strong>
+        
+          <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;单片机&#x2F;esp32中的输出信息.html">ESP32中的输出信息</a>
+        
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/rust.html">#Rust</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -815,9 +825,22 @@ zj@a:~/esp$ espup update</code></pre><p class="Paragraph "></p><aside class="Tab
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -859,9 +882,10 @@ zj@a:~/esp$ espup update</code></pre><p class="Paragraph "></p><aside class="Tab
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -505,14 +502,16 @@
       <time datetime="2024-02-17">2024-02-17</time>
     
     
-      <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
+        <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <div class="Image Image--Normal"><figure><img src="../../assets/images/5f1182cd889897530e61c58f88fed3081cf913a892866ab21c4214fe36ea2a36.webp" alt="" loading="lazy" /></figure></div><h3 id="heading-1b0d01f06c39820baf8201f455f4f141" class="Heading Heading--3 "><a class="Anchor" href="#heading-1b0d01f06c39820baf8201f455f4f141" aria-label="Anchor">#</a><span class="SemanticString">缘由</span></h3><p class="Paragraph ">突发有一天想要一个高质量的时序图来表达自己的想法，就找到了一个开源的方案.</p><p class="Paragraph "><a class="RichLink" href="https://wavedrom.com/tutorial.html" target="_blank" rel="noopener noreferrer">WAVEDROM</a></p><p class="Paragraph ">效果很好，语法简单，易于上手</p><p class="Paragraph "></p><p class="Paragraph "></p><h3 id="heading-0f3d01f06c3982368ebb01fc8a8ff15d" class="Heading Heading--3 "><a class="Anchor" href="#heading-0f3d01f06c3982368ebb01fc8a8ff15d" aria-label="Anchor">#</a><span class="SemanticString">信号的不同种类</span></h3><p class="Paragraph "><code>wave</code> 后面的每一个都是一个波形甚至<code>.</code> 都是一种表示方式</p><pre class="Code"><code class="language-json">{name:&#39;Alfa&#39;,wave:&#39;01.zx=ud.23.45678&#39;},</code></pre><div class="Image Image--Normal"><figure><img src="../../assets/images/ed8d104d55c39eaaf845b7b942de7832d5d4b9c712443f3aeba1cc8642bc7f66.webp" alt="" loading="lazy" /></figure></div><h3 id="heading-2f0d01f06c39833990ea814c2119b764" class="Heading Heading--3 "><a class="Anchor" href="#heading-2f0d01f06c39833990ea814c2119b764" aria-label="Anchor">#</a><span class="SemanticString">时钟线的不同形式</span></h3><p class="Paragraph "></p><pre class="Code"><code class="language-json">{ signal: [
+    <div class="Image Image--Normal" id="block-92bd01f06c3982e5b8930113c8400c41"><figure><img src="../../assets/images/5f1182cd889897530e61c58f88fed3081cf913a892866ab21c4214fe36ea2a36.webp" alt="" loading="lazy" /></figure></div><h3 id="heading-1b0d01f06c39820baf8201f455f4f141" class="Heading Heading--3 "><a class="Anchor" href="#heading-1b0d01f06c39820baf8201f455f4f141" aria-label="Anchor">#</a><span class="SemanticString">缘由</span></h3><p class="Paragraph " id="block-660d01f06c3983a1b76d01feb16b85a5">突发有一天想要一个高质量的时序图来表达自己的想法，就找到了一个开源的方案.</p><p class="Paragraph " id="block-3ecd01f06c398234be7401ffd68e4346"><a class="RichLink" href="https://wavedrom.com/tutorial.html" target="_blank" rel="noopener noreferrer">WAVEDROM</a></p><p class="Paragraph " id="block-23dd01f06c398342ba4d01022d6f5a1b">效果很好，语法简单，易于上手</p><p class="Paragraph " id="block-1fcd01f06c398349832a8139f872b5aa"></p><p class="Paragraph " id="block-69fd01f06c39830db1d30106ebb1427a"></p><h3 id="heading-0f3d01f06c3982368ebb01fc8a8ff15d" class="Heading Heading--3 "><a class="Anchor" href="#heading-0f3d01f06c3982368ebb01fc8a8ff15d" aria-label="Anchor">#</a><span class="SemanticString">信号的不同种类</span></h3><p class="Paragraph " id="block-df5d01f06c398314be558107c6c916f0"><code>wave</code> 后面的每一个都是一个波形甚至<code>.</code> 都是一种表示方式</p><span id="block-a29d01f06c3983f499ac8158a9687e12"></span><pre class="Code"><code class="language-json">{name:&#39;Alfa&#39;,wave:&#39;01.zx=ud.23.45678&#39;},</code></pre><div class="Image Image--Normal" id="block-657d01f06c3982418be681c8955ee75a"><figure><img src="../../assets/images/ed8d104d55c39eaaf845b7b942de7832d5d4b9c712443f3aeba1cc8642bc7f66.webp" alt="" loading="lazy" /></figure></div><h3 id="heading-2f0d01f06c39833990ea814c2119b764" class="Heading Heading--3 "><a class="Anchor" href="#heading-2f0d01f06c39833990ea814c2119b764" aria-label="Anchor">#</a><span class="SemanticString">时钟线的不同形式</span></h3><p class="Paragraph " id="block-7ccd01f06c398263aea2814db3eec923"></p><span id="block-9b4d01f06c398328bac3019c8d374b47"></span><pre class="Code"><code class="language-json">{ signal: [
   { name: &quot;pclk&quot;, wave: &#39;p.......&#39; },
   { name: &quot;Pclk&quot;, wave: &#39;P.......&#39; },
   { name: &quot;nclk&quot;, wave: &#39;n.......&#39; },
@@ -523,17 +522,17 @@
   { name: &#39;clk2&#39;, wave: &#39;hpHplnLn&#39; },
   { name: &#39;clk3&#39;, wave: &#39;nhNhplPl&#39; },
   { name: &#39;clk4&#39;, wave: &#39;xlh.L.Hx&#39; },
-]}</code></pre><div class="Image Image--Normal"><figure><img src="../../assets/images/522ef865bb5d7f06b3100d3e8c98849a6d5e565631e3c823bac0b3baf3eac6d1.webp" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><h3 id="heading-841d01f06c3982d882ee81c8134c32d9" class="Heading Heading--3 "><a class="Anchor" href="#heading-841d01f06c3982d882ee81c8134c32d9" aria-label="Anchor">#</a><span class="SemanticString">文字镶嵌</span></h3><pre class="Code"><code class="language-json">{ signal: [
+]}</code></pre><div class="Image Image--Normal" id="block-2bed01f06c39834aa488819fd54dc057"><figure><img src="../../assets/images/522ef865bb5d7f06b3100d3e8c98849a6d5e565631e3c823bac0b3baf3eac6d1.webp" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-981d01f06c39830b9de381a4b6be6dad"></p><h3 id="heading-841d01f06c3982d882ee81c8134c32d9" class="Heading Heading--3 "><a class="Anchor" href="#heading-841d01f06c3982d882ee81c8134c32d9" aria-label="Anchor">#</a><span class="SemanticString">文字镶嵌</span></h3><span id="block-316d01f06c398298b0fe01058d5c5e34"></span><pre class="Code"><code class="language-json">{ signal: [
   { name: &quot;clk&quot;,  wave: &quot;P......&quot; },
   { name: &quot;bus&quot;,  wave: &quot;x.==.=x&quot;, data: [&quot;head&quot;, &quot;body&quot;, &quot;tail&quot;, &quot;data&quot;] },
   { name: &quot;wire&quot;, wave: &quot;0.1..0.&quot; }
-]}</code></pre><div class="Image Image--Normal"><figure><img src="../../assets/images/00d7a8f4c7314f87175e501e376167cd65b03d7c3c2471bc1e4ada781eb11f1e.png" alt="" loading="lazy" /></figure></div><h3 id="heading-679d01f06c39828fb54a815a4b0125c6" class="Heading Heading--3 "><a class="Anchor" href="#heading-679d01f06c39828fb54a815a4b0125c6" aria-label="Anchor">#</a><span class="SemanticString">截断中间不必要的部分</span></h3><p class="Paragraph ">使用 <code>|</code></p><pre class="Code"><code class="language-json">{ signal: [
+]}</code></pre><div class="Image Image--Normal" id="block-ba4d01f06c3982189a4d01b3b2661ec5"><figure><img src="../../assets/images/00d7a8f4c7314f87175e501e376167cd65b03d7c3c2471bc1e4ada781eb11f1e.png" alt="" loading="lazy" /></figure></div><h3 id="heading-679d01f06c39828fb54a815a4b0125c6" class="Heading Heading--3 "><a class="Anchor" href="#heading-679d01f06c39828fb54a815a4b0125c6" aria-label="Anchor">#</a><span class="SemanticString">截断中间不必要的部分</span></h3><p class="Paragraph " id="block-74dd01f06c398270a1a1815ae6c94fe9">使用 <code>|</code></p><span id="block-351d01f06c398388998d01bffd665e70"></span><pre class="Code"><code class="language-json">{ signal: [
   { name: &quot;clk&quot;,         wave: &quot;p.....|...&quot; },
   { name: &quot;Data&quot;,        wave: &quot;x.345x|=.x&quot;, data: [&quot;head&quot;, &quot;body&quot;, &quot;tail&quot;, &quot;data&quot;] },
   { name: &quot;Request&quot;,     wave: &quot;0.1..0|1.0&quot; },
   {},
   { name: &quot;Acknowledge&quot;, wave: &quot;1.....|01.&quot; }
-]}</code></pre><div class="Image Image--Normal"><figure><img src="../../assets/images/296abc36338658d3ff70a19fe903bd57e5c2843a20932eab09747d4ebec31fa0.webp" alt="" loading="lazy" /></figure></div><h3 id="heading-31ed01f06c3982629d1e01cb561ecb67" class="Heading Heading--3 "><a class="Anchor" href="#heading-31ed01f06c3982629d1e01cb561ecb67" aria-label="Anchor">#</a><span class="SemanticString">对于文字的标注</span></h3><p class="Paragraph "><code>[&#39;group name&#39;, {...}, {...}, ...]</code> 这样的方式</p><pre class="Code"><code class="language-json">{ signal: [
+]}</code></pre><div class="Image Image--Normal" id="block-192d01f06c398209b869019942aa11e8"><figure><img src="../../assets/images/296abc36338658d3ff70a19fe903bd57e5c2843a20932eab09747d4ebec31fa0.webp" alt="" loading="lazy" /></figure></div><h3 id="heading-31ed01f06c3982629d1e01cb561ecb67" class="Heading Heading--3 "><a class="Anchor" href="#heading-31ed01f06c3982629d1e01cb561ecb67" aria-label="Anchor">#</a><span class="SemanticString">对于文字的标注</span></h3><p class="Paragraph " id="block-682d01f06c3982f5bf0e810cfc1f4438"><code>[&#39;group name&#39;, {...}, {...}, ...]</code> 这样的方式</p><span id="block-308d01f06c3983c19e8401ce44a37367"></span><pre class="Code"><code class="language-json">{ signal: [
    {name: &#39;clk&#39;,   wave: &#39;p..Pp..P&#39;},
   [&#39;Master&#39;,
     [&#39;ctrl&#39;,
@@ -550,13 +549,13 @@
     ],
     {  name: &#39;rdata&#39;, wave: &#39;x.....4x&#39;, data: &#39;Q2&#39;},
   ]
-]}</code></pre><div class="Image Image--Normal"><figure><img src="../../assets/images/bea1b0f212a259b7654a346b6bf54fb8ca9bf3956e0ce8625d72defc40d4836e.png" alt="" loading="lazy" /></figure></div><h3 id="heading-05ed01f06c39823c8ea001fe83466b0f" class="Heading Heading--3 "><a class="Anchor" href="#heading-05ed01f06c39823c8ea001fe83466b0f" aria-label="Anchor">#</a><span class="SemanticString">周期和相位的调整</span></h3><p class="Paragraph "><code><strong>Period </strong></code><strong> &amp;</strong><code><strong>Phase</strong></code><strong> </strong> 关键字来调整</p><pre class="Code"><code class="language-json">{ signal: [
+]}</code></pre><div class="Image Image--Normal" id="block-6dad01f06c3982ceb17481d6910e90da"><figure><img src="../../assets/images/bea1b0f212a259b7654a346b6bf54fb8ca9bf3956e0ce8625d72defc40d4836e.png" alt="" loading="lazy" /></figure></div><h3 id="heading-05ed01f06c39823c8ea001fe83466b0f" class="Heading Heading--3 "><a class="Anchor" href="#heading-05ed01f06c39823c8ea001fe83466b0f" aria-label="Anchor">#</a><span class="SemanticString">周期和相位的调整</span></h3><p class="Paragraph " id="block-12bd01f06c3983d9865101d8f3d5e4e4"><code><strong>Period </strong></code><strong> &amp;</strong><code><strong>Phase</strong></code><strong> </strong> 关键字来调整</p><span id="block-53bd01f06c39823e8eef01f97d473651"></span><pre class="Code"><code class="language-json">{ signal: [
   { name: &quot;CK&quot;,   wave: &quot;P.......&quot;,                                              period: 2  },
   { name: &quot;CMD&quot;,  wave: &quot;x.3x=x4x=x=x=x=x&quot;, data: &quot;RAS NOP CAS NOP NOP NOP NOP&quot;, phase: 0.5 },
   { name: &quot;ADDR&quot;, wave: &quot;x.=x..=x........&quot;, data: &quot;ROW COL&quot;,                     phase: 0.5 },
   { name: &quot;DQS&quot;,  wave: &quot;z.......0.1010z.&quot; },
   { name: &quot;DQ&quot;,   wave: &quot;z.........5555z.&quot;, data: &quot;D0 D1 D2 D3&quot; }
-]}</code></pre><div class="Image Image--Normal"><figure><img src="../../assets/images/1ce1ed88d7306d0c18f9693a09044354e0f9b9e80b1dc7f2132054de2c5f4ebf.png" alt="" loading="lazy" /></figure></div><p class="Paragraph "><code>{signal: [  {name:&#39;clk&#39;,         wave: &#39;p....&#39;</code> <code>},  {name:&#39;Data&#39;,        wave: &#39;x345x&#39;, data: &#39;a b c&#39;</code> <code>},  {name:&#39;Request&#39;,     wave: &#39;01..0&#39;</code> <code>}], head:{   text:&#39;WaveDrom example&#39;,   tick:0,   every:2 }, foot:{   text:&#39;Figure 100&#39;,   tock:9 },}</code></p><h2 id="heading-3d8d01f06c398249a3d401622c260f59" class="Heading Heading--2 "><a class="Anchor" href="#heading-3d8d01f06c398249a3d401622c260f59" aria-label="Anchor">#</a><span class="SemanticString">个性化的特别参数</span></h2><h3 id="heading-4fbd01f06c39826cb63d816673c3f683" class="Heading Heading--3 "><a class="Anchor" href="#heading-4fbd01f06c39826cb63d816673c3f683" aria-label="Anchor">#</a><span class="SemanticString"><code><strong>config:{...}</strong></code></span></h3><p class="Paragraph "></p><p class="Paragraph "><code><strong>hscale</strong></code><strong> —&gt;</strong><code><strong>config: { hscale: number }</strong></code></p><p class="Paragraph "><code><strong>skin</strong></code><strong> —&gt; </strong><code><strong>config:{skin:&#39;...&#39;}</strong></code><strong>  </strong><code><strong>&#39;default&#39;</strong></code> &amp;<code><strong>&#39;narrow&#39;</strong></code></p><p class="Paragraph "><code><strong>head/foot</strong></code><strong> —&gt;</strong><code><strong>head:{...}</strong></code><strong>&amp;</strong><code><strong>foot:{...}</strong></code></p><p class="Paragraph "><code><strong>tick</strong></code></p><p class="Paragraph "><code><strong>tock</strong></code></p><p class="Paragraph "><code><strong>text</strong></code></p><p class="Paragraph "><code><strong>every</strong></code></p><pre class="Code"><code class="language-json">{signal: [
+]}</code></pre><div class="Image Image--Normal" id="block-d56d01f06c3982cd9fb381c07b19daee"><figure><img src="../../assets/images/1ce1ed88d7306d0c18f9693a09044354e0f9b9e80b1dc7f2132054de2c5f4ebf.png" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-ac3d01f06c398392838601118c010e64"><code>{signal: [  {name:&#39;clk&#39;,         wave: &#39;p....&#39;</code> <code>},  {name:&#39;Data&#39;,        wave: &#39;x345x&#39;, data: &#39;a b c&#39;</code> <code>},  {name:&#39;Request&#39;,     wave: &#39;01..0&#39;</code> <code>}], head:{   text:&#39;WaveDrom example&#39;,   tick:0,   every:2 }, foot:{   text:&#39;Figure 100&#39;,   tock:9 },}</code></p><h2 id="heading-3d8d01f06c398249a3d401622c260f59" class="Heading Heading--2 "><a class="Anchor" href="#heading-3d8d01f06c398249a3d401622c260f59" aria-label="Anchor">#</a><span class="SemanticString">个性化的特别参数</span></h2><h3 id="heading-4fbd01f06c39826cb63d816673c3f683" class="Heading Heading--3 "><a class="Anchor" href="#heading-4fbd01f06c39826cb63d816673c3f683" aria-label="Anchor">#</a><span class="SemanticString"><code><strong>config:{...}</strong></code></span></h3><p class="Paragraph " id="block-cfcd01f06c39828cb9468132768da60a"></p><p class="Paragraph " id="block-8e1d01f06c39831bac9581deb8fc1fad"><code><strong>hscale</strong></code><strong> —&gt;</strong><code><strong>config: { hscale: number }</strong></code></p><p class="Paragraph " id="block-66dd01f06c398383945b81faa055b80e"><code><strong>skin</strong></code><strong> —&gt; </strong><code><strong>config:{skin:&#39;...&#39;}</strong></code><strong>  </strong><code><strong>&#39;default&#39;</strong></code> &amp;<code><strong>&#39;narrow&#39;</strong></code></p><p class="Paragraph " id="block-1e1d01f06c39833aa18c816e1e171be1"><code><strong>head/foot</strong></code><strong> —&gt;</strong><code><strong>head:{...}</strong></code><strong>&amp;</strong><code><strong>foot:{...}</strong></code></p><p class="Paragraph " id="block-c1ad01f06c3983d0bcb70138a709f311"><code><strong>tick</strong></code></p><p class="Paragraph " id="block-f4ed01f06c39820eb9c7014463b75426"><code><strong>tock</strong></code></p><p class="Paragraph " id="block-e5ad01f06c3982e8b4578129bd7e35d7"><code><strong>text</strong></code></p><p class="Paragraph " id="block-e61d01f06c3982419b5c01cdf2831247"><code><strong>every</strong></code></p><span id="block-4d1d01f06c3982cc9c4f81c45d7062c8"></span><pre class="Code"><code class="language-json">{signal: [
   {name:&#39;clk&#39;,         wave: &#39;p....&#39; },
   {name:&#39;Data&#39;,        wave: &#39;x345x&#39;, data: &#39;a b c&#39; },
   {name:&#39;Request&#39;,     wave: &#39;01..0&#39; }
@@ -570,7 +569,7 @@
    text:&#39;Figure 100&#39;,
    tock:9
  },
-}</code></pre><div class="Image Image--Normal"><figure><img src="../../assets/images/5f1182cd889897530e61c58f88fed3081cf913a892866ab21c4214fe36ea2a36.webp" alt="" loading="lazy" /></figure></div><div class="Divider"></div><p class="Paragraph "><code><strong>tspan</strong></code></p><pre class="Code"><code class="language-json">{signal: [
+}</code></pre><div class="Image Image--Normal" id="block-05ed01f06c3983fabb7201d87baa7aec"><figure><img src="../../assets/images/5f1182cd889897530e61c58f88fed3081cf913a892866ab21c4214fe36ea2a36.webp" alt="" loading="lazy" /></figure></div><div class="Divider" id="block-437d01f06c39832fb546014ca8974de5"></div><p class="Paragraph " id="block-907d01f06c3982a6911301a5c215508d"><code><strong>tspan</strong></code></p><span id="block-9fcd01f06c3983ad815b81f276071224"></span><pre class="Code"><code class="language-json">{signal: [
   {name:&#39;clk&#39;, wave: &#39;p.....PPPPp....&#39; },
   {name:&#39;dat&#39;, wave: &#39;x....2345x.....&#39;, data: &#39;a b c d&#39; },
   {name:&#39;req&#39;, wave: &#39;0....1...0.....&#39; }
@@ -598,9 +597,9 @@ foot: {text:
     [&#39;tspan&#39;, {&#39;baseline-shift&#39;:&#39;super&#39;}, &#39;super &#39;]
   ],tock:-5
 }
-}</code></pre><div class="Image Image--Normal"><figure><img src="../../assets/images/0c878b831b4fb57a596eb6009bb17bbe1d647efd72ba5b99b2d89440778ba42c.png" alt="" loading="lazy" /></figure></div><h3 id="heading-fe6d01f06c39839a964101c553a18ff7" class="Heading Heading--3 "><a class="Anchor" href="#heading-fe6d01f06c39839a964101c553a18ff7" aria-label="Anchor">#</a><span class="SemanticString">箭头指向</span></h3><pre class="Code"><code class="language-json">~    -~
+}</code></pre><div class="Image Image--Normal" id="block-322d01f06c39836980b2014dc682b0f8"><figure><img src="../../assets/images/0c878b831b4fb57a596eb6009bb17bbe1d647efd72ba5b99b2d89440778ba42c.png" srcset="../../assets/images/0c878b831b4fb57a596eb6009bb17bbe1d647efd72ba5b99b2d89440778ba42c-16d158ec6410-640.webp 640w, ../../assets/images/0c878b831b4fb57a596eb6009bb17bbe1d647efd72ba5b99b2d89440778ba42c-16d158ec6410-1280.webp 1280w, ../../assets/images/0c878b831b4fb57a596eb6009bb17bbe1d647efd72ba5b99b2d89440778ba42c.png 1948w" sizes="(max-width: 840px) 94vw, 780px" width="1948" height="574" decoding="async" alt="" loading="lazy" /></figure></div><h3 id="heading-fe6d01f06c39839a964101c553a18ff7" class="Heading Heading--3 "><a class="Anchor" href="#heading-fe6d01f06c39839a964101c553a18ff7" aria-label="Anchor">#</a><span class="SemanticString">箭头指向</span></h3><span id="block-ecfd01f06c3983debacc8155f60728fe"></span><pre class="Code"><code class="language-json">~    -~
 &lt;~&gt;  &lt;-~&gt;
- ~&gt;   -~&gt;  ~-&gt;</code></pre><pre class="Code"><code class="language-json">{ signal: [
+ ~&gt;   -~&gt;  ~-&gt;</code></pre><span id="block-f03d01f06c3982cdac5e01e9499cb137"></span><pre class="Code"><code class="language-json">{ signal: [
   { name: &#39;A&#39;, wave: &#39;01........0....&#39;,  node: &#39;.a........j&#39; },
   { name: &#39;B&#39;, wave: &#39;0.1.......0.1..&#39;,  node: &#39;..b.......i&#39; },
   { name: &#39;C&#39;, wave: &#39;0..1....0...1..&#39;,  node: &#39;...c....h..&#39; },
@@ -611,10 +610,10 @@ foot: {text:
     &#39;a~b t1&#39;, &#39;c-~a t2&#39;, &#39;c-~&gt;d time 3&#39;, &#39;d~-e&#39;,
     &#39;e~&gt;f&#39;, &#39;f-&gt;g&#39;, &#39;g-~&gt;h&#39;, &#39;h~&gt;i some text&#39;, &#39;h~-&gt;j&#39;
   ]
-}</code></pre><div class="Image Image--Normal"><figure><img src="../../assets/images/9f04a76d046918d18854b5ed1257c2e1ecae5b09e1da26369005bf2b9ba5b154.png" alt="" loading="lazy" /></figure></div><h3 id="heading-d44d01f06c39824fa3b181113defc3bc" class="Heading Heading--3 "><a class="Anchor" href="#heading-d44d01f06c39824fa3b181113defc3bc" aria-label="Anchor">#</a><span class="SemanticString"><strong>Sharp lines</strong></span></h3><pre class="Code"><code class="language-json">-   -|   -|-
+}</code></pre><div class="Image Image--Normal" id="block-1f6d01f06c3983cfa99801dd349d8691"><figure><img src="../../assets/images/9f04a76d046918d18854b5ed1257c2e1ecae5b09e1da26369005bf2b9ba5b154.png" alt="" loading="lazy" /></figure></div><h3 id="heading-d44d01f06c39824fa3b181113defc3bc" class="Heading Heading--3 "><a class="Anchor" href="#heading-d44d01f06c39824fa3b181113defc3bc" aria-label="Anchor">#</a><span class="SemanticString"><strong>Sharp lines</strong></span></h3><span id="block-ba4d01f06c3983aea40801a3dd692bca"></span><pre class="Code"><code class="language-json">-   -|   -|-
 &lt;-&gt; &lt;-|&gt; &lt;-|-&gt;
  -&gt;  -|&gt;  -|-&gt;  |-&gt;
- +</code></pre><pre class="Code"><code class="language-json">{ signal: [
+ +</code></pre><span id="block-d46d01f06c3983cbad8301892920cf01"></span><pre class="Code"><code class="language-json">{ signal: [
   { name: &#39;A&#39;, wave: &#39;01..0..&#39;,  node: &#39;.a..e..&#39; },
   { name: &#39;B&#39;, wave: &#39;0.1..0.&#39;,  node: &#39;..b..d.&#39;, phase:0.5 },
   { name: &#39;C&#39;, wave: &#39;0..1..0&#39;,  node: &#39;...c..f&#39; },
@@ -626,7 +625,7 @@ foot: {text:
     &#39;b-|a t1&#39;, &#39;a-|c t2&#39;, &#39;b-|-c t3&#39;, &#39;c-|-&gt;e t4&#39;, &#39;e-|&gt;f more text&#39;,
     &#39;e|-&gt;d t6&#39;, &#39;c-g&#39;, &#39;f-h&#39;, &#39;g&lt;-&gt;h 3 ms&#39;, &#39;I+J 5 ms&#39;
   ]
-}</code></pre><div class="Image Image--Normal"><figure><img src="../../assets/images/f55a6b843bf9dec35db153d1effbe0efec36e599ef3ee770673f10ac53a6849d.webp" alt="" loading="lazy" /></figure></div><h3 id="heading-657d01f06c3983feafa181ce4f2677f6" class="Heading Heading--3 "><a class="Anchor" href="#heading-657d01f06c3983feafa181ce4f2677f6" aria-label="Anchor">#</a><span class="SemanticString">可以镶嵌函数代替</span></h3><pre class="Code"><code class="language-json">(function (bits, ticks) {
+}</code></pre><div class="Image Image--Normal" id="block-d3fd01f06c39835f97638184a503461a"><figure><img src="../../assets/images/f55a6b843bf9dec35db153d1effbe0efec36e599ef3ee770673f10ac53a6849d.webp" alt="" loading="lazy" /></figure></div><h3 id="heading-657d01f06c3983feafa181ce4f2677f6" class="Heading Heading--3 "><a class="Anchor" href="#heading-657d01f06c3983feafa181ce4f2677f6" aria-label="Anchor">#</a><span class="SemanticString">可以镶嵌函数代替</span></h3><span id="block-8ddd01f06c3982cebcd301e3d2d9b2b9"></span><pre class="Code"><code class="language-json">(function (bits, ticks) {
   var i, t, gray, state, data = [], arr = [];
   for (i = 0; i &lt; bits; i++) {
     arr.push({name: i + &#39;&#39;, wave: &#39;&#39;});
@@ -642,7 +641,7 @@ foot: {text:
   return {signal: [
     {name: &#39;bin&#39;, wave: &#39;=&#39;.repeat(ticks), data: data}, arr
   ]};
-})(5, 16)</code></pre><div class="Image Image--Normal"><figure><img src="../../assets/images/a40cefdb5fba2c79f6c68f828b33e2f4fb9f040a4995a74655cfd33ca2a7fd4a.png" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><div class="Bookmark"><a href="https://wavedrom.com/tutorial.html" target="_blank" rel="noopener noreferrer">
+})(5, 16)</code></pre><div class="Image Image--Normal" id="block-76ad01f06c3982749ebb01cf5b6898ae"><figure><img src="../../assets/images/a40cefdb5fba2c79f6c68f828b33e2f4fb9f040a4995a74655cfd33ca2a7fd4a.png" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-888d01f06c3983f89b50810b5615c95d"></p><div class="Bookmark" id="block-934d01f06c3982458805016f461b141e"><a href="https://wavedrom.com/tutorial.html" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">wavedrom.com</div>
@@ -654,28 +653,37 @@ foot: {text:
                             </div>
                             
                         </div>
-                    </a></div><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="3"><a href="#heading-1b0d01f06c39820baf8201f455f4f141">缘由</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-0f3d01f06c3982368ebb01fc8a8ff15d">信号的不同种类</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-2f0d01f06c39833990ea814c2119b764">时钟线的不同形式</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-841d01f06c3982d882ee81c8134c32d9">文字镶嵌</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-679d01f06c39828fb54a815a4b0125c6">截断中间不必要的部分</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-31ed01f06c3982629d1e01cb561ecb67">对于文字的标注</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-05ed01f06c39823c8ea001fe83466b0f">周期和相位的调整</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-3d8d01f06c398249a3d401622c260f59">个性化的特别参数</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-4fbd01f06c39826cb63d816673c3f683">config:{...}</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-fe6d01f06c39839a964101c553a18ff7">箭头指向</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-d44d01f06c39824fa3b181113defc3bc">Sharp lines</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-657d01f06c3983feafa181ce4f2677f6">可以镶嵌函数代替</a></div></details></aside>
+                    </a></div><p class="Paragraph " id="block-34cd01f06c398340b8ab819d3585a4a0"></p><span id="block-4e5d01f06c39823e8c3881f55a61dfae"></span><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="3"><a href="#heading-1b0d01f06c39820baf8201f455f4f141">缘由</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-0f3d01f06c3982368ebb01fc8a8ff15d">信号的不同种类</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-2f0d01f06c39833990ea814c2119b764">时钟线的不同形式</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-841d01f06c3982d882ee81c8134c32d9">文字镶嵌</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-679d01f06c39828fb54a815a4b0125c6">截断中间不必要的部分</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-31ed01f06c3982629d1e01cb561ecb67">对于文字的标注</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-05ed01f06c39823c8ea001fe83466b0f">周期和相位的调整</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-3d8d01f06c398249a3d401622c260f59">个性化的特别参数</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-4fbd01f06c39826cb63d816673c3f683">config:{...}</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-fe6d01f06c39839a964101c553a18ff7">箭头指向</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-d44d01f06c39824fa3b181113defc3bc">Sharp lines</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-657d01f06c3983feafa181ce4f2677f6">可以镶嵌函数代替</a></div></details></aside>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-    <strong>同标签文章</strong>
-    
-      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
-    
-  
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/单片机.html">#单片机</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+        <strong>同标签文章</strong>
+        
+          <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
+        
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/单片机.html">#单片机</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -689,9 +697,22 @@ foot: {text:
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -733,12 +754,15 @@ foot: {text:
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
 
 
 
+
+
+<script defer src="..&#x2F;../assets/diagram-theme.js"></script>
 
 
 <script defer src="..&#x2F;../assets/wavedrom/json5.min.js"></script>
@@ -758,7 +782,7 @@ foot: {text:
 
 
 
-<script defer src="..&#x2F;../assets/mermaid.js"></script>
+<script defer src="..&#x2F;../assets/mermaid.js?v=theme2"></script>
 
 
     <script defer src="..&#x2F;../assets/code-copy.js"></script>

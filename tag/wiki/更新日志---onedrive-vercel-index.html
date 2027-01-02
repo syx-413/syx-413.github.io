@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -511,58 +508,59 @@
       <time datetime="2025-02-20T17:33:00+08:00">2025-02-20</time>
     
     
-      <a href="..&#x2F;../tag/wiki.html" class="ArticleItem__Tag tag tag-default">wiki</a>
+      
+        <span class="ArticleItem__Tag tag tag-default">wiki</span>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <h1 id="heading-d98d01f06c3982d7830a017e81eba4bf" class="Heading Heading--1 "><a class="Anchor" href="#heading-d98d01f06c3982d7830a017e81eba4bf" aria-label="Anchor">#</a><span class="SemanticString">更新日志</span></h1><p class="Paragraph ">🎉 此项目的更新内容将在此页持续记录，详情请参考 <a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/325" target="_blank" rel="noopener noreferrer">What&#39;s new? #325</a>。</p><h3 id="heading-062d01f06c3982f099b1014138a6435f" class="Heading Heading--3 "><a class="Anchor" href="#heading-062d01f06c3982f099b1014138a6435f" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#2022214-" target="_blank" rel="noopener noreferrer">2022/2/14 💞</a></span></h3><ul class="BulletedListWrapper">
-<li class="BulletedList ">除了受密码保护的文件夹，以及文件直链 API 路径外，其他所有 API 路径均使用 Vercel 边缘缓存（有效期 1 分钟）：</li><div style="margin-left: 20px;"><pre class="Code"><code class="language-plaintext">Cache-Control: max-age=0, s-maxage=60, stale-while-revalidate</code></pre></div>
-<li class="BulletedList ">文件直链 API 由 <code>/api?path=&lt;file&gt;&amp;raw=true</code> 更改为 <code>/api/raw?path=&lt;file&gt;</code>，无缓存。</li><li class="BulletedList ">文件直链 API 接受 URL 参数 <code>&amp;odpt=&lt;hashed_token&gt;</code> 用于受密码保护文件的鉴权。</li></ul>
+    <h1 id="heading-d98d01f06c3982d7830a017e81eba4bf" class="Heading Heading--1 "><a class="Anchor" href="#heading-d98d01f06c3982d7830a017e81eba4bf" aria-label="Anchor">#</a><span class="SemanticString">更新日志</span></h1><p class="Paragraph " id="block-202d01f06c3982cda74c013ec2d69883">🎉 此项目的更新内容将在此页持续记录，详情请参考 <a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/325" target="_blank" rel="noopener noreferrer">What&#39;s new? #325</a>。</p><h3 id="heading-062d01f06c3982f099b1014138a6435f" class="Heading Heading--3 "><a class="Anchor" href="#heading-062d01f06c3982f099b1014138a6435f" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#2022214-" target="_blank" rel="noopener noreferrer">2022/2/14 💞</a></span></h3><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-770d01f06c3983c7ad2181cfe1ee9e44">除了受密码保护的文件夹，以及文件直链 API 路径外，其他所有 API 路径均使用 Vercel 边缘缓存（有效期 1 分钟）：</li><div style="margin-left: 20px;"><span id="block-e78d01f06c39821f8a2781a5b2072adf"></span><pre class="Code"><code class="language-plaintext">Cache-Control: max-age=0, s-maxage=60, stale-while-revalidate</code></pre></div>
+<li class="BulletedList " id="block-b4ad01f06c3983f9a0d88178bbeffb1d">文件直链 API 由 <code>/api?path=&lt;file&gt;&amp;raw=true</code> 更改为 <code>/api/raw?path=&lt;file&gt;</code>，无缓存。</li><li class="BulletedList " id="block-1c1d01f06c3983a9880b816c5e55fe31">文件直链 API 接受 URL 参数 <code>&amp;odpt=&lt;hashed_token&gt;</code> 用于受密码保护文件的鉴权。</li></ul>
 <h3 id="heading-963d01f06c3983d0a7bb01f94b2ec27d" class="Heading Heading--3 "><a class="Anchor" href="#heading-963d01f06c3983d0a7bb01f94b2ec27d" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#2022210" target="_blank" rel="noopener noreferrer">2022/2/10</a></span></h3><ul class="BulletedListWrapper">
-<li class="BulletedList ">🚀 性能提升：</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
-<li class="BulletedList ">缩略图现在在文件完成加载后单独进行请求。因为减少了 OneDrive API 的请求量，所以提升了些许文件夹列表加载速度。</li><li class="BulletedList "><strong>启用 Vercel 边缘缓存。</strong> 我们使用了 Vercel 的边缘函数缓存以及 <code>stale-while-revalidate</code> 功能，你将体验到飞快的文件列表加载速度。 <strong>边缘缓存一分钟内有效。</strong> 参考：<a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/407" target="_blank" rel="noopener noreferrer">🚀 Edge caching #407</a></li></ul>
+<li class="BulletedList " id="block-e44d01f06c39830c895a818a4c6c01a0">🚀 性能提升：</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-6d9d01f06c398335940001fe1413e28e">缩略图现在在文件完成加载后单独进行请求。因为减少了 OneDrive API 的请求量，所以提升了些许文件夹列表加载速度。</li><li class="BulletedList " id="block-465d01f06c3982d38d4c81cf454bc7a1"><strong>启用 Vercel 边缘缓存。</strong> 我们使用了 Vercel 的边缘函数缓存以及 <code>stale-while-revalidate</code> 功能，你将体验到飞快的文件列表加载速度。 <strong>边缘缓存一分钟内有效。</strong> 参考：<a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/407" target="_blank" rel="noopener noreferrer">🚀 Edge caching #407</a></li></ul>
 </div>
-<li class="BulletedList ">👨‍💻 代码高亮： 我们不再使用 <code>Prism.js</code> 依赖，代码高亮现在由 <code>react-syntax-highlighter</code> 处理。（内部使用 <code>highlight.js</code>，对不同语言的高亮支持是异步导入的，所以高亮会在代码加载完成后显示。）</li><div style="margin-left: 20px;"><p class="Paragraph ">Light</p><p class="Paragraph ">Dark</p><div class="Image Image--Normal"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Flight-code-syntax.682c6f60.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><div class="Image Image--Normal"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fdark-code-syntax.135911b1.png&w=3840&q=75" alt="" loading="lazy" /></figure></div></div>
-<li class="BulletedList ">🎸 音频预览（音乐播放器）现在能显示音频封面了！</li><div style="margin-left: 20px;"><div class="Image Image--Normal"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Faudio-player.7036f313.png&w=3840&q=75" alt="" loading="lazy" /></figure></div></div>
+<li class="BulletedList " id="block-3d8d01f06c3983a08ce08147c09433bc">👨‍💻 代码高亮： 我们不再使用 <code>Prism.js</code> 依赖，代码高亮现在由 <code>react-syntax-highlighter</code> 处理。（内部使用 <code>highlight.js</code>，对不同语言的高亮支持是异步导入的，所以高亮会在代码加载完成后显示。）</li><div style="margin-left: 20px;"><p class="Paragraph " id="block-8a6d01f06c39822c9bdb016c26a3a807">Light</p><p class="Paragraph " id="block-f26d01f06c39824f86d281e73621af42">Dark</p><div class="Image Image--Normal" id="block-1fad01f06c39833599b5815a01776db9"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Flight-code-syntax.682c6f60.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><div class="Image Image--Normal" id="block-828d01f06c3982179f7c01d56e5e1a67"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fdark-code-syntax.135911b1.png&w=3840&q=75" alt="" loading="lazy" /></figure></div></div>
+<li class="BulletedList " id="block-3f3d01f06c3983f19c5481827c8d20f7">🎸 音频预览（音乐播放器）现在能显示音频封面了！</li><div style="margin-left: 20px;"><div class="Image Image--Normal" id="block-e5ad01f06c3982308ee18121a991a583"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Faudio-player.7036f313.png&w=3840&q=75" alt="" loading="lazy" /></figure></div></div>
 </ul>
 <h3 id="heading-a39d01f06c3982e9bfeb818f054ab3e1" class="Heading Heading--3 "><a class="Anchor" href="#heading-a39d01f06c3982e9bfeb818f054ab3e1" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#202228" target="_blank" rel="noopener noreferrer">2022/2/8</a></span></h3><ul class="BulletedListWrapper">
-<li class="BulletedList ">🇨🇳/🇬🇧 - 项目已汉化 🥱</li><li class="BulletedList ">🎥 已支持 <code>.flv</code> 格式的视频</li><li class="BulletedList ">🔗 加强复制的链接的可读性</li><div style="margin-left: 20px;"><pre class="Code"><code class="language-plaintext">- before: /api?path=/%F0%9F%8E%BB%20Genshin%20playlist/%E3%80%90%E5%8E%9F%E7%A5%9E%E3%80%91%E8%83%A1%E6%A1%83%EF%BC%9A%E5%95%8A%E5%AF%B9%E5%AF%B9%E5%AF%B9%E5%AF%B9.mp4&amp;raw=true
+<li class="BulletedList " id="block-dfbd01f06c3982ff911581056ea17d37">🇨🇳/🇬🇧 - 项目已汉化 🥱</li><li class="BulletedList " id="block-4f6d01f06c3983ca9bb681dc04a3b756">🎥 已支持 <code>.flv</code> 格式的视频</li><li class="BulletedList " id="block-cffd01f06c39838b92cf018803115b17">🔗 加强复制的链接的可读性</li><div style="margin-left: 20px;"><span id="block-12cd01f06c39825185a5813da98e7e11"></span><pre class="Code"><code class="language-plaintext">- before: /api?path=/%F0%9F%8E%BB%20Genshin%20playlist/%E3%80%90%E5%8E%9F%E7%A5%9E%E3%80%91%E8%83%A1%E6%A1%83%EF%BC%9A%E5%95%8A%E5%AF%B9%E5%AF%B9%E5%AF%B9%E5%AF%B9.mp4&amp;raw=true
 + after:  /api?path=/🎻%20Genshin%20playlist/【原神】胡桃：啊对对对对.mp4&amp;raw=true</code></pre></div>
-<li class="BulletedList ">📅 你现在可以在 <code>site.config.js</code> 的 <code>datetimeFormat</code> 自定义日期格式了。</li></ul>
+<li class="BulletedList " id="block-68ed01f06c398240a06881699454a5e5">📅 你现在可以在 <code>site.config.js</code> 的 <code>datetimeFormat</code> 自定义日期格式了。</li></ul>
 <h3 id="heading-8a2d01f06c398381a968012deedf298f" class="Heading Heading--3 "><a class="Anchor" href="#heading-8a2d01f06c398381a968012deedf298f" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#202225" target="_blank" rel="noopener noreferrer">2022/2/5</a></span></h3><ul class="BulletedListWrapper">
-<li class="BulletedList ">💠 正式支持布局切换，新增带缩略图预览的网格布局。</li><div style="margin-left: 20px;"><div class="Image Image--Normal"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fgrid-layout-images.4c7cf1b5.png&w=3840&q=75" alt="" loading="lazy" /></figure></div></div>
-<li class="BulletedList ">🗑 我们不再使用高性能消耗较高的 <code>react-viewer</code>。</li></ul>
+<li class="BulletedList " id="block-ae1d01f06c3982d19ecb0138ce040d7c">💠 正式支持布局切换，新增带缩略图预览的网格布局。</li><div style="margin-left: 20px;"><div class="Image Image--Normal" id="block-e0dd01f06c398239bd3d017b8665f94e"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fgrid-layout-images.4c7cf1b5.png&w=3840&q=75" alt="" loading="lazy" /></figure></div></div>
+<li class="BulletedList " id="block-3fad01f06c3983df8108811ae069255e">🗑 我们不再使用高性能消耗较高的 <code>react-viewer</code>。</li></ul>
 <h3 id="heading-515d01f06c3983cdbbe4016b8d2b4ecb" class="Heading Heading--3 "><a class="Anchor" href="#heading-515d01f06c3983cdbbe4016b8d2b4ecb" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#202222" target="_blank" rel="noopener noreferrer">2022/2/2</a></span></h3><ul class="BulletedListWrapper">
-<li class="BulletedList ">🎥 我们删除了 <code>react-player</code> 而使用可靠的 <code>react-dplayer</code> 与 <code>react-audio-player</code> 来播放视频与音频。</li><li class="BulletedList ">🎇 我们现在还能为视频显示缩略图：</li><div style="margin-left: 20px;"><p class="Paragraph ">Before</p><p class="Paragraph ">After</p><div class="Image Image--Normal"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fold-no-thumbnail.3d20f7fa.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><div class="Image Image--Normal"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fnew-with-thumbnail.491e4ab9.png&w=3840&q=75" alt="" loading="lazy" /></figure></div></div>
-<li class="BulletedList ">💬 我们添加了对 WebVTT 字幕的支持，你只需要将 <code>.vtt</code> 后缀的与视频文件名相同的字幕文件放置在同一个文件夹下即可。</li><div style="margin-left: 20px;"><p class="Paragraph ">Before</p><p class="Paragraph ">After</p><div class="Image Image--Normal"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fold-no-subtitle.ded823ed.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><div class="Image Image--Normal"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fnew-with-subtitle.92694a09.png&w=3840&q=75" alt="" loading="lazy" /></figure></div></div>
-<li class="BulletedList ">⚡️ 我们将包管理器从 <code>npm</code> 更换为 <code>pnpm</code> 以减少部署时间。你需要在 Vercel 中修改以下设置：</li><div style="margin-left: 20px;"><div class="Image Image--Normal"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fpnpm-commands.3650b63f.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><ul class="BulletedListWrapper">
-<li class="BulletedList ">Build command: <code>pnpm build</code></li><li class="BulletedList ">Install command: <code>pnpm install</code></li></ul>
+<li class="BulletedList " id="block-967d01f06c39824e86bd01e6ab31a435">🎥 我们删除了 <code>react-player</code> 而使用可靠的 <code>react-dplayer</code> 与 <code>react-audio-player</code> 来播放视频与音频。</li><li class="BulletedList " id="block-5bbd01f06c3982038e8c01bfb28969d0">🎇 我们现在还能为视频显示缩略图：</li><div style="margin-left: 20px;"><p class="Paragraph " id="block-256d01f06c39838fa3ac01cc2d7e52d2">Before</p><p class="Paragraph " id="block-46fd01f06c3983fc82758172ba3ab71c">After</p><div class="Image Image--Normal" id="block-83fd01f06c3982b08258815ca7ed4fe2"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fold-no-thumbnail.3d20f7fa.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><div class="Image Image--Normal" id="block-4ffd01f06c39822e848801cde252b2a0"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fnew-with-thumbnail.491e4ab9.png&w=3840&q=75" alt="" loading="lazy" /></figure></div></div>
+<li class="BulletedList " id="block-1b0d01f06c398391a12101da26e40df3">💬 我们添加了对 WebVTT 字幕的支持，你只需要将 <code>.vtt</code> 后缀的与视频文件名相同的字幕文件放置在同一个文件夹下即可。</li><div style="margin-left: 20px;"><p class="Paragraph " id="block-6e1d01f06c398324a5af01d85e8b2466">Before</p><p class="Paragraph " id="block-2d4d01f06c3983a4acb981dc5df2235c">After</p><div class="Image Image--Normal" id="block-0f3d01f06c39833aab2081b2f52e4242"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fold-no-subtitle.ded823ed.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><div class="Image Image--Normal" id="block-47cd01f06c3982159bd701324e8985c7"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fnew-with-subtitle.92694a09.png&w=3840&q=75" alt="" loading="lazy" /></figure></div></div>
+<li class="BulletedList " id="block-c5fd01f06c39837f97528161773d1141">⚡️ 我们将包管理器从 <code>npm</code> 更换为 <code>pnpm</code> 以减少部署时间。你需要在 Vercel 中修改以下设置：</li><div style="margin-left: 20px;"><div class="Image Image--Normal" id="block-82fd01f06c3982bc90f1016765274638"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fpnpm-commands.3650b63f.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-e2ad01f06c398361aa87811eaa2922d7">Build command: <code>pnpm build</code></li><li class="BulletedList " id="block-71bd01f06c398310a3b601d71cf6c659">Install command: <code>pnpm install</code></li></ul>
 </div>
 </ul>
 <h3 id="heading-d1dd01f06c3983b3b83a014c7a99d8a1" class="Heading Heading--3 "><a class="Anchor" href="#heading-d1dd01f06c3983b3b83a014c7a99d8a1" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#2022129" target="_blank" rel="noopener noreferrer">2022/1/29</a></span></h3><ul class="BulletedListWrapper">
-<li class="BulletedList ">❗<strong>重要</strong> - 配置文件已从 <code>.json</code> 更换为 <code>.config.js</code> ，并添加了注释。同时为了隐私着想，现在你还可以将 <code>userPrincipleName</code> 在 Vercel 的环境变量里定义。</li><li class="BulletedList ">CORS 头现在出现在 OneDrive 的 <code>?raw=true</code> <code>/api/raw</code> 文件直链路由中。</li></ul>
+<li class="BulletedList " id="block-753d01f06c3982f885b481c749362d3a">❗<strong>重要</strong> - 配置文件已从 <code>.json</code> 更换为 <code>.config.js</code> ，并添加了注释。同时为了隐私着想，现在你还可以将 <code>userPrincipleName</code> 在 Vercel 的环境变量里定义。</li><li class="BulletedList " id="block-917d01f06c3982189f3d01411141f1bb">CORS 头现在出现在 OneDrive 的 <code>?raw=true</code> <code>/api/raw</code> 文件直链路由中。</li></ul>
 <h3 id="heading-446d01f06c3983e5b5b281fe65ac69f4" class="Heading Heading--3 "><a class="Anchor" href="#heading-446d01f06c3983e5b5b281fe65ac69f4" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#2022122" target="_blank" rel="noopener noreferrer">2022/1/22</a></span></h3><ul class="BulletedListWrapper">
-<li class="BulletedList ">🔍 <a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/295" target="_blank" rel="noopener noreferrer">Supporting search for all versions of OneDrive #295</a></li></ul>
+<li class="BulletedList " id="block-863d01f06c39830ca1c90119a926a15d">🔍 <a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/295" target="_blank" rel="noopener noreferrer">Supporting search for all versions of OneDrive #295</a></li></ul>
 <h3 id="heading-4efd01f06c398286a11901512fd55fdd" class="Heading Heading--3 "><a class="Anchor" href="#heading-4efd01f06c398286a11901512fd55fdd" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#2022111" target="_blank" rel="noopener noreferrer">2022/1/11</a></span></h3><ul class="BulletedListWrapper">
-<li class="BulletedList ">📚 <a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/264" target="_blank" rel="noopener noreferrer">New documentation site live #264</a></li></ul>
+<li class="BulletedList " id="block-1c4d01f06c3982cf85cc81e5430ca9dd">📚 <a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/264" target="_blank" rel="noopener noreferrer">New documentation site live #264</a></li></ul>
 <h3 id="heading-50ed01f06c3982b9b3a201817b698a53" class="Heading Heading--3 "><a class="Anchor" href="#heading-50ed01f06c3982b9b3a201817b698a53" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#2022110" target="_blank" rel="noopener noreferrer">2022/1/10</a></span></h3><ul class="BulletedListWrapper">
-<li class="BulletedList ">🚫 为遵循 Vercel 服务条款，代理下载已被移除。 <a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/251" target="_blank" rel="noopener noreferrer">Proxied download not working - 无法使用代理下载 #251</a></li></ul>
+<li class="BulletedList " id="block-a9cd01f06c398234a65881108a7e1f03">🚫 为遵循 Vercel 服务条款，代理下载已被移除。 <a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/251" target="_blank" rel="noopener noreferrer">Proxied download not working - 无法使用代理下载 #251</a></li></ul>
 <h3 id="heading-812d01f06c3983e0885d812e9a58ba15" class="Heading Heading--3 "><a class="Anchor" href="#heading-812d01f06c3983e0885d812e9a58ba15" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#202211" target="_blank" rel="noopener noreferrer">2022/1/1</a></span></h3><ul class="BulletedListWrapper">
-<li class="BulletedList ">🚀 我们在部署时不再需要额外的获取 token/secret 的步骤。 <a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/215" target="_blank" rel="noopener noreferrer">New version update: No extra deployment setup is required anymore! #215</a></li></ul>
-<p class="Paragraph ">On This Page</p><ul class="BulletedListWrapper">
-<li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#2022214-" target="_blank" rel="noopener noreferrer">2022/2/14 💞</a></li><li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#2022210" target="_blank" rel="noopener noreferrer">2022/2/10</a></li><li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#202228" target="_blank" rel="noopener noreferrer">2022/2/8</a></li><li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#202225" target="_blank" rel="noopener noreferrer">2022/2/5</a></li><li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#202222" target="_blank" rel="noopener noreferrer">2022/2/2</a></li><li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#2022129" target="_blank" rel="noopener noreferrer">2022/1/29</a></li><li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#2022122" target="_blank" rel="noopener noreferrer">2022/1/22</a></li><li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#2022111" target="_blank" rel="noopener noreferrer">2022/1/11</a></li><li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#2022110" target="_blank" rel="noopener noreferrer">2022/1/10</a></li><li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#202211" target="_blank" rel="noopener noreferrer">2022/1/1</a></li></ul>
-<p class="Paragraph "><a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index-docs/blob/main/src/pages/blog/whats-new.zh.md" target="_blank" rel="noopener noreferrer">前往 GitHub 编辑此页</a></p>
+<li class="BulletedList " id="block-27bd01f06c3983f498f601b898c9df73">🚀 我们在部署时不再需要额外的获取 token/secret 的步骤。 <a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/215" target="_blank" rel="noopener noreferrer">New version update: No extra deployment setup is required anymore! #215</a></li></ul>
+<p class="Paragraph " id="block-c05d01f06c3983bbbfd5812473b1baa7">On This Page</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-170d01f06c3982c880c181de324ef42b"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#2022214-" target="_blank" rel="noopener noreferrer">2022/2/14 💞</a></li><li class="BulletedList " id="block-b96d01f06c39829d94f58184b264c5cf"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#2022210" target="_blank" rel="noopener noreferrer">2022/2/10</a></li><li class="BulletedList " id="block-9bed01f06c39826c80ae012c05e9ad4d"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#202228" target="_blank" rel="noopener noreferrer">2022/2/8</a></li><li class="BulletedList " id="block-b08d01f06c3982d7a6df814a5a77f86e"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#202225" target="_blank" rel="noopener noreferrer">2022/2/5</a></li><li class="BulletedList " id="block-187d01f06c398236b283013df43d02cf"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#202222" target="_blank" rel="noopener noreferrer">2022/2/2</a></li><li class="BulletedList " id="block-ba0d01f06c39837aa7ee81cc31d990f2"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#2022129" target="_blank" rel="noopener noreferrer">2022/1/29</a></li><li class="BulletedList " id="block-1f3d01f06c398297a67b0199adfab9d9"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#2022122" target="_blank" rel="noopener noreferrer">2022/1/22</a></li><li class="BulletedList " id="block-9c3d01f06c3982cbbdd181e6dd6a22f2"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#2022111" target="_blank" rel="noopener noreferrer">2022/1/11</a></li><li class="BulletedList " id="block-28ed01f06c398317bea181f9838ba6d7"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#2022110" target="_blank" rel="noopener noreferrer">2022/1/10</a></li><li class="BulletedList " id="block-604d01f06c39834f860401f0c17c8d07"><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new#202211" target="_blank" rel="noopener noreferrer">2022/1/1</a></li></ul>
+<p class="Paragraph " id="block-467d01f06c3983149ec5015b27e5e91b"><a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index-docs/blob/main/src/pages/blog/whats-new.zh.md" target="_blank" rel="noopener noreferrer">前往 GitHub 编辑此页</a></p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
-  
   
 </nav>
 <script>
@@ -576,9 +574,22 @@
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -620,9 +631,10 @@
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

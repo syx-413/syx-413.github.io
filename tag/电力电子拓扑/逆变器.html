@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -505,29 +502,40 @@
       <time datetime="2026-12-28T18:15:00+08:00">2026-12-28</time>
     
     
-      <a href="..&#x2F;../tag/电力电子拓扑.html" class="ArticleItem__Tag tag tag-red">电力电子拓扑</a>
+      
+        <a href="..&#x2F;../tag/电力电子拓扑.html" class="ArticleItem__Tag tag tag-red">电力电子拓扑</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <h2 id="heading-444d01f06c3980b29370fc3afe92b266" class="Heading Heading--2 "><a class="Anchor" href="#heading-444d01f06c3980b29370fc3afe92b266" aria-label="Anchor">#</a><span class="SemanticString">单相</span></h2><p class="Paragraph ">拓扑</p><p class="Paragraph "></p><h2 id="heading-444d01f06c3980d39b58f5e8dc86e6bb" class="Heading Heading--2 "><a class="Anchor" href="#heading-444d01f06c3980d39b58f5e8dc86e6bb" aria-label="Anchor">#</a><span class="SemanticString">三项</span></h2><p class="Paragraph ">拓扑</p><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980b29370fc3afe92b266">单相</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980d39b58f5e8dc86e6bb">三项</a></div></details></aside>
+    <h2 id="heading-444d01f06c3980b29370fc3afe92b266" class="Heading Heading--2 "><a class="Anchor" href="#heading-444d01f06c3980b29370fc3afe92b266" aria-label="Anchor">#</a><span class="SemanticString">单相</span></h2><p class="Paragraph " id="block-444d01f06c398075bf1be9f781a06d68">拓扑</p><p class="Paragraph " id="block-444d01f06c3980e780e9cfe9ebcdf6ac"></p><h2 id="heading-444d01f06c3980d39b58f5e8dc86e6bb" class="Heading Heading--2 "><a class="Anchor" href="#heading-444d01f06c3980d39b58f5e8dc86e6bb" aria-label="Anchor">#</a><span class="SemanticString">三项</span></h2><p class="Paragraph " id="block-444d01f06c3980698f11deab90da31b2">拓扑</p><p class="Paragraph " id="block-444d01f06c3980f0b771cb26d34ab387"></p><span id="block-444d01f06c3980fb91bddbc94e648a9a"></span><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980b29370fc3afe92b266">单相</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980d39b58f5e8dc86e6bb">三项</a></div></details></aside>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-    <strong>同标签文章</strong>
-    
-      <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;直流变换器.html">直流变换器</a>
-    
-  
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/电力电子拓扑.html">#电力电子拓扑</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+        <strong>同标签文章</strong>
+        
+          <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;直流变换器.html">直流变换器</a>
+        
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/电力电子拓扑.html">#电力电子拓扑</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -541,9 +549,22 @@
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -585,9 +606,10 @@
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

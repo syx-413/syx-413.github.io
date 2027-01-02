@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -511,25 +508,29 @@
       <time datetime="2024-09-02T15:01:00+08:00">2024-09-02</time>
     
     
-      <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+      
+        <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+      
     
-      <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
+        <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <p class="Paragraph ">esp-idf 支持链接 C/C++ 或 Rust 编写的 component，而使用 cargo generate esp-rs/esp-idf-template cmake来创建 Rust + C/C++ 混合风格的 std 或 non_std 应用，该应用使用安装的 ~/esp/esp-idf/v5.2.1/ 中的idf.py 和 cmake 来构建。</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">Rust 代码作为一个 component 来集成：components/rust-xxx；</li><li class="BulletedList ">Rust Component 目录的 CMakeLists.txt 文件会调用 cargo build 来将 Rust 代码编译为 esp-idf C 库可以调用的静态库。</li><li class="BulletedList ">该 Rust Compoent 可以是 std 或 non_std 类型。由于 idf.py 已经提供了 esp-idf 库，所以 Rust 代码的 build.rs 不会向 std 应用那样 by 项目下载、编译和链接新的 esp-idf 库，而是直接链接 idf.py 所在的 esp-idf 库。</li></ul>
-<p class="Paragraph ">默认创建启用 HAL（ esp-idf-svc）的 std 应用。</p><p class="Paragraph ">Rust cmake 读取和使用的参数：</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">RUST_DEPS</li><li class="NumberedList ">CONFIG_IDF_TARGET_ARCH_RISCV</li><li class="NumberedList ">SDKCONFIG</li><li class="NumberedList ">IDF_PATH</li></ol>
-<p class="Paragraph ">使用 cargo generate esp-rs/esp-idf-template cmake 创建应用：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">components/rust-mycmake/CMakeLists.txt 文件封装了构建该 Rust component 的 cargo 命令和参数（没有了.cargo/config.toml 配置，相当于替换了该文件的功能）：</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
-<li class="BulletedList ">Rust target：xtensa-esp32s3-espidf</li><li class="BulletedList ">Rust flags： –cfg espidf_time64</li></ul>
+    <p class="Paragraph " id="block-19dd01f06c398326bd1c81c7f3beab63">esp-idf 支持链接 C/C++ 或 Rust 编写的 component，而使用 cargo generate esp-rs/esp-idf-template cmake来创建 Rust + C/C++ 混合风格的 std 或 non_std 应用，该应用使用安装的 ~/esp/esp-idf/v5.2.1/ 中的idf.py 和 cmake 来构建。</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-f1dd01f06c398227bfde019d04c9fe6b">Rust 代码作为一个 component 来集成：components/rust-xxx；</li><li class="BulletedList " id="block-55ed01f06c39837cb71a813070da163b">Rust Component 目录的 CMakeLists.txt 文件会调用 cargo build 来将 Rust 代码编译为 esp-idf C 库可以调用的静态库。</li><li class="BulletedList " id="block-fa7d01f06c39822f975f8195b9e95fac">该 Rust Compoent 可以是 std 或 non_std 类型。由于 idf.py 已经提供了 esp-idf 库，所以 Rust 代码的 build.rs 不会向 std 应用那样 by 项目下载、编译和链接新的 esp-idf 库，而是直接链接 idf.py 所在的 esp-idf 库。</li></ul>
+<p class="Paragraph " id="block-718d01f06c3982d5ba108151b81e92e5">默认创建启用 HAL（ esp-idf-svc）的 std 应用。</p><p class="Paragraph " id="block-aebd01f06c39830689e301cf9ca6d38d">Rust cmake 读取和使用的参数：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-784d01f06c3982729f7f01301fe3b610">RUST_DEPS</li><li class="NumberedList " id="block-76bd01f06c3983cc8b9d011da983e0d0">CONFIG_IDF_TARGET_ARCH_RISCV</li><li class="NumberedList " id="block-ce3d01f06c3983aba19e81b656c7304e">SDKCONFIG</li><li class="NumberedList " id="block-bd0d01f06c39832c92d701ce73380340">IDF_PATH</li></ol>
+<p class="Paragraph " id="block-a6dd01f06c39832aace081d87047524b">使用 cargo generate esp-rs/esp-idf-template cmake 创建应用：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-5b1d01f06c3982e7892b812c18bc0a4d">components/rust-mycmake/CMakeLists.txt 文件封装了构建该 Rust component 的 cargo 命令和参数（没有了.cargo/config.toml 配置，相当于替换了该文件的功能）：</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-c29d01f06c398210b8b181e7d72ffb42">Rust target：xtensa-esp32s3-espidf</li><li class="BulletedList " id="block-d8dd01f06c3982c68c8e81f6778253da">Rust flags： –cfg espidf_time64</li></ul>
 </div>
-<li class="BulletedList ">与 std 默认启用所有 esp-idf components 相比，cmake 项目默认只启用了很少的几个 components，需要在 components/rust-{{project-name}}/CMakeLists.txt 文件中设置 <code>RUST_DEPS</code> 来启用 Rust 依赖的 component；</li></ul>
-<p class="Paragraph ">构建前需要 <code>同时 source</code> esp-idf 的 export.h 和 export-esp.sh。</p><p class="Paragraph ">构建命令是 idf.py build 而非 cargo build。</p><p class="Paragraph ">创建项目，默认是 std 应用</p><p class="Paragraph ">Copy</p><pre class="Code"><code class="language-bash">zj@a:~/code/esp32$ cargo generate esp-rs/esp-idf-template cmake
+<li class="BulletedList " id="block-fa7d01f06c39821493c78198a4bff3b2">与 std 默认启用所有 esp-idf components 相比，cmake 项目默认只启用了很少的几个 components，需要在 components/rust-{{project-name}}/CMakeLists.txt 文件中设置 <code>RUST_DEPS</code> 来启用 Rust 依赖的 component；</li></ul>
+<p class="Paragraph " id="block-dffd01f06c39839dacdc8118d03b008f">构建前需要 <code>同时 source</code> esp-idf 的 export.h 和 export-esp.sh。</p><p class="Paragraph " id="block-d49d01f06c39824097c401ee46df2e07">构建命令是 idf.py build 而非 cargo build。</p><p class="Paragraph " id="block-637d01f06c398291a8948126cf0b5984">创建项目，默认是 std 应用</p><p class="Paragraph " id="block-fd2d01f06c3982fa912701a410a4918d">Copy</p><span id="block-45dd01f06c398231a5d8810de6c9ec2d"></span><pre class="Code"><code class="language-bash">zj@a:~/code/esp32$ cargo generate esp-rs/esp-idf-template cmake
 ⚠️   Favorite `esp-rs/esp-idf-template` not found in config, using it as a git repository: https://github.com/esp-rs/esp-idf-template.git
 🤷   Project Name: mycmake
 🔧   Destination: /Users/alizj/code/esp32/mycmake ...
@@ -547,11 +548,11 @@ zj@a:~/code/esp32/mycmake$ ls
 CMakeLists.txt  components/  diagram.json  main/  sdkconfig.defaults  wokwi.toml
 
 zj@a:~/code/esp32/mycmake$ ls main/
-CMakeLists.txt  main.c</code></pre><p class="Paragraph ">Rust 代码作为一个 component 被集成：</p><p class="Paragraph "></p><pre class="Code"><code class="language-bash">zj@a:~/code/esp32/mycmake$ ls components/rust-mycmake/
+CMakeLists.txt  main.c</code></pre><p class="Paragraph " id="block-220d01f06c398310b5fd8108b631c71e">Rust 代码作为一个 component 被集成：</p><p class="Paragraph " id="block-492d01f06c398293bdb081b0fd0160e4"></p><span id="block-3a3d01f06c3983a3b8fa01975ac6f044"></span><pre class="Code"><code class="language-bash">zj@a:~/code/esp32/mycmake$ ls components/rust-mycmake/
 CMakeLists.txt  Cargo.toml  build.rs  placeholder.c  rust-toolchain.toml  src/
 
 zj@a:~/code/esp32/mycmake$ ls components/rust-mycmake/src/
-lib.rs </code></pre><p class="Paragraph ">Rust componet 的 CMakeLists.txt 文件封装了构建该 Rust 代码的 cargo 命令和配置参数。</p><p class="Paragraph ">Copy</p><pre class="Code"><code class="language-makefile">zj@a:~/code/esp32/mycmake/components/rust-mycmake$ cat CMakeLists.txt
+lib.rs </code></pre><p class="Paragraph " id="block-116d01f06c39822281b0010dbe41677a">Rust componet 的 CMakeLists.txt 文件封装了构建该 Rust 代码的 cargo 命令和配置参数。</p><p class="Paragraph " id="block-307d01f06c3983ebb82c01ab837931e3">Copy</p><span id="block-158d01f06c398363be7881b560260694"></span><pre class="Code"><code class="language-makefile">zj@a:~/code/esp32/mycmake/components/rust-mycmake$ cat CMakeLists.txt
 # If this component depends on other components - be it ESP-IDF or project-specific ones - enumerate those in the double-quotes below, separated by spaces
 # Note that pthread should always be there, or else STD will not work
 set(RUST_DEPS &quot;pthread&quot; &quot;driver&quot; &quot;vfs&quot;)
@@ -643,7 +644,7 @@ add_prebuilt_library(library_rust_mycmake &quot;${RUST_STATIC_LIBRARY}&quot; PRI
 add_dependencies(library_rust_mycmake project_rust_mycmake)
 
 target_include_directories(${COMPONENT_LIB} PUBLIC &quot;${RUST_INCLUDE_DIR}&quot;)
-target_link_libraries(${COMPONENT_LIB} PRIVATE library_rust_mycmake)</code></pre><p class="Paragraph ">配置了 crate-type 为 staticlib，故会被编译为 esp-idf 可以链接的 C 库</p><p class="Paragraph "></p><pre class="Code"><code class="language-toml">zj@a:~/code/esp32/mycmake/components/rust-mycmake$ cat Cargo.toml
+target_link_libraries(${COMPONENT_LIB} PRIVATE library_rust_mycmake)</code></pre><p class="Paragraph " id="block-779d01f06c3982089c0381d4f5de4281">配置了 crate-type 为 staticlib，故会被编译为 esp-idf 可以链接的 C 库</p><p class="Paragraph " id="block-273d01f06c3982debcd201e8778f92f8"></p><span id="block-8ded01f06c3983a5955e01ea81bd1350"></span><pre class="Code"><code class="language-toml">zj@a:~/code/esp32/mycmake/components/rust-mycmake$ cat Cargo.toml
 [package]
 name = &quot;rust-mycmake&quot;
 version = &quot;0.1.0&quot;
@@ -728,8 +729,8 @@ void app_main(void) {
     int result = rust_main();
 
     printf(&quot;Rust returned code: %d\n&quot;, result);
-}</code></pre><p class="Paragraph ">构建前需要 source esp-idf 的 export.h 和 export-esp.sh：</p><p class="Paragraph ">Copy</p><pre class="Code"><code class="language-bash">zj@a:~/code/esp32/mycmake$ source ~/esp/esp-idf/v5.2.1/export.sh   # esp idf
-zj@a:~/code/esp32/mycmake$ source ~/export-esp.sh   # esp rs，因为后续会 build Rust component </code></pre><p class="Paragraph ">构建：</p><p class="Paragraph "></p><pre class="Code"><code class="language-python">#idf.py set-target [esp32|esp32s2|esp32s3|esp32c2|esp32c3|esp32c6|esp32h2]
+}</code></pre><p class="Paragraph " id="block-744d01f06c3983a2a71381fe76fab4b9">构建前需要 source esp-idf 的 export.h 和 export-esp.sh：</p><p class="Paragraph " id="block-2bcd01f06c3982b1b7908199a2a2e541">Copy</p><span id="block-1d5d01f06c39831da66a015ebdc0dac5"></span><pre class="Code"><code class="language-bash">zj@a:~/code/esp32/mycmake$ source ~/esp/esp-idf/v5.2.1/export.sh   # esp idf
+zj@a:~/code/esp32/mycmake$ source ~/export-esp.sh   # esp rs，因为后续会 build Rust component </code></pre><p class="Paragraph " id="block-defd01f06c3983629a6181b39dc23a1c">构建：</p><p class="Paragraph " id="block-f4fd01f06c398391b16801029c0200a8"></p><span id="block-f24d01f06c39835db6228135eca69a3c"></span><pre class="Code"><code class="language-python">#idf.py set-target [esp32|esp32s2|esp32s3|esp32c2|esp32c3|esp32c6|esp32h2]
 zj@a:~/code/esp32/mycmake$ idf.py build 
 Executing action: all (aliases: build)
 Running ninja in directory /Users/alizj/code/esp32/mycmake/build
@@ -749,30 +750,39 @@ or
 or from the &quot;/Users/alizj/code/esp32/mycmake/build&quot; directory
  python -m esptool --chip esp32 -b 460800 --before default_reset --after hard_reset write_flash &quot;@flash_args&quot;
 
-# 构建的产物位于 build 目录下 。</code></pre><p class="Paragraph ">烧录到设备 flash</p><p class="Paragraph ">Copy</p><pre class="Code"><code class="language-bash">idf.py -p /dev/cu.usbmodem2101 flash monitor</code></pre><p class="Paragraph ">参考:</p><ol class="NumberedListWrapper">
-<li class="NumberedList "><a class="RichLink" href="https://github.com/esp-rs/esp-idf-template/blob/master/README-cmake.md" target="_blank" rel="noopener noreferrer">esp-idf-template 的 cmake 文档</a>;</li><li class="NumberedList "><a class="RichLink" href="https://github.com/esp-rs/esp-idf-template/blob/master/README-cmake-details" target="_blank" rel="noopener noreferrer">Integrating a Rust Component into an ESP-IDF Project</a></li></ol>
+# 构建的产物位于 build 目录下 。</code></pre><p class="Paragraph " id="block-f49d01f06c398232bd9701aef1fdaba6">烧录到设备 flash</p><p class="Paragraph " id="block-ee6d01f06c39829d860601d9c8acafd8">Copy</p><span id="block-dc1d01f06c398394b7310180f02345b5"></span><pre class="Code"><code class="language-bash">idf.py -p /dev/cu.usbmodem2101 flash monitor</code></pre><p class="Paragraph " id="block-48fd01f06c3982e898e4013064ebf357">参考:</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-7ded01f06c3982d7b7ad81c790335ace"><a class="RichLink" href="https://github.com/esp-rs/esp-idf-template/blob/master/README-cmake.md" target="_blank" rel="noopener noreferrer">esp-idf-template 的 cmake 文档</a>;</li><li class="NumberedList " id="block-048d01f06c3983f3b55d011e27281102"><a class="RichLink" href="https://github.com/esp-rs/esp-idf-template/blob/master/README-cmake-details" target="_blank" rel="noopener noreferrer">Integrating a Rust Component into an ESP-IDF Project</a></li></ol>
 
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-    <strong>同标签文章</strong>
-    
-      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
-    
-  
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/rust.html">#Rust</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+        <strong>同标签文章</strong>
+        
+          <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
+        
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/rust.html">#Rust</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -786,9 +796,22 @@ or from the &quot;/Users/alizj/code/esp32/mycmake/build&quot; directory
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -830,9 +853,10 @@ or from the &quot;/Users/alizj/code/esp32/mycmake/build&quot; directory
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

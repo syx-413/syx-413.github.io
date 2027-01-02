@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -511,22 +508,23 @@
       <time datetime="2025-02-20T17:29:00+08:00">2025-02-20</time>
     
     
-      <a href="..&#x2F;../tag/wiki.html" class="ArticleItem__Tag tag tag-default">wiki</a>
+      
+        <span class="ArticleItem__Tag tag tag-default">wiki</span>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <p class="Paragraph "><code>icon</code> - 是标题栏中标题左边的图标。 <strong>它应该被放置在你的 GitHub 项目的 </strong><a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/tree/main/public" target="_blank" rel="noopener noreferrer"><code><strong>/public</strong></code></a><strong> 目录，而不是你的 Onedrive 目录</strong> ，并且填上它在 <code>/public</code> 目录内的路径。</p><p class="Paragraph ">然后你想让 <code>64.png</code> 作为你的网页图标，那么你应该将 <code>site.config.js</code> 里的 <code>icon</code> 设置为 <code>/icons/64.png</code>。你的网页的 favicons 也应该放置在 <code>/public</code> 目录，请访问 <a class="RichLink" href="http://favicon.io/" target="_blank" rel="noopener noreferrer">favicon.io</a> 以生成你的 favicons。</p><p class="Paragraph ">➡️</p><p class="Paragraph ">来看看分页功能 <a class="RichLink" href="https://drive.swo.moe/%F0%9F%A5%9F%20Some%20test%20files/Imagenette" target="_blank" rel="noopener noreferrer">https://drive.swo.moe/🥟 Some test files/Imagenette</a>.</p><p class="Paragraph ">网页的页脚。你可以在这里写 HTML ，但你要注意双引号 - 你需要将 <code>&quot;</code> 替换为 <code>\&quot;</code>。你可以在这里写任何东西。如果你喜欢徽章，可以在 <a class="RichLink" href="http://shields.io/" target="_blank" rel="noopener noreferrer">shields.io</a> 生成一些。😃</p><p class="Paragraph "><code>links</code> - 你可以添加你想要展示的链接，格式为 <code>{ &quot;name&quot;: &quot;xxx&quot;, &quot;link&quot;: &quot;xxx&quot; }</code>。我们已经支持所有来自 Font Awesome 的图标，只要你有 <code>name</code>。请查看下面的演示：</p><p class="Paragraph ">💦</p><p class="Paragraph ">演示中出现的所有链接均由 GitHub Copilot 生成，并不一定指向我的相关账号。</p><p class="Paragraph ">默认格式为不带时区的完整 <a class="RichLink" href="https://en.wikipedia.org/wiki/ISO_8601" target="_blank" rel="noopener noreferrer">ISO 8601</a> 格式，并且用空格代替字母 <code>T</code> ，就像 <code>2006-01-02 15:04:05</code>。如果你懒得查阅文档，想要自己构建的话，这里有一些 <code>day.js</code> 格式：</p>
+    <p class="Paragraph " id="block-7aed01f06c3982eb9d820126f4fe07b2"><code>icon</code> - 是标题栏中标题左边的图标。 <strong>它应该被放置在你的 GitHub 项目的 </strong><a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/tree/main/public" target="_blank" rel="noopener noreferrer"><code><strong>/public</strong></code></a><strong> 目录，而不是你的 Onedrive 目录</strong> ，并且填上它在 <code>/public</code> 目录内的路径。</p><p class="Paragraph " id="block-a15d01f06c398292b869819f346dbaa4">然后你想让 <code>64.png</code> 作为你的网页图标，那么你应该将 <code>site.config.js</code> 里的 <code>icon</code> 设置为 <code>/icons/64.png</code>。你的网页的 favicons 也应该放置在 <code>/public</code> 目录，请访问 <a class="RichLink" href="http://favicon.io/" target="_blank" rel="noopener noreferrer">favicon.io</a> 以生成你的 favicons。</p><p class="Paragraph " id="block-ba4d01f06c3982fba01201cd82493ff3">➡️</p><p class="Paragraph " id="block-44cd01f06c39839b96d7815c8ae71eee">来看看分页功能 <a class="RichLink" href="https://drive.swo.moe/%F0%9F%A5%9F%20Some%20test%20files/Imagenette" target="_blank" rel="noopener noreferrer">https://drive.swo.moe/🥟 Some test files/Imagenette</a>.</p><p class="Paragraph " id="block-4b0d01f06c3982e0afff01443ce79c02">网页的页脚。你可以在这里写 HTML ，但你要注意双引号 - 你需要将 <code>&quot;</code> 替换为 <code>\&quot;</code>。你可以在这里写任何东西。如果你喜欢徽章，可以在 <a class="RichLink" href="http://shields.io/" target="_blank" rel="noopener noreferrer">shields.io</a> 生成一些。😃</p><p class="Paragraph " id="block-4a9d01f06c3983408482018d96e4d99d"><code>links</code> - 你可以添加你想要展示的链接，格式为 <code>{ &quot;name&quot;: &quot;xxx&quot;, &quot;link&quot;: &quot;xxx&quot; }</code>。我们已经支持所有来自 Font Awesome 的图标，只要你有 <code>name</code>。请查看下面的演示：</p><p class="Paragraph " id="block-502d01f06c3983ca85a201850e0c234d">💦</p><p class="Paragraph " id="block-c36d01f06c39825884858130f60b9b03">演示中出现的所有链接均由 GitHub Copilot 生成，并不一定指向我的相关账号。</p><p class="Paragraph " id="block-5e5d01f06c3982fcb7848116826434f9">默认格式为不带时区的完整 <a class="RichLink" href="https://en.wikipedia.org/wiki/ISO_8601" target="_blank" rel="noopener noreferrer">ISO 8601</a> 格式，并且用空格代替字母 <code>T</code> ，就像 <code>2006-01-02 15:04:05</code>。如果你懒得查阅文档，想要自己构建的话，这里有一些 <code>day.js</code> 格式：</p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
-  
   
 </nav>
 <script>
@@ -540,9 +538,22 @@
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -584,9 +595,10 @@
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

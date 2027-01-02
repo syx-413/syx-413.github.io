@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -511,24 +508,25 @@
       <time datetime="2025-02-20T17:32:00+08:00">2025-02-20</time>
     
     
-      <a href="..&#x2F;../tag/wiki.html" class="ArticleItem__Tag tag tag-default">wiki</a>
+      
+        <span class="ArticleItem__Tag tag tag-default">wiki</span>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <p class="Paragraph ">如果你在第三步遇到这个提示…</p><div class="Image Image--Normal"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fdont-pretend-to-be-site-owner.d99927b4.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><p class="Paragraph ">这是因为我们在确保 <strong>你</strong> 是 <strong>你本人</strong>。如果你遇到这个提示，<strong>请检查 </strong><code><strong>site.config.js</strong></code><strong> 里的 </strong><code><strong>userPrincipalName</strong></code><strong> 是否填错了</strong>。</p><p class="Paragraph ">你填写的账户必须与你在第二步中登录的微软账户 <strong>完全一致</strong> ！😡</p><p class="Paragraph ">💬</p><p class="Paragraph ">相关讨论：</p><ul class="BulletedListWrapper">
-<li class="BulletedList "><a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/241" target="_blank" rel="noopener noreferrer">Verify identity against site.json defined user during OAuth #241</a></li><li class="BulletedList "><a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/250" target="_blank" rel="noopener noreferrer">Do not pretend to be the site owner #250</a></li><li class="BulletedList "><a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/272" target="_blank" rel="noopener noreferrer">Google Drive Add #272 - what problem</a></li></ul>
-<p class="Paragraph "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/faqs/error-on-deployment" target="_blank" rel="noopener noreferrer">部署时出现错误</a></p><p class="Paragraph ">On This Page</p><p class="Paragraph "><a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index-docs/blob/main/src/pages/docs/faqs/dont-pretend-to-be-owner.zh.mdx" target="_blank" rel="noopener noreferrer">前往 GitHub 编辑此页</a></p>
+    <p class="Paragraph " id="block-467d01f06c3982c6ac860179b3eb6c83">如果你在第三步遇到这个提示…</p><div class="Image Image--Normal" id="block-492d01f06c398359a0e301e5c90db9f9"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fdont-pretend-to-be-site-owner.d99927b4.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-698d01f06c3983d2adb5812942abac3e">这是因为我们在确保 <strong>你</strong> 是 <strong>你本人</strong>。如果你遇到这个提示，<strong>请检查 </strong><code><strong>site.config.js</strong></code><strong> 里的 </strong><code><strong>userPrincipalName</strong></code><strong> 是否填错了</strong>。</p><p class="Paragraph " id="block-b9fd01f06c3983deb3308118ecec1539">你填写的账户必须与你在第二步中登录的微软账户 <strong>完全一致</strong> ！😡</p><p class="Paragraph " id="block-693d01f06c3982f7b5bc011ac6ae359a">💬</p><p class="Paragraph " id="block-e73d01f06c3982de991d81f6e4d41d0e">相关讨论：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-561d01f06c398269a5f8014a732de017"><a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/241" target="_blank" rel="noopener noreferrer">Verify identity against site.json defined user during OAuth #241</a></li><li class="BulletedList " id="block-7cdd01f06c3982b9ab3a01a0febc102f"><a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/250" target="_blank" rel="noopener noreferrer">Do not pretend to be the site owner #250</a></li><li class="BulletedList " id="block-f0cd01f06c3982e98d6601fc1d4731c0"><a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/272" target="_blank" rel="noopener noreferrer">Google Drive Add #272 - what problem</a></li></ul>
+<p class="Paragraph " id="block-232d01f06c3982619eac01bc8c7f3858"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/faqs/error-on-deployment" target="_blank" rel="noopener noreferrer">部署时出现错误</a></p><p class="Paragraph " id="block-605d01f06c398217ba958140c35d329b">On This Page</p><p class="Paragraph " id="block-d86d01f06c39839c94fa815b9f99b4c3"><a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index-docs/blob/main/src/pages/docs/faqs/dont-pretend-to-be-owner.zh.mdx" target="_blank" rel="noopener noreferrer">前往 GitHub 编辑此页</a></p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
-  
   
 </nav>
 <script>
@@ -542,9 +540,22 @@
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -586,9 +597,10 @@
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

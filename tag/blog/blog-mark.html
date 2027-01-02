@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -511,14 +508,16 @@
       <time datetime="2024-02-05">2024-02-05</time>
     
     
-      <a href="..&#x2F;../tag/blog.html" class="ArticleItem__Tag tag tag-pink">blog</a>
+      
+        <span class="ArticleItem__Tag tag tag-pink">blog</span>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <h3 id="heading-d3bd01f06c398340931c81f7262ca675" class="Heading Heading--3 "><a class="Anchor" href="#heading-d3bd01f06c398340931c81f7262ca675" aria-label="Anchor">#</a><span class="SemanticString">以下为遇见的优秀博客 </span></h3><div class="Divider"></div><div class="ColumnList"><div class="Column" style="flex: 0.29166666666666663; width: 29.166666666666664%; min-width: 0;"><div class="Bookmark"><a href="https://csdiy.wiki/%E7%BC%96%E7%A8%8B%E5%85%A5%E9%97%A8/CS50P/" target="_blank" rel="noopener noreferrer">
+    <h3 id="heading-d3bd01f06c398340931c81f7262ca675" class="Heading Heading--3 "><a class="Anchor" href="#heading-d3bd01f06c398340931c81f7262ca675" aria-label="Anchor">#</a><span class="SemanticString">以下为遇见的优秀博客 </span></h3><div class="Divider" id="block-826d01f06c398321a6cf81bdd492512f"></div><div class="ColumnList" id="block-7fed01f06c398359b774012fe5920fe5"><div class="Column" style="flex: 0.29166666666666663; width: 29.166666666666664%; min-width: 0;" id="block-402d01f06c3982cca044013bd145472c"><div class="Bookmark" id="block-803d01f06c39825bb34081ec706229e4"><a href="https://csdiy.wiki/%E7%BC%96%E7%A8%8B%E5%85%A5%E9%97%A8/CS50P/" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">CS 自学指南 · CS50P</div>
@@ -530,7 +529,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://chhzh123.github.io/blogs/" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-2a9d01f06c398240933d013da1f27a1c"><a href="https://chhzh123.github.io/blogs/" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">chhzh123 博客</div>
@@ -542,7 +541,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://encycolorpedia.cn/fffafa" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-d75d01f06c3983799175812029beab17"><a href="https://encycolorpedia.cn/fffafa" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">配色 · #FFFAFA</div>
@@ -554,7 +553,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://castel.dev/post/lecture-notes-3/#keeping-track-of-the-current-course" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-581d01f06c3983758a06014e6fbfffda"><a href="https://castel.dev/post/lecture-notes-3/#keeping-track-of-the-current-course" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">Castel · 课堂笔记 ③</div>
@@ -566,7 +565,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://www.alanshawn.com/tech/2020/10/19/latex-tic-tac-toe.html" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-ee1d01f06c398273a80781377aed2c97"><a href="https://www.alanshawn.com/tech/2020/10/19/latex-tic-tac-toe.html" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">LaTeX 井字棋</div>
@@ -578,7 +577,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://reorx.com/" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-c2bd01f06c398292bc0f01a20ed59694"><a href="https://reorx.com/" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">Reorx</div>
@@ -590,7 +589,7 @@
                             </div>
                             
                         </div>
-                    </a></div><p class="Paragraph "></p><div class="Bookmark"><a href="https://dragonman225.js.org/notablog.html" target="_blank" rel="noopener noreferrer">
+                    </a></div><p class="Paragraph " id="block-11ad01f06c398263838b815bad42a7b4"></p><div class="Bookmark" id="block-db4d01f06c398242b9ec019ae9ced814"><a href="https://dragonman225.js.org/notablog.html" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">Notablog</div>
@@ -603,7 +602,7 @@
                             
                         </div>
                     </a></div></div>
-<div class="Column" style="flex: 0.375; width: 37.5%; min-width: 0;"><div class="Bookmark"><a href="https://kirainmoe.com/blog/post/making-slider-with-latex-beamer-on-windows/" target="_blank" rel="noopener noreferrer">
+<div class="Column" style="flex: 0.375; width: 37.5%; min-width: 0;" id="block-b19d01f06c3982a68d330190606bbd4c"><div class="Bookmark" id="block-cefd01f06c39835194c6811fd8e11b63"><a href="https://kirainmoe.com/blog/post/making-slider-with-latex-beamer-on-windows/" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">LaTeX Beamer 幻灯片</div>
@@ -615,7 +614,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://www.ashleymills.com/" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-c5cd01f06c3983318f538169af488028"><a href="https://www.ashleymills.com/" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">Ashley Mills</div>
@@ -627,7 +626,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://www.webdesignrankings.com/resources/lolcolors/" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-878d01f06c39829b8a6f01b1f6bee823"><a href="https://www.webdesignrankings.com/resources/lolcolors/" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">LOL Colors</div>
@@ -639,7 +638,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://oi-wiki.org/" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-6ebd01f06c3983589fe3016ac66156ed"><a href="https://oi-wiki.org/" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">OI Wiki</div>
@@ -651,7 +650,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://thiscute.world/" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-444d01f06c39827aa7bf815f646b6a3c"><a href="https://thiscute.world/" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">This Cute World</div>
@@ -663,7 +662,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://notablog.tto.moe/" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-ed6d01f06c398255abb4014a00f74251"><a href="https://notablog.tto.moe/" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">Notablog 示例</div>
@@ -675,7 +674,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://blog.chyk.ink/about" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-d81d01f06c3982469f3981c3aadd97f2"><a href="https://blog.chyk.ink/about" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">关于 Chyk</div>
@@ -687,8 +686,8 @@
                             </div>
                             
                         </div>
-                    </a></div><p class="Paragraph "></p></div>
-<div class="Column" style="flex: 0.3333333333333333; width: 33.33333333333333%; min-width: 0;"><div class="Bookmark"><a href="https://spencerwoo.com/blog/nextjs-blog-notion" target="_blank" rel="noopener noreferrer">
+                    </a></div><p class="Paragraph " id="block-447d01f06c3980d3ba67c9e2cb183f34"></p></div>
+<div class="Column" style="flex: 0.3333333333333333; width: 33.33333333333333%; min-width: 0;" id="block-6ced01f06c398327bdc601bed413d0a6"><div class="Bookmark" id="block-048d01f06c3983f595b00103f6ceca42"><a href="https://spencerwoo.com/blog/nextjs-blog-notion" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">Next.js 与 Notion</div>
@@ -700,7 +699,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://www.yangsihan.com/articleClassfi/Arch%20Linux/" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-51bd01f06c3982d3a397816fc1b43160"><a href="https://www.yangsihan.com/articleClassfi/Arch%20Linux/" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">Arch Linux</div>
@@ -712,7 +711,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://blog.lanhonghao.cn/" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-e17d01f06c3982f298e0010fc01e120d"><a href="https://blog.lanhonghao.cn/" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">Lanhonghao 博客</div>
@@ -724,7 +723,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://blog.gujiakai.top/til" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-850d01f06c398339a27901148c744467"><a href="https://blog.gujiakai.top/til" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">Gu Jiakai · TIL</div>
@@ -736,7 +735,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://jia.je/kb/index.html" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-1d0d01f06c398223af0f01bd35ea70a8"><a href="https://jia.je/kb/index.html" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">Jia 的知识库</div>
@@ -748,7 +747,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://www.buzzing.cc" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-39bd01f06c39838f8efa8162f1a9bda2"><a href="https://www.buzzing.cc/" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">Buzzing</div>
@@ -760,9 +759,9 @@
                             </div>
                             
                         </div>
-                    </a></div><p class="Paragraph "></p></div>
+                    </a></div><p class="Paragraph " id="block-444d01f06c3980408d67dea589d2016d"></p></div>
 </div>
-<div class="Divider"></div><p class="Paragraph ">5 月</p><div class="ColumnList"><div class="Column" style="flex: 0.3333333333333333; width: 33.33333333333333%; min-width: 0;"><div class="Bookmark"><a href="https://miyo.github.io/learning_fpga/docs/book01/languages/" target="_blank" rel="noopener noreferrer">
+<div class="Divider" id="block-897d01f06c3982e38c288112c64f7879"></div><p class="Paragraph " id="block-994d01f06c39835992d3817506a9018b">5 月</p><div class="ColumnList" id="block-538d01f06c3983e8ae1681754f3fbab3"><div class="Column" style="flex: 0.3333333333333333; width: 33.33333333333333%; min-width: 0;" id="block-f3ed01f06c3982cc9fae017705f3520c"><div class="Bookmark" id="block-3b5d01f06c3982a0a0ee01d2ab159c0f"><a href="https://miyo.github.io/learning_fpga/docs/book01/languages/" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">FPGA 入门 · 语言</div>
@@ -774,7 +773,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://www.cnblogs.com/mounriver/p/18647775" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-0fcd01f06c3983aa810f01768664741a"><a href="https://www.cnblogs.com/mounriver/p/18647775" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">MounRiver 博客</div>
@@ -786,7 +785,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://wiki.lckfb.com/zh-hans/" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-656d01f06c3983b88ee201f2f7b126dd"><a href="https://wiki.lckfb.com/zh-hans/" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">立创开发板 Wiki</div>
@@ -799,7 +798,7 @@
                             
                         </div>
                     </a></div></div>
-<div class="Column" style="flex: 0.3333333333333333; width: 33.33333333333333%; min-width: 0;"><div class="Bookmark"><a href="https://septemus.github.io/math_electronic/" target="_blank" rel="noopener noreferrer">
+<div class="Column" style="flex: 0.3333333333333333; width: 33.33333333333333%; min-width: 0;" id="block-b10d01f06c3983bda7d5016c1c1db7d8"><div class="Bookmark" id="block-42ad01f06c39827ba8b201bf2a563a0c"><a href="https://septemus.github.io/math_electronic/" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">数学电子化</div>
@@ -811,7 +810,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://www.asicedu.com/home" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-2c5d01f06c398241ad80012f47880bad"><a href="https://www.asicedu.com/home" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">ASIC 教育</div>
@@ -823,8 +822,8 @@
                             </div>
                             
                         </div>
-                    </a></div><p class="Paragraph "></p></div>
-<div class="Column" style="flex: 0.3333333333333333; width: 33.33333333333333%; min-width: 0;"><div class="Bookmark"><a href="https://developer.mamezou-tech.com/en/blogs/2025/05/19/using-rust-02/#points-to-note" target="_blank" rel="noopener noreferrer">
+                    </a></div><p class="Paragraph " id="block-137d01f06c3983c0941001efb9093d48"></p></div>
+<div class="Column" style="flex: 0.3333333333333333; width: 33.33333333333333%; min-width: 0;" id="block-149d01f06c398216a4ff81ad4469018e"><div class="Bookmark" id="block-969d01f06c398242902a017082ae36e6"><a href="https://developer.mamezou-tech.com/en/blogs/2025/05/19/using-rust-02/#points-to-note" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">Rust 实践 ②</div>
@@ -836,7 +835,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://blog.theembeddedrustacean.com/" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-3cfd01f06c3982c1924201f34915cbb2"><a href="https://blog.theembeddedrustacean.com/" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">The Embedded Rustacean</div>
@@ -850,7 +849,7 @@
                         </div>
                     </a></div></div>
 </div>
-<p class="Paragraph "></p><div class="Divider"></div><p class="Paragraph ">12 月</p><div class="ColumnList"><div class="Column" style="flex: 0.3333333333333333; width: 33.33333333333333%; min-width: 0;"><div class="Bookmark"><a href="https://fpgawars.github.io/apio/docs/quick-start/" target="_blank" rel="noopener noreferrer">
+<p class="Paragraph " id="block-c7dd01f06c39826db92a011289be9bae"></p><div class="Divider" id="block-444d01f06c3980fb8a71cd1f4c577969"></div><p class="Paragraph " id="block-444d01f06c3980cd93d8cd6bdfe1028a">12 月</p><div class="ColumnList" id="block-444d01f06c39800ea869ea36eb42270f"><div class="Column" style="flex: 0.3333333333333333; width: 33.33333333333333%; min-width: 0;" id="block-444d01f06c39801ea435eaa64f5d9329"><div class="Bookmark" id="block-444d01f06c39808690a5cab692c3d15a"><a href="https://fpgawars.github.io/apio/docs/quick-start/" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">fpgawars.github.io</div>
@@ -862,7 +861,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://thinler.github.io/sjtunotes/%E7%94%B5%E5%8A%9B%E7%94%B5%E5%AD%90%E6%8A%80%E6%9C%AF/%E8%AF%BE%E4%BB%B6/%E7%94%B5%E5%8A%9B%E7%94%B5%E5%AD%90%E6%8A%80%E6%9C%AF.html" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-447d01f06c3980be9300fe393307aa25"><a href="https://thinler.github.io/sjtunotes/%E7%94%B5%E5%8A%9B%E7%94%B5%E5%AD%90%E6%8A%80%E6%9C%AF/%E8%AF%BE%E4%BB%B6/%E7%94%B5%E5%8A%9B%E7%94%B5%E5%AD%90%E6%8A%80%E6%9C%AF.html" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">thinler.github.io</div>
@@ -874,7 +873,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://www.cnblogs.com/swear/p/9412861.html" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-447d01f06c3980c88945da21b7007e2c"><a href="https://www.cnblogs.com/swear/p/9412861.html" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">www.cnblogs.com</div>
@@ -886,7 +885,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://wenzhenjian-ee.github.io/categories/%E7%94%B5%E5%8A%9B%E7%94%B5%E5%AD%90%E6%8B%93%E6%89%91%E4%B8%8E%E8%BD%AC%E6%8D%A2/" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-447d01f06c3980159930ef69c265cb86"><a href="https://wenzhenjian-ee.github.io/categories/%E7%94%B5%E5%8A%9B%E7%94%B5%E5%AD%90%E6%8B%93%E6%89%91%E4%B8%8E%E8%BD%AC%E6%8D%A2/" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">wenzhenjian-ee.github.io</div>
@@ -899,7 +898,7 @@
                             
                         </div>
                     </a></div></div>
-<div class="Column" style="flex: 0.3333333333333333; width: 33.33333333333333%; min-width: 0;"><div class="Bookmark"><a href="https://elytra.dev/?fx=sunset" target="_blank" rel="noopener noreferrer">
+<div class="Column" style="flex: 0.3333333333333333; width: 33.33333333333333%; min-width: 0;" id="block-444d01f06c3980f8beb8c0bf0ad917a5"><div class="Bookmark" id="block-444d01f06c39803abee7fea27b1f0055"><a href="https://elytra.dev/?fx=sunset" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">elytra.dev</div>
@@ -911,7 +910,7 @@
                             </div>
                             
                         </div>
-                    </a></div><div class="Bookmark"><a href="https://bigpig.ongridea.com/" target="_blank" rel="noopener noreferrer">
+                    </a></div><div class="Bookmark" id="block-444d01f06c3980fba218e70b159b3d53"><a href="https://bigpig.ongridea.com/" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">bigpig.ongridea.com</div>
@@ -923,8 +922,8 @@
                             </div>
                             
                         </div>
-                    </a></div><p class="Paragraph "></p></div>
-<div class="Column" style="flex: 0.3333333333333333; width: 33.33333333333333%; min-width: 0;"><div class="Bookmark"><a href="https://www.w568w.eu.org/rockchip-boot-process.html" target="_blank" rel="noopener noreferrer">
+                    </a></div><p class="Paragraph " id="block-447d01f06c3980469325eb859fb5927b"></p></div>
+<div class="Column" style="flex: 0.3333333333333333; width: 33.33333333333333%; min-width: 0;" id="block-444d01f06c398018bfb8e096684b3b18"><div class="Bookmark" id="block-444d01f06c3980779484c8c75479fcb0"><a href="https://www.w568w.eu.org/rockchip-boot-process.html" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">www.w568w.eu.org</div>
@@ -938,15 +937,14 @@
                         </div>
                     </a></div></div>
 </div>
-<p class="Paragraph "></p>
+<p class="Paragraph " id="block-444d01f06c3980938eeef162b8b3ee84"></p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
-  
   
 </nav>
 <script>
@@ -960,9 +958,22 @@
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -1004,9 +1015,10 @@
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

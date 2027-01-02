@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -505,17 +502,19 @@
       <time datetime="2026-12-28T18:15:00+08:00">2026-12-28</time>
     
     
-      <a href="..&#x2F;../tag/c2000.html" class="ArticleItem__Tag tag tag-pink">C2000</a>
+      
+        <a href="..&#x2F;../tag/c2000.html" class="ArticleItem__Tag tag tag-pink">C2000</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <h1 id="heading-444d01f06c3980ff9a24ddd8ea9a8d06" class="Heading Heading--1 "><a class="Anchor" href="#heading-444d01f06c3980ff9a24ddd8ea9a8d06" aria-label="Anchor">#</a><span class="SemanticString">ePWM 模块构成与工作原理</span></h1><blockquote class="Quote ">依据两份中文数据手册整理：</blockquote><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
-<li class="BulletedList "><code>tms320f28p550sj.pdf</code>：TMS320F28P55x 数据手册 ZHCSVS1D，Rev. D，296 页；ePWM 主要在第 167–172 页。</li><li class="BulletedList "><code>tms320f28377d.pdf</code>：TMS320F2837xD 数据手册 ZHCSC63P，Rev. P，260 页；ePWM 主要在第 140–144、149 页。</li></ul>
-<p class="Paragraph "><strong>重要说明：这两份都是数据手册（datasheet），不是技术参考手册（TRM）。</strong> 数据手册给出了 ePWM 的子模块框图、同步/跳闸连接、通道数量和电气时序，但没有完整给出每个寄存器的位定义和全部配置模式。下文对子模块作用的解释以框图信号为依据；涉及 AQ 动作、死区模式、TZ 逐周期/一次性等寄存器级细节，实际编程时应再查对应器件的 TRM。</p></div>
-<h2 id="heading-444d01f06c3980bbbfdfca6ed3ce1f97" class="Heading Heading--2 "><a class="Anchor" href="#heading-444d01f06c3980bbbfdfca6ed3ce1f97" aria-label="Anchor">#</a><span class="SemanticString">1. 一句话理解</span></h2><p class="Paragraph "></p><p class="Paragraph "><strong>时基计数器产生时间轴 → 比较器在指定计数值产生事件 → 动作限定器决定输出置高/拉低 → 死区/斩波/高分辨率边沿微调 → 跳闸区做最高优先级保护覆盖 → 输出 ePWMxA / ePWMxB；同时事件触发器在合适时刻触发 ADC 采样和 CPU/CLA 中断。</strong></p><p class="Paragraph ">数据手册的原话概括是：ePWM 由多个具有独立资源的小模块构建，可以一起运行形成一个系统，以最小的 CPU 开销生成复杂脉宽波形；亮点包括复杂波形生成、死区生成、灵活同步、高级跳闸区（Trip Zone）和全局寄存器重载。</p><h2 id="heading-444d01f06c3980da9f3efa310708758d" class="Heading Heading--2 "><a class="Anchor" href="#heading-444d01f06c3980da9f3efa310708758d" aria-label="Anchor">#</a><span class="SemanticString">2. 构成图（Mermaid）</span></h2><pre class="Code"><code class="language-mermaid">flowchart LR
+    <h1 id="heading-444d01f06c3980ff9a24ddd8ea9a8d06" class="Heading Heading--1 "><a class="Anchor" href="#heading-444d01f06c3980ff9a24ddd8ea9a8d06" aria-label="Anchor">#</a><span class="SemanticString">ePWM 模块构成与工作原理</span></h1><blockquote class="Quote " id="block-444d01f06c3980668c44c13e196578dc">依据两份中文数据手册整理：</blockquote><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-444d01f06c39809d903ac8f6f0424946"><code>tms320f28p550sj.pdf</code>：TMS320F28P55x 数据手册 ZHCSVS1D，Rev. D，296 页；ePWM 主要在第 167–172 页。</li><li class="BulletedList " id="block-444d01f06c39803293b3c84a75d65e23"><code>tms320f28377d.pdf</code>：TMS320F2837xD 数据手册 ZHCSC63P，Rev. P，260 页；ePWM 主要在第 140–144、149 页。</li></ul>
+<p class="Paragraph " id="block-444d01f06c3980f48ff5f55fed444a75"><strong>重要说明：这两份都是数据手册（datasheet），不是技术参考手册（TRM）。</strong> 数据手册给出了 ePWM 的子模块框图、同步/跳闸连接、通道数量和电气时序，但没有完整给出每个寄存器的位定义和全部配置模式。下文对子模块作用的解释以框图信号为依据；涉及 AQ 动作、死区模式、TZ 逐周期/一次性等寄存器级细节，实际编程时应再查对应器件的 TRM。</p></div>
+<h2 id="heading-444d01f06c3980bbbfdfca6ed3ce1f97" class="Heading Heading--2 "><a class="Anchor" href="#heading-444d01f06c3980bbbfdfca6ed3ce1f97" aria-label="Anchor">#</a><span class="SemanticString">1. 一句话理解</span></h2><p class="Paragraph " id="block-444d01f06c3980c7b503c59013f67a70"></p><p class="Paragraph " id="block-444d01f06c3980a8891efbc8d5e1260a"><strong>时基计数器产生时间轴 → 比较器在指定计数值产生事件 → 动作限定器决定输出置高/拉低 → 死区/斩波/高分辨率边沿微调 → 跳闸区做最高优先级保护覆盖 → 输出 ePWMxA / ePWMxB；同时事件触发器在合适时刻触发 ADC 采样和 CPU/CLA 中断。</strong></p><p class="Paragraph " id="block-444d01f06c3980d1b87cf7eca01ff9f9">数据手册的原话概括是：ePWM 由多个具有独立资源的小模块构建，可以一起运行形成一个系统，以最小的 CPU 开销生成复杂脉宽波形；亮点包括复杂波形生成、死区生成、灵活同步、高级跳闸区（Trip Zone）和全局寄存器重载。</p><h2 id="heading-444d01f06c3980da9f3efa310708758d" class="Heading Heading--2 "><a class="Anchor" href="#heading-444d01f06c3980da9f3efa310708758d" aria-label="Anchor">#</a><span class="SemanticString">2. 构成图（Mermaid）</span></h2><span id="block-444d01f06c3980a29cb2c4a57665a5ba"></span><pre class="Code"><code class="language-mermaid">flowchart LR
     CLK[&quot;EPWMCLK&quot;] --&gt; TB
     SYNCIN[&quot;SYNCI / 软件同步 / DC同步&quot;] --&gt; TB
     CPU[&quot;CPU / CLA 写影子寄存器&lt;br/&gt;TBPRD / CMPA-D / TBPHS&quot;] --&gt; SHADOW[&quot;Shadow 影子寄存器&quot;]
@@ -551,10 +550,10 @@
     ET --&gt; ADC[&quot;SOCA/SOCB → 片上ADC&lt;br/&gt;ADCSOCAO/BO → 外部ADC&quot;]
     TB --&gt; SYNCOUT[&quot;SYNCOUT → 其他 ePWM/eCAP&quot;]
     TRIP[&quot;GPIO(Input X-BAR) / CMPSS比较器&lt;br/&gt;ePWM X-BAR / CLOCKFAIL&lt;br/&gt;EMUSTOP / EQEPERR 等&quot;] --&gt; DC
-    TRIP --&gt; TZ</code></pre><h2 id="heading-444d01f06c398055a28fea874cb61a53" class="Heading Heading--2 "><a class="Anchor" href="#heading-444d01f06c398055a28fea874cb61a53" aria-label="Anchor">#</a><span class="SemanticString">3. 各子模块做什么</span></h2><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">子模块</td><td class="Table__Cell">输入</td><td class="Table__Cell">输出/作用</td><td class="Table__Cell">理解要点</td></tr><tr><td class="Table__Cell"><strong>TB 时基</strong></td><td class="Table__Cell">EPWMCLK、TBPRD、TBPHS、SYNCI</td><td class="Table__Cell">TBCTR、CTR=ZERO、CTR=PRD、CTR_Dir、SYNCOUT</td><td class="Table__Cell">整个模块的“时钟轴”。16 位计数器可递增、递减、增减（up-down）。TBPRD 决定周期，TBPHS 决定同步时装入的相位。</td></tr><tr><td class="Table__Cell"><strong>CC 计数比较</strong></td><td class="Table__Cell">TBCTR、CMPA/B/C/D</td><td class="Table__Cell">CTR=CMPA/B/C/D 事件</td><td class="Table__Cell">CMPA/B 通常决定 A/B 波形边沿（占空比）；CMPC/D 常用于同步、ADC 触发、中断或数字比较消隐等辅助时刻。</td></tr><tr><td class="Table__Cell"><strong>AQ 动作限定</strong></td><td class="Table__Cell">ZERO/PRD/CMPA/B 事件、计数方向、DC 事件</td><td class="Table__Cell">原始 EPWMA、EPWMB</td><td class="Table__Cell">真正“画波形”的地方：每个事件到达时可配置为置高、拉低、翻转或保持不变。占空比本质上由 AQ 动作组合 + 比较值共同决定。</td></tr><tr><td class="Table__Cell"><strong>DB 死区</strong></td><td class="Table__Cell">EPWMA/B</td><td class="Table__Cell">带死区的互补输出</td><td class="Table__Cell">驱动半桥/全桥时，在一个管子关断和另一个管子开通之间插入延时，防止上下桥臂直通。可做极性与边沿延时配置。</td></tr><tr><td class="Table__Cell"><strong>PC 斩波</strong></td><td class="Table__Cell">DB 输出</td><td class="Table__Cell">斩波后的 PWM</td><td class="Table__Cell">把 PWM 再用高频载波调制，典型用途是脉冲变压器隔离驱动。F28P55x 数据手册图 6-56 把它误标为 “PWM Chopper (DB)”，F2837xD 图 6-54 标为 (PC)。</td></tr><tr><td class="Table__Cell"><strong>HRPWM 高分辨率</strong></td><td class="Table__Cell">CMPAHR/CMPBHR、TBPRDHR、TBPHSHR 等 8 位扩展</td><td class="Table__Cell">细于一个 EPWMCLK 周期的边沿位置</td><td class="Table__Cell">用校准延迟线（MEP）微调边沿。两份手册均给出 MEP 步长典型 150 ps、最大 310 ps；实际使用需配合 SFO 软件动态估计每周期 MEP 步数。</td></tr><tr><td class="Table__Cell"><strong>TZ 跳闸区</strong></td><td class="Table__Cell">TZ1–TZ3、TRIPx、EMUSTOP、CLOCKFAIL、EQEPERR、DC force 事件</td><td class="Table__Cell">强制高/低/高阻、TZ 中断</td><td class="Table__Cell">保护的最后一道闸，优先级最高。过流、过压等故障一到，不等 CPU 处理，硬件直接把输出拉到安全状态；手册给出的跳闸到 PWM 强制动作延迟最大 25 ns。</td></tr><tr><td class="Table__Cell"><strong>DC 数字比较</strong></td><td class="Table__Cell">TRIPIN 输入电平（来自 X-BAR 路由）</td><td class="Table__Cell">DCAEVT1/2、DCBEVT1/2 的 sync/soc/inter/force 事件</td><td class="Table__Cell">把外部/内部跳闸信号“翻译”成四类用途：同步计数器、触发 ADC、产生中断、强制 AQ/TZ 动作。</td></tr><tr><td class="Table__Cell"><strong>ET 事件触发</strong></td><td class="Table__Cell">ZERO/PRD/CMPA/B/C/D、方向、DC soc 事件</td><td class="Table__Cell">EPWMx_INT、EPWMxSOCA、EPWMxSOCB</td><td class="Table__Cell">让采样和控制与 PWM 严格对齐：在波形特定相位触发 ADC，在周期边界通知 CPU/CLA 更新占空比。外部 ADC 触发 ADCSOCAO/BO 还可做选择与脉冲展宽。</td></tr><tr><td class="Table__Cell"><strong>同步网络</strong></td><td class="Table__Cell">EXTSYNCIN、其他模块 SYNCOUT、软件同步</td><td class="Table__Cell">EPWMxSYNCI/SYNCOUT、EPWMSYNCPER</td><td class="Table__Cell">多模块锁相、移相（多相交错并联）、与 eCAP/CMPSS/DAC 对齐。同步到达且 PHSEN 使能时，TBCTR 装入 TBPHS。</td></tr></table></div>
-<h3 id="heading-444d01f06c3980f286e7ef8be6b8ce96" class="Heading Heading--3 "><a class="Anchor" href="#heading-444d01f06c3980f286e7ef8be6b8ce96" aria-label="Anchor">#</a><span class="SemanticString">影子寄存器（Shadow / Active）</span></h3><p class="Paragraph ">框图中 TBPRD、CMPA、CMPB、CMPC、CMPD 都有 Shadow 与 Active 两套：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">CPU 平时写 <strong>Shadow</strong>，不影响正在输出的波形；</li><li class="BulletedList ">到达规定装载时刻（通常 CTR=ZERO 或 CTR=PRD，或全局重载）时，Shadow 一次性装入 <strong>Active</strong>，新周期/占空比才生效。</li></ul>
-<p class="Paragraph ">这样避免在周期中间改比较值造成窄脉冲、双脉冲等毛刺。两份手册都把“全局寄存器重载”列为 4 类 ePWM 的亮点，即多个模块的影子寄存器可在同一时刻统一生效。</p><h2 id="heading-444d01f06c3980c1b05fec2694b66d4d" class="Heading Heading--2 "><a class="Anchor" href="#heading-444d01f06c3980c1b05fec2694b66d4d" aria-label="Anchor">#</a><span class="SemanticString">4. 工作原理：一个周期里发生了什么</span></h2><p class="Paragraph ">以最常用的**增减计数（up-down，对称 PWM）**为例：</p><pre class="Code"><code class="language-mermaid">sequenceDiagram
+    TRIP --&gt; TZ</code></pre><h2 id="heading-444d01f06c398055a28fea874cb61a53" class="Heading Heading--2 "><a class="Anchor" href="#heading-444d01f06c398055a28fea874cb61a53" aria-label="Anchor">#</a><span class="SemanticString">3. 各子模块做什么</span></h2><div class="Table" id="block-444d01f06c39801e8bd3ec142114ff1c"><table class="Table__Simple" style="width: 100%"><tr id="block-444d01f06c3980e28012d9a2cb060055"><td class="Table__Cell">子模块</td><td class="Table__Cell">输入</td><td class="Table__Cell">输出/作用</td><td class="Table__Cell">理解要点</td></tr><tr id="block-444d01f06c3980259fdef042148952c0"><td class="Table__Cell"><strong>TB 时基</strong></td><td class="Table__Cell">EPWMCLK、TBPRD、TBPHS、SYNCI</td><td class="Table__Cell">TBCTR、CTR=ZERO、CTR=PRD、CTR_Dir、SYNCOUT</td><td class="Table__Cell">整个模块的“时钟轴”。16 位计数器可递增、递减、增减（up-down）。TBPRD 决定周期，TBPHS 决定同步时装入的相位。</td></tr><tr id="block-444d01f06c39805ebd19dd19c6afbe72"><td class="Table__Cell"><strong>CC 计数比较</strong></td><td class="Table__Cell">TBCTR、CMPA/B/C/D</td><td class="Table__Cell">CTR=CMPA/B/C/D 事件</td><td class="Table__Cell">CMPA/B 通常决定 A/B 波形边沿（占空比）；CMPC/D 常用于同步、ADC 触发、中断或数字比较消隐等辅助时刻。</td></tr><tr id="block-444d01f06c3980f388d6e14c33ab60c8"><td class="Table__Cell"><strong>AQ 动作限定</strong></td><td class="Table__Cell">ZERO/PRD/CMPA/B 事件、计数方向、DC 事件</td><td class="Table__Cell">原始 EPWMA、EPWMB</td><td class="Table__Cell">真正“画波形”的地方：每个事件到达时可配置为置高、拉低、翻转或保持不变。占空比本质上由 AQ 动作组合 + 比较值共同决定。</td></tr><tr id="block-444d01f06c3980bcb785c7907dd45bdf"><td class="Table__Cell"><strong>DB 死区</strong></td><td class="Table__Cell">EPWMA/B</td><td class="Table__Cell">带死区的互补输出</td><td class="Table__Cell">驱动半桥/全桥时，在一个管子关断和另一个管子开通之间插入延时，防止上下桥臂直通。可做极性与边沿延时配置。</td></tr><tr id="block-444d01f06c39805487d3dd92c7778ce4"><td class="Table__Cell"><strong>PC 斩波</strong></td><td class="Table__Cell">DB 输出</td><td class="Table__Cell">斩波后的 PWM</td><td class="Table__Cell">把 PWM 再用高频载波调制，典型用途是脉冲变压器隔离驱动。F28P55x 数据手册图 6-56 把它误标为 “PWM Chopper (DB)”，F2837xD 图 6-54 标为 (PC)。</td></tr><tr id="block-444d01f06c398026922fd6c17be8ec42"><td class="Table__Cell"><strong>HRPWM 高分辨率</strong></td><td class="Table__Cell">CMPAHR/CMPBHR、TBPRDHR、TBPHSHR 等 8 位扩展</td><td class="Table__Cell">细于一个 EPWMCLK 周期的边沿位置</td><td class="Table__Cell">用校准延迟线（MEP）微调边沿。两份手册均给出 MEP 步长典型 150 ps、最大 310 ps；实际使用需配合 SFO 软件动态估计每周期 MEP 步数。</td></tr><tr id="block-444d01f06c3980a9989bd8eec3076a5b"><td class="Table__Cell"><strong>TZ 跳闸区</strong></td><td class="Table__Cell">TZ1–TZ3、TRIPx、EMUSTOP、CLOCKFAIL、EQEPERR、DC force 事件</td><td class="Table__Cell">强制高/低/高阻、TZ 中断</td><td class="Table__Cell">保护的最后一道闸，优先级最高。过流、过压等故障一到，不等 CPU 处理，硬件直接把输出拉到安全状态；手册给出的跳闸到 PWM 强制动作延迟最大 25 ns。</td></tr><tr id="block-444d01f06c3980099b56f698a06c2a09"><td class="Table__Cell"><strong>DC 数字比较</strong></td><td class="Table__Cell">TRIPIN 输入电平（来自 X-BAR 路由）</td><td class="Table__Cell">DCAEVT1/2、DCBEVT1/2 的 sync/soc/inter/force 事件</td><td class="Table__Cell">把外部/内部跳闸信号“翻译”成四类用途：同步计数器、触发 ADC、产生中断、强制 AQ/TZ 动作。</td></tr><tr id="block-444d01f06c398049864dccd4fe311520"><td class="Table__Cell"><strong>ET 事件触发</strong></td><td class="Table__Cell">ZERO/PRD/CMPA/B/C/D、方向、DC soc 事件</td><td class="Table__Cell">EPWMx_INT、EPWMxSOCA、EPWMxSOCB</td><td class="Table__Cell">让采样和控制与 PWM 严格对齐：在波形特定相位触发 ADC，在周期边界通知 CPU/CLA 更新占空比。外部 ADC 触发 ADCSOCAO/BO 还可做选择与脉冲展宽。</td></tr><tr id="block-444d01f06c3980dc9d6ff77669563d0a"><td class="Table__Cell"><strong>同步网络</strong></td><td class="Table__Cell">EXTSYNCIN、其他模块 SYNCOUT、软件同步</td><td class="Table__Cell">EPWMxSYNCI/SYNCOUT、EPWMSYNCPER</td><td class="Table__Cell">多模块锁相、移相（多相交错并联）、与 eCAP/CMPSS/DAC 对齐。同步到达且 PHSEN 使能时，TBCTR 装入 TBPHS。</td></tr></table></div>
+<h3 id="heading-444d01f06c3980f286e7ef8be6b8ce96" class="Heading Heading--3 "><a class="Anchor" href="#heading-444d01f06c3980f286e7ef8be6b8ce96" aria-label="Anchor">#</a><span class="SemanticString">影子寄存器（Shadow / Active）</span></h3><p class="Paragraph " id="block-444d01f06c3980f78af8d9b0964988f0">框图中 TBPRD、CMPA、CMPB、CMPC、CMPD 都有 Shadow 与 Active 两套：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-444d01f06c398024a52cd746a953a9ee">CPU 平时写 <strong>Shadow</strong>，不影响正在输出的波形；</li><li class="BulletedList " id="block-444d01f06c39804bb51bc036d39153dc">到达规定装载时刻（通常 CTR=ZERO 或 CTR=PRD，或全局重载）时，Shadow 一次性装入 <strong>Active</strong>，新周期/占空比才生效。</li></ul>
+<p class="Paragraph " id="block-444d01f06c3980338d35cf608d59ac90">这样避免在周期中间改比较值造成窄脉冲、双脉冲等毛刺。两份手册都把“全局寄存器重载”列为 4 类 ePWM 的亮点，即多个模块的影子寄存器可在同一时刻统一生效。</p><h2 id="heading-444d01f06c3980c1b05fec2694b66d4d" class="Heading Heading--2 "><a class="Anchor" href="#heading-444d01f06c3980c1b05fec2694b66d4d" aria-label="Anchor">#</a><span class="SemanticString">4. 工作原理：一个周期里发生了什么</span></h2><p class="Paragraph " id="block-444d01f06c3980ff9219d9ae1d89d01b">以最常用的**增减计数（up-down，对称 PWM）**为例：</p><span id="block-444d01f06c3980a4ba83c2e25dc27ced"></span><pre class="Code"><code class="language-mermaid">sequenceDiagram
     participant CPU as CPU/CLA
     participant TB as TB计数器
     participant CC as CC比较器
@@ -572,13 +571,13 @@
     Note over TB: TBCTR 继续递增到TBPRD，再递减
     CC-&gt;&gt;AQ: CTR=CMPA（递减）→ AQ置高
     Note over TB: TBCTR 递减回0，一个周期结束
-    CPU-&gt;&gt;TB: 中断中计算并更新下一周期CMPA影子值</code></pre><p class="Paragraph ">关键点：</p><ol class="NumberedListWrapper">
-<li class="NumberedList "><strong>周期由 TBPRD 决定，占空比由比较值 + AQ 动作决定。</strong> 同一个 CMPA，AQ 配置不同（置高/拉低的事件组合不同），波形极性和占空比公式就不同，不能只背一个公式。</li><li class="NumberedList "><strong>计数方向很重要。</strong> up-down 模式下 CTR=CMPA 会出现两次（递增一次、递减一次），AQ 可对两次分别配置动作，于是得到关于周期中心对称的波形，谐波与采样特性都更好，电机控制常用。</li><li class="NumberedList "><strong>采样与波形对齐。</strong> ET 可在 ZERO、PRD 或 CMPC/D 等时刻触发 ADC，例如在电流纹波中点采样，得到更接近平均值的电流。</li><li class="NumberedList "><strong>保护独立于软件。</strong> CMPSS 比较器检测到过流后，经 ePWM X-BAR 进入 TRIPx/DC/TZ，硬件直接封锁输出，CPU 随后在 TZ 中断里做故障处理与恢复。</li></ol>
-<h3 id="heading-444d01f06c3980ea8ae7f6d06ed030c4" class="Heading Heading--3 "><a class="Anchor" href="#heading-444d01f06c3980ea8ae7f6d06ed030c4" aria-label="Anchor">#</a><span class="SemanticString">频率与占空比（通用 Type-4 计算，寄存器细节查 TRM）</span></h3><p class="Paragraph ">设 TBCLK 为时基计数时钟（由 EPWMCLK 分频得到）：</p><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">计数模式</td><td class="Table__Cell">PWM 频率</td></tr><tr><td class="Table__Cell">递增（up）或递减（down）</td><td class="Table__Cell"><code>fPWM = TBCLK / (TBPRD + 1)</code></td></tr><tr><td class="Table__Cell">增减（up-down）</td><td class="Table__Cell"><code>fPWM = TBCLK / (2 × TBPRD)</code></td></tr></table></div>
-<p class="Paragraph ">上例（ZERO 置高、CMPA 拉低/置高）中，占空比近似 <code>D ≈ CMPA / TBPRD</code>。</p><p class="Paragraph "><strong>数值例子（20 kHz 对称 PWM）：</strong></p><ul class="BulletedListWrapper">
-<li class="BulletedList ">F28377D：EPWMCLK 最高 100 MHz，若 TBCLK = 100 MHz，<code>TBPRD = 100 MHz / (2 × 20 kHz) = 2500</code>；50% 占空比时 <code>CMPA ≈ 1250</code>。</li><li class="BulletedList ">F28P550SJ：EPWMCLK 最高 150 MHz，若 TBCLK = 150 MHz，<code>TBPRD = 150 MHz / (2 × 20 kHz) = 3750</code>；50% 占空比时 <code>CMPA ≈ 1875</code>。</li></ul>
-<p class="Paragraph ">普通数字 PWM 的占空比分辨率受 TBCLK 限制（100 MHz 时一步 10 ns）；HRPWM 用 MEP 延迟线把边沿定位细化到典型 150 ps 量级，高频数字电源（如 GaN/SiC、高开关频率变换器）中尤其重要。</p><h2 id="heading-444d01f06c39804aa393da5d96da6551" class="Heading Heading--2 "><a class="Anchor" href="#heading-444d01f06c39804aa393da5d96da6551" aria-label="Anchor">#</a><span class="SemanticString">5. 两颗芯片的 ePWM 差异</span></h2><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">项目</td><td class="Table__Cell">TMS320F28P550SJ</td><td class="Table__Cell">TMS320F28377D</td></tr><tr><td class="Table__Cell">数据手册</td><td class="Table__Cell">ZHCSVS1D Rev. D（2026-04 修订），296 页</td><td class="Table__Cell">ZHCSC63P Rev. P（2024-02 修订），260 页</td></tr><tr><td class="Table__Cell">CPU</td><td class="Table__Cell">单核 C28x 150 MHz + CLA</td><td class="Table__Cell">双核 C28x 200 MHz + 双 CLA</td></tr><tr><td class="Table__Cell">ePWM 类型</td><td class="Table__Cell">4 类</td><td class="Table__Cell">4 类</td></tr><tr><td class="Table__Cell">ePWM 通道</td><td class="Table__Cell">24 通道（12 个模块 × A/B）</td><td class="Table__Cell">24 通道（12 个模块 × A/B）</td></tr><tr><td class="Table__Cell">HRPWM 通道</td><td class="Table__Cell"><strong>12 通道</strong>（特性页第 2 页、器件比较表第 8 页）</td><td class="Table__Cell"><strong>16 通道</strong>（8 个模块的 A/B 均支持，第 1 页）</td></tr><tr><td class="Table__Cell">EPWMCLK 上限</td><td class="Table__Cell">150 MHz（第 100 页内部时钟频率表）</td><td class="Table__Cell">100 MHz；SYSCLK &gt; 100 MHz 时 EPWMCLK = SYSCLK/2（第 71、144 页）</td></tr><tr><td class="Table__Cell">HRPWM MEP 步长</td><td class="Table__Cell">典型 150 ps，最大 310 ps（第 172 页）；HRPWMCLK 60–150 MHz（第 100 页）</td><td class="Table__Cell">典型 150 ps，最大 310 ps（第 149 页）；HRPWMCLK 60–100 MHz（第 149 页）</td></tr><tr><td class="Table__Cell">同步架构</td><td class="Table__Cell">每模块 SYNCI 可由 EPWMSYNCINSEL 从其他 ePWM/eCAP 等源中选；SYNCOUT 源可选 SWFSYNC/ZERO/CMPB/CMPC/CMPD/DC 事件，并支持 one-shot 同步（第 170 页图 6-58）</td><td class="Table__Cell">分组同步链：ePWM1–3、4–6、7–9、10–12 及 eCAP 组，组入口可选择外部/上游同步；模块还需用 CPUSELx 在 CPU1/CPU2 间分区（第 143 页图 6-56）</td></tr><tr><td class="Table__Cell">跳闸连接</td><td class="Table__Cell">TZ1–TZ6、TRIP1–TRIP15；ePWM X-BAR 源含 CMPSS、ADC EVT、eCAP OUT、ADCSOC、CLAHALT 等（第 169 页图 6-57）</td><td class="Table__Cell">TZ1–TZ6、TRIP1–TRIP15；双 CPU 的 EMUSTOP/PIEVECTERROR 参与跳闸；ePWM11/12 的 CMPC/D 还可复位 SDFM 滤波器（第 142 页图 6-55）</td></tr><tr><td class="Table__Cell">框图标注差异</td><td class="Table__Cell">图 6-56 中 CMPB Active/Shadow 标为 16 位，CMPBHR(8) 单独引出；斩波子模块误标 (DB)</td><td class="Table__Cell">图 6-54 中 CMPB Active/Shadow 标为 24 位；斩波子模块标为 (PC)</td></tr></table></div>
-<blockquote class="Quote "><strong>一处手册内部不一致，选型时注意：</strong> F28P55x 手册第 210 页概述写“24 个 PWM，16 个具有高分辨率”，但第 2 页特性和第 8 页器件比较表对 F28P550SJ 均写 12 个 HR 通道。本文采用与具体型号对应的 12 通道；若 HR 通道数影响选型，应再核对英文版数据手册（SPRSP85）最新修订。</blockquote><h2 id="heading-444d01f06c39809cabd0c8637ba5ffe8" class="Heading Heading--2 "><a class="Anchor" href="#heading-444d01f06c39809cabd0c8637ba5ffe8" aria-label="Anchor">#</a><span class="SemanticString">6. 典型信号流小结</span></h2><pre class="Code"><code class="language-plaintext">正常工作：EPWMCLK → TB计数 → CC比较事件 → AQ生成波形
+    CPU-&gt;&gt;TB: 中断中计算并更新下一周期CMPA影子值</code></pre><p class="Paragraph " id="block-444d01f06c398060968ac1fb1a8b55b6">关键点：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-444d01f06c39805fa733d23ef7e34623"><strong>周期由 TBPRD 决定，占空比由比较值 + AQ 动作决定。</strong> 同一个 CMPA，AQ 配置不同（置高/拉低的事件组合不同），波形极性和占空比公式就不同，不能只背一个公式。</li><li class="NumberedList " id="block-444d01f06c3980c4a605fadf7bbb0b0f"><strong>计数方向很重要。</strong> up-down 模式下 CTR=CMPA 会出现两次（递增一次、递减一次），AQ 可对两次分别配置动作，于是得到关于周期中心对称的波形，谐波与采样特性都更好，电机控制常用。</li><li class="NumberedList " id="block-444d01f06c39807584b1e199de2e4a07"><strong>采样与波形对齐。</strong> ET 可在 ZERO、PRD 或 CMPC/D 等时刻触发 ADC，例如在电流纹波中点采样，得到更接近平均值的电流。</li><li class="NumberedList " id="block-444d01f06c3980c69b76fa4a2bdb4f7d"><strong>保护独立于软件。</strong> CMPSS 比较器检测到过流后，经 ePWM X-BAR 进入 TRIPx/DC/TZ，硬件直接封锁输出，CPU 随后在 TZ 中断里做故障处理与恢复。</li></ol>
+<h3 id="heading-444d01f06c3980ea8ae7f6d06ed030c4" class="Heading Heading--3 "><a class="Anchor" href="#heading-444d01f06c3980ea8ae7f6d06ed030c4" aria-label="Anchor">#</a><span class="SemanticString">频率与占空比（通用 Type-4 计算，寄存器细节查 TRM）</span></h3><p class="Paragraph " id="block-444d01f06c3980cbaa4bc4654bf187eb">设 TBCLK 为时基计数时钟（由 EPWMCLK 分频得到）：</p><div class="Table" id="block-444d01f06c3980e28070c2751f10d772"><table class="Table__Simple" style="width: 100%"><tr id="block-444d01f06c39803d8608dcdc3dda1987"><td class="Table__Cell">计数模式</td><td class="Table__Cell">PWM 频率</td></tr><tr id="block-444d01f06c398035ab83dfd18e250a07"><td class="Table__Cell">递增（up）或递减（down）</td><td class="Table__Cell"><code>fPWM = TBCLK / (TBPRD + 1)</code></td></tr><tr id="block-444d01f06c39802f97e0d879b9835059"><td class="Table__Cell">增减（up-down）</td><td class="Table__Cell"><code>fPWM = TBCLK / (2 × TBPRD)</code></td></tr></table></div>
+<p class="Paragraph " id="block-444d01f06c398056a572d79b2371911f">上例（ZERO 置高、CMPA 拉低/置高）中，占空比近似 <code>D ≈ CMPA / TBPRD</code>。</p><p class="Paragraph " id="block-444d01f06c398095ad16efe90d4dbe3d"><strong>数值例子（20 kHz 对称 PWM）：</strong></p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-444d01f06c3980168885e8d3f20a4c23">F28377D：EPWMCLK 最高 100 MHz，若 TBCLK = 100 MHz，<code>TBPRD = 100 MHz / (2 × 20 kHz) = 2500</code>；50% 占空比时 <code>CMPA ≈ 1250</code>。</li><li class="BulletedList " id="block-444d01f06c3980db881def9c60f4aa67">F28P550SJ：EPWMCLK 最高 150 MHz，若 TBCLK = 150 MHz，<code>TBPRD = 150 MHz / (2 × 20 kHz) = 3750</code>；50% 占空比时 <code>CMPA ≈ 1875</code>。</li></ul>
+<p class="Paragraph " id="block-444d01f06c398078a37be421639ac4da">普通数字 PWM 的占空比分辨率受 TBCLK 限制（100 MHz 时一步 10 ns）；HRPWM 用 MEP 延迟线把边沿定位细化到典型 150 ps 量级，高频数字电源（如 GaN/SiC、高开关频率变换器）中尤其重要。</p><h2 id="heading-444d01f06c39804aa393da5d96da6551" class="Heading Heading--2 "><a class="Anchor" href="#heading-444d01f06c39804aa393da5d96da6551" aria-label="Anchor">#</a><span class="SemanticString">5. 两颗芯片的 ePWM 差异</span></h2><div class="Table" id="block-444d01f06c39803199c7f795317d14e4"><table class="Table__Simple" style="width: 100%"><tr id="block-444d01f06c3980a89616e44f4adcc172"><td class="Table__Cell">项目</td><td class="Table__Cell">TMS320F28P550SJ</td><td class="Table__Cell">TMS320F28377D</td></tr><tr id="block-444d01f06c39804dac32ed0c2f5dec55"><td class="Table__Cell">数据手册</td><td class="Table__Cell">ZHCSVS1D Rev. D（2026-04 修订），296 页</td><td class="Table__Cell">ZHCSC63P Rev. P（2024-02 修订），260 页</td></tr><tr id="block-444d01f06c3980d7b305f96be74774ac"><td class="Table__Cell">CPU</td><td class="Table__Cell">单核 C28x 150 MHz + CLA</td><td class="Table__Cell">双核 C28x 200 MHz + 双 CLA</td></tr><tr id="block-444d01f06c398080a877ce37ffeee6c4"><td class="Table__Cell">ePWM 类型</td><td class="Table__Cell">4 类</td><td class="Table__Cell">4 类</td></tr><tr id="block-444d01f06c398074b2e5e23af012d85a"><td class="Table__Cell">ePWM 通道</td><td class="Table__Cell">24 通道（12 个模块 × A/B）</td><td class="Table__Cell">24 通道（12 个模块 × A/B）</td></tr><tr id="block-444d01f06c398016b5c6e33821e193ff"><td class="Table__Cell">HRPWM 通道</td><td class="Table__Cell"><strong>12 通道</strong>（特性页第 2 页、器件比较表第 8 页）</td><td class="Table__Cell"><strong>16 通道</strong>（8 个模块的 A/B 均支持，第 1 页）</td></tr><tr id="block-444d01f06c3980e3b7e4d52412aff49b"><td class="Table__Cell">EPWMCLK 上限</td><td class="Table__Cell">150 MHz（第 100 页内部时钟频率表）</td><td class="Table__Cell">100 MHz；SYSCLK &gt; 100 MHz 时 EPWMCLK = SYSCLK/2（第 71、144 页）</td></tr><tr id="block-444d01f06c3980aca0c2dba709ef37c5"><td class="Table__Cell">HRPWM MEP 步长</td><td class="Table__Cell">典型 150 ps，最大 310 ps（第 172 页）；HRPWMCLK 60–150 MHz（第 100 页）</td><td class="Table__Cell">典型 150 ps，最大 310 ps（第 149 页）；HRPWMCLK 60–100 MHz（第 149 页）</td></tr><tr id="block-444d01f06c3980c1a6bee018ecc9ebe4"><td class="Table__Cell">同步架构</td><td class="Table__Cell">每模块 SYNCI 可由 EPWMSYNCINSEL 从其他 ePWM/eCAP 等源中选；SYNCOUT 源可选 SWFSYNC/ZERO/CMPB/CMPC/CMPD/DC 事件，并支持 one-shot 同步（第 170 页图 6-58）</td><td class="Table__Cell">分组同步链：ePWM1–3、4–6、7–9、10–12 及 eCAP 组，组入口可选择外部/上游同步；模块还需用 CPUSELx 在 CPU1/CPU2 间分区（第 143 页图 6-56）</td></tr><tr id="block-444d01f06c3980869cf2fb196021a2e9"><td class="Table__Cell">跳闸连接</td><td class="Table__Cell">TZ1–TZ6、TRIP1–TRIP15；ePWM X-BAR 源含 CMPSS、ADC EVT、eCAP OUT、ADCSOC、CLAHALT 等（第 169 页图 6-57）</td><td class="Table__Cell">TZ1–TZ6、TRIP1–TRIP15；双 CPU 的 EMUSTOP/PIEVECTERROR 参与跳闸；ePWM11/12 的 CMPC/D 还可复位 SDFM 滤波器（第 142 页图 6-55）</td></tr><tr id="block-444d01f06c398037b8c3f015b6525bdd"><td class="Table__Cell">框图标注差异</td><td class="Table__Cell">图 6-56 中 CMPB Active/Shadow 标为 16 位，CMPBHR(8) 单独引出；斩波子模块误标 (DB)</td><td class="Table__Cell">图 6-54 中 CMPB Active/Shadow 标为 24 位；斩波子模块标为 (PC)</td></tr></table></div>
+<blockquote class="Quote " id="block-444d01f06c398060ba56fd18c72c694f"><strong>一处手册内部不一致，选型时注意：</strong> F28P55x 手册第 210 页概述写“24 个 PWM，16 个具有高分辨率”，但第 2 页特性和第 8 页器件比较表对 F28P550SJ 均写 12 个 HR 通道。本文采用与具体型号对应的 12 通道；若 HR 通道数影响选型，应再核对英文版数据手册（SPRSP85）最新修订。</blockquote><h2 id="heading-444d01f06c39809cabd0c8637ba5ffe8" class="Heading Heading--2 "><a class="Anchor" href="#heading-444d01f06c39809cabd0c8637ba5ffe8" aria-label="Anchor">#</a><span class="SemanticString">6. 典型信号流小结</span></h2><span id="block-444d01f06c398062a438cb85a0b4394f"></span><pre class="Code"><code class="language-plaintext">正常工作：EPWMCLK → TB计数 → CC比较事件 → AQ生成波形
           → DB加死区 → PC斩波(可选) → HRPWM微调边沿(可选)
           → TZ放行 → ePWMxA/B 引脚
           ET在指定相位 → ADC采样 + CPU/CLA中断更新占空比
@@ -589,18 +588,27 @@
 
 多模块协同：主模块SYNCOUT → 从模块SYNCI → 装入TBPHS实现锁相/移相
           → 全局重载使多模块参数同一时刻生效</code></pre><h2 id="heading-444d01f06c3980a69de3d74a09b2fdb6" class="Heading Heading--2 "><a class="Anchor" href="#heading-444d01f06c3980a69de3d74a09b2fdb6" aria-label="Anchor">#</a><span class="SemanticString">7. 出处索引</span></h2><ul class="BulletedListWrapper">
-<li class="BulletedList ">F28P55x：通道与 HR 数量第 2、8 页；ePWM 概述第 167 页；子模块框图第 168 页图 6-56；跳闸输入连接第 169 页图 6-57；同步架构第 170 页图 6-58；电气时序第 171 页；HRPWM 第 172 页；EPWMCLK 上限第 100 页。</li><li class="BulletedList ">F2837xD：通道与 HR 数量第 1、7 页；ePWM 概述第 140 页；子模块框图第 141 页图 6-54；跳闸输入连接第 142 页图 6-55；同步架构第 143 页图 6-56；电气时序第 144 页；HRPWM 第 149 页；EPWMCLK 上限第 71 页。</li></ul>
-<p class="Paragraph "></p><div class="Divider"></div><p class="Paragraph "></p><div class="Divider"></div><p class="Paragraph "></p><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="1"><a href="#heading-444d01f06c3980ff9a24ddd8ea9a8d06">ePWM 模块构成与工作原理</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980bbbfdfca6ed3ce1f97">1. 一句话理解</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980da9f3efa310708758d">2. 构成图（Mermaid）</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c398055a28fea874cb61a53">3. 各子模块做什么</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-444d01f06c3980f286e7ef8be6b8ce96">影子寄存器（Shadow / Active）</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980c1b05fec2694b66d4d">4. 工作原理：一个周期里发生了什么</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-444d01f06c3980ea8ae7f6d06ed030c4">频率与占空比（通用 Type-4 计算，寄存器细节查 TRM）</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c39804aa393da5d96da6551">5. 两颗芯片的 ePWM 差异</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c39809cabd0c8637ba5ffe8">6. 典型信号流小结</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980a69de3d74a09b2fdb6">7. 出处索引</a></div></details></aside>
+<li class="BulletedList " id="block-444d01f06c3980078f30c5550cfab20b">F28P55x：通道与 HR 数量第 2、8 页；ePWM 概述第 167 页；子模块框图第 168 页图 6-56；跳闸输入连接第 169 页图 6-57；同步架构第 170 页图 6-58；电气时序第 171 页；HRPWM 第 172 页；EPWMCLK 上限第 100 页。</li><li class="BulletedList " id="block-444d01f06c398073ae40cb1721da9139">F2837xD：通道与 HR 数量第 1、7 页；ePWM 概述第 140 页；子模块框图第 141 页图 6-54；跳闸输入连接第 142 页图 6-55；同步架构第 143 页图 6-56；电气时序第 144 页；HRPWM 第 149 页；EPWMCLK 上限第 71 页。</li></ul>
+<p class="Paragraph " id="block-444d01f06c3980b099f6cadc150f6f14"></p><div class="Divider" id="block-444d01f06c3980b08ddcebf4746b5d80"></div><p class="Paragraph " id="block-444d01f06c3980899f4ee871b0f4a63b"></p><div class="Divider" id="block-444d01f06c39803282c8eb574a3dfe53"></div><p class="Paragraph " id="block-444d01f06c398009b266fd89cd120d52"></p><p class="Paragraph " id="block-444d01f06c398012aed0f1d4f58c2863"></p><span id="block-444d01f06c3980d08c6bef8d3aa98718"></span><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="1"><a href="#heading-444d01f06c3980ff9a24ddd8ea9a8d06">ePWM 模块构成与工作原理</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980bbbfdfca6ed3ce1f97">1. 一句话理解</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980da9f3efa310708758d">2. 构成图（Mermaid）</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c398055a28fea874cb61a53">3. 各子模块做什么</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-444d01f06c3980f286e7ef8be6b8ce96">影子寄存器（Shadow / Active）</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980c1b05fec2694b66d4d">4. 工作原理：一个周期里发生了什么</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-444d01f06c3980ea8ae7f6d06ed030c4">频率与占空比（通用 Type-4 计算，寄存器细节查 TRM）</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c39804aa393da5d96da6551">5. 两颗芯片的 ePWM 差异</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c39809cabd0c8637ba5ffe8">6. 典型信号流小结</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-444d01f06c3980a69de3d74a09b2fdb6">7. 出处索引</a></div></details></aside>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/c2000.html">#C2000</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/c2000.html">#C2000</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -614,9 +622,22 @@
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -658,7 +679,7 @@
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
 
@@ -675,7 +696,8 @@
 
 
 
-<script defer src="..&#x2F;../assets/mermaid.js"></script>
+
+<script defer src="..&#x2F;../assets/mermaid.js?v=theme2"></script>
 
 
     <script defer src="..&#x2F;../assets/code-copy.js"></script>

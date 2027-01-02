@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -516,33 +513,32 @@ mkdir rocklinux 将所需文件放到 rocklinux ...">
 </header>
 
   <main class="PageRoot">
-    <pre class="Code"><code class="language-bash">wsl --install -d Ubuntu-18.04
+    <span id="block-7d0d01f06c39831aa7840154f27463c7"></span><pre class="Code"><code class="language-bash">wsl --install -d Ubuntu-18.04
 wsl --export Ubuntu UNbuntu.tar
 wsl --import UbuntuN E:/wslu22/ E:\wslu22\UNbuntu.tar
-mkdir rocklinux</code></pre><p class="Paragraph ">将所需文件放到 rocklinux 下</p><pre class="Code"><code class="language-bash">root@Shaox ~/rocklinux# ls
-buildroot_dl_4c7c9df616fb.tar.gz  tspi_linux_sdk_repo_20240131.tar.gz</code></pre><pre class="Code"><code class="language-bash">sudo apt-get install git repo python2.7 python3
-sudo apt-get install git ssh make gcc libssl-dev liblz4-tool expect g++ patchelf chrpath gawk texinfo chrpath diffstat binfmt-support qemu-user-static live-build bison flex fakeroot cmake gcc-multilib g++-multilib unzip device-tree-compiler ncurses-dev</code></pre><p class="Paragraph "></p><pre class="Code"><code class="language-bash">tar -xvzf tspi_linux_sdk_repo_20240131.tar.gz
+mkdir rocklinux</code></pre><p class="Paragraph " id="block-75ad01f06c398278a87001b97174dedc">将所需文件放到 rocklinux 下</p><span id="block-76ed01f06c3982018f0301264905b4bf"></span><pre class="Code"><code class="language-bash">root@Shaox ~/rocklinux# ls
+buildroot_dl_4c7c9df616fb.tar.gz  tspi_linux_sdk_repo_20240131.tar.gz</code></pre><span id="block-c1ad01f06c3982ec957e815f99a77aa6"></span><pre class="Code"><code class="language-bash">sudo apt-get install git repo python2.7 python3
+sudo apt-get install git ssh make gcc libssl-dev liblz4-tool expect g++ patchelf chrpath gawk texinfo chrpath diffstat binfmt-support qemu-user-static live-build bison flex fakeroot cmake gcc-multilib g++-multilib unzip device-tree-compiler ncurses-dev</code></pre><p class="Paragraph " id="block-1ebd01f06c39830182a0017089106d6e"></p><span id="block-2a9d01f06c39831f8a1f01d9b1c49b86"></span><pre class="Code"><code class="language-bash">tar -xvzf tspi_linux_sdk_repo_20240131.tar.gz
 root@Shaox ~/rocklinux# sudo update-alternatives --install /usr/bin/python python /usr/bin/python2.7 1
 update-alternatives: using /usr/bin/python2.7 to provide /usr/bin/python (python) in auto mode
 
 root@Shaox ~/rocklinux# sudo update-alternatives --install /usr/bin/python python /usr/bin/python3.6 2
 update-alternatives: using /usr/bin/python3.6 to provide /usr/bin/python (python) in auto mode
 root@Shaox ~/rocklinux# sudo update-alternatives --config python
-There are 2 choices for the alternative python (providing /usr/bin/python).</code></pre><pre class="Code"><code class="language-bash">Selection Path Priority Status
+There are 2 choices for the alternative python (providing /usr/bin/python).</code></pre><span id="block-dbbd01f06c3982728e78018149f6233d"></span><pre class="Code"><code class="language-bash">Selection Path Priority Status
 &gt; 0 /usr/bin/python3.6 2 auto mode
   1 /usr/bin/python2.7 1 manual mode
   2 /usr/bin/python3.6 2 manual mode
 Press &lt;enter&gt; to keep the current choice[*], or type selection number: 1
-update-alternatives: using /usr/bin/python2.7 to provide /usr/bin/python (python) in manual mode</code></pre><pre class="Code"><code class="language-bash">.repo/repo/repo sync -l -j88
-tar -xzf buildroot_dl_4c7c9df616fb.tar.gz</code></pre><p class="Paragraph "></p>
+update-alternatives: using /usr/bin/python2.7 to provide /usr/bin/python (python) in manual mode</code></pre><span id="block-eb9d01f06c3983868d580142f9e30ac9"></span><pre class="Code"><code class="language-bash">.repo/repo/repo sync -l -j88
+tar -xzf buildroot_dl_4c7c9df616fb.tar.gz</code></pre><p class="Paragraph " id="block-77bd01f06c3982be802d819062c5dc56"></p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
-  
   
 </nav>
 <script>
@@ -556,9 +552,22 @@ tar -xzf buildroot_dl_4c7c9df616fb.tar.gz</code></pre><p class="Paragraph "></p>
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -600,9 +609,10 @@ tar -xzf buildroot_dl_4c7c9df616fb.tar.gz</code></pre><p class="Paragraph "></p>
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

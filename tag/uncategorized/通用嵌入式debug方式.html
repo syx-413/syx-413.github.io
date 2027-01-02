@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -510,15 +507,15 @@
 </header>
 
   <main class="PageRoot">
-    <p class="Paragraph "><strong>嵌入式调试接口详解：JTAG、ST-LINK、DAP-Link 与 CMSIS-DAP</strong></p><p class="Paragraph ">在嵌入式开发中，调试接口是连接开发主机与目标微控制器的关键桥梁。本文将深入介绍四种常见的调试接口技术，帮助开发者更好地理解和选择适合自己项目的调试工具。</p><h2 id="heading-7a5d01f06c3982c08609817c47454947" class="Heading Heading--2 "><a class="Anchor" href="#heading-7a5d01f06c3982c08609817c47454947" aria-label="Anchor">#</a><span class="SemanticString">JTAG：经典的边界扫描测试接口</span></h2><p class="Paragraph ">JTAG（Joint Test Action Group）最初是为了解决复杂电路板的测试问题而开发的IEEE 1149.1标准。随着时间推移，它已经成为嵌入式系统调试的重要工具。</p><p class="Paragraph ">JTAG接口通常包含以下信号线：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">TCK（Test Clock）：测试时钟</li><li class="BulletedList ">TMS（Test Mode Select）：测试模式选择</li><li class="BulletedList ">TDI（Test Data In）：测试数据输入</li><li class="BulletedList ">TDO（Test Data Out）：测试数据输出</li><li class="BulletedList ">TRST（Test Reset）：测试复位（可选）</li></ul>
-<p class="Paragraph ">JTAG的主要优势在于其通用性和成熟度。几乎所有的ARM处理器、FPGA和复杂的微控制器都支持JTAG接口。通过JTAG，开发者可以进行程序下载、单步调试、断点设置、寄存器和内存查看等操作。然而，JTAG接口需要较多的引脚，在某些空间受限的应用中可能不太适用。</p><h2 id="heading-534d01f06c3983e3a62981dca79483ea" class="Heading Heading--2 "><a class="Anchor" href="#heading-534d01f06c3983e3a62981dca79483ea" aria-label="Anchor">#</a><span class="SemanticString">ST-LINK：STM32专属的调试利器</span></h2><p class="Paragraph ">ST-LINK是意法半导体（STMicroelectronics）专门为STM32系列微控制器开发的调试编程器。它支持JTAG和SWD（Serial Wire Debug）两种调试协议，其中SWD只需要两根信号线（SWDIO和SWCLK），大大减少了所需的引脚数量。</p><p class="Paragraph ">ST-LINK的演进历程包括：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">ST-LINK/V1：早期版本，功能相对基础</li><li class="BulletedList ">ST-LINK/V2：改进了性能和稳定性，支持更多STM32系列</li><li class="BulletedList ">ST-LINK/V2-1：增加了虚拟串口功能</li><li class="BulletedList ">ST-LINK/V3：最新版本，支持更高的通信速度和更多功能</li></ul>
-<p class="Paragraph ">ST-LINK与STM32CubeIDE、Keil MDK、IAR等主流开发环境都有良好的集成，使得STM32的开发变得更加便捷。许多STM32开发板（如Nucleo和Discovery系列）都内置了ST-LINK调试器，进一步降低了开发门槛。</p><h2 id="heading-e11d01f06c3983bba5c30176cd28b976" class="Heading Heading--2 "><a class="Anchor" href="#heading-e11d01f06c3983bba5c30176cd28b976" aria-label="Anchor">#</a><span class="SemanticString">DAP-Link：开源的通用调试解决方案</span></h2><p class="Paragraph ">DAP-Link是ARM公司开发的开源调试器固件，可以将支持的硬件平台转换为CMSIS-DAP兼容的调试器。它的设计理念是提供一个标准化、低成本的调试解决方案。</p><p class="Paragraph ">DAP-Link的特点包括：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">完全开源，可以自由修改和定制</li><li class="BulletedList ">支持拖放式编程，将固件文件直接拖到虚拟U盘即可烧录</li><li class="BulletedList ">内置虚拟串口功能，方便调试输出</li><li class="BulletedList ">支持多种目标平台，不限于特定厂商</li></ul>
-<p class="Paragraph ">DAP-Link通常运行在低成本的微控制器上，如NXP的LPC11U35或STM32F103等。这使得制作自定义调试器变得非常容易，许多开发板制造商都选择集成DAP-Link作为板载调试器。</p><h2 id="heading-70fd01f06c39834080fe818dcb5e7694" class="Heading Heading--2 "><a class="Anchor" href="#heading-70fd01f06c39834080fe818dcb5e7694" aria-label="Anchor">#</a><span class="SemanticString">CMSIS-DAP：ARM的标准化调试协议</span></h2><p class="Paragraph ">CMSIS-DAP（Cortex Microcontroller Software Interface Standard - Debug Access Port）是ARM定义的标准调试协议，旨在为Cortex-M系列微控制器提供统一的调试接口。</p><p class="Paragraph ">CMSIS-DAP协议定义了主机与调试器之间的通信方式，支持通过USB HID或USB Bulk传输。这种标准化带来了几个重要优势：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">无需安装专用驱动程序（使用HID模式时）</li><li class="BulletedList ">跨平台支持，可在Windows、Linux、macOS上使用</li><li class="BulletedList ">统一的API接口，简化了调试工具的开发</li></ul>
-<p class="Paragraph ">CMSIS-DAP可以看作是一个协议规范，而DAP-Link是这个规范的一个具体实现。除了DAP-Link，许多商业调试器也支持CMSIS-DAP协议，如SEGGER J-Link、Keil ULINKplus等。</p><p class="Paragraph "></p><p class="Paragraph ">相关配置文件</p><p class="Paragraph ">wlink-f1</p><pre class="Code"><code class="language-toml"># choose st-link/j-link/dap-link etc.
+    <p class="Paragraph " id="block-716d01f06c3982bfaeba81ad7cb3cdca"><strong>嵌入式调试接口详解：JTAG、ST-LINK、DAP-Link 与 CMSIS-DAP</strong></p><p class="Paragraph " id="block-5d1d01f06c3983f09899813371689e87">在嵌入式开发中，调试接口是连接开发主机与目标微控制器的关键桥梁。本文将深入介绍四种常见的调试接口技术，帮助开发者更好地理解和选择适合自己项目的调试工具。</p><h2 id="heading-7a5d01f06c3982c08609817c47454947" class="Heading Heading--2 "><a class="Anchor" href="#heading-7a5d01f06c3982c08609817c47454947" aria-label="Anchor">#</a><span class="SemanticString">JTAG：经典的边界扫描测试接口</span></h2><p class="Paragraph " id="block-e2cd01f06c39820ea72d01464a6832f7">JTAG（Joint Test Action Group）最初是为了解决复杂电路板的测试问题而开发的IEEE 1149.1标准。随着时间推移，它已经成为嵌入式系统调试的重要工具。</p><p class="Paragraph " id="block-bfed01f06c39824d8e0b01e2f859557d">JTAG接口通常包含以下信号线：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-bb3d01f06c3983899d5781280e0b830d">TCK（Test Clock）：测试时钟</li><li class="BulletedList " id="block-002d01f06c3983299acd81c44cafed39">TMS（Test Mode Select）：测试模式选择</li><li class="BulletedList " id="block-a85d01f06c3982598d3f81e8ec899582">TDI（Test Data In）：测试数据输入</li><li class="BulletedList " id="block-945d01f06c398299a2c9817350fa5148">TDO（Test Data Out）：测试数据输出</li><li class="BulletedList " id="block-c8fd01f06c3982e0ad0301356e55834e">TRST（Test Reset）：测试复位（可选）</li></ul>
+<p class="Paragraph " id="block-cc4d01f06c398259918701707a072953">JTAG的主要优势在于其通用性和成熟度。几乎所有的ARM处理器、FPGA和复杂的微控制器都支持JTAG接口。通过JTAG，开发者可以进行程序下载、单步调试、断点设置、寄存器和内存查看等操作。然而，JTAG接口需要较多的引脚，在某些空间受限的应用中可能不太适用。</p><h2 id="heading-534d01f06c3983e3a62981dca79483ea" class="Heading Heading--2 "><a class="Anchor" href="#heading-534d01f06c3983e3a62981dca79483ea" aria-label="Anchor">#</a><span class="SemanticString">ST-LINK：STM32专属的调试利器</span></h2><p class="Paragraph " id="block-f00d01f06c39838ca6cc015c80a7405a">ST-LINK是意法半导体（STMicroelectronics）专门为STM32系列微控制器开发的调试编程器。它支持JTAG和SWD（Serial Wire Debug）两种调试协议，其中SWD只需要两根信号线（SWDIO和SWCLK），大大减少了所需的引脚数量。</p><p class="Paragraph " id="block-570d01f06c39836ca8af0173d750496f">ST-LINK的演进历程包括：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-dfad01f06c3982809fbf81f01adb2a21">ST-LINK/V1：早期版本，功能相对基础</li><li class="BulletedList " id="block-dc3d01f06c39828b95b881cd54539ad2">ST-LINK/V2：改进了性能和稳定性，支持更多STM32系列</li><li class="BulletedList " id="block-814d01f06c3983b4923481bac0baf4c7">ST-LINK/V2-1：增加了虚拟串口功能</li><li class="BulletedList " id="block-c46d01f06c39823eb43d8189158fd4c6">ST-LINK/V3：最新版本，支持更高的通信速度和更多功能</li></ul>
+<p class="Paragraph " id="block-d3dd01f06c39829aa90b01630a5aed9b">ST-LINK与STM32CubeIDE、Keil MDK、IAR等主流开发环境都有良好的集成，使得STM32的开发变得更加便捷。许多STM32开发板（如Nucleo和Discovery系列）都内置了ST-LINK调试器，进一步降低了开发门槛。</p><h2 id="heading-e11d01f06c3983bba5c30176cd28b976" class="Heading Heading--2 "><a class="Anchor" href="#heading-e11d01f06c3983bba5c30176cd28b976" aria-label="Anchor">#</a><span class="SemanticString">DAP-Link：开源的通用调试解决方案</span></h2><p class="Paragraph " id="block-921d01f06c398358beab810833c6fb91">DAP-Link是ARM公司开发的开源调试器固件，可以将支持的硬件平台转换为CMSIS-DAP兼容的调试器。它的设计理念是提供一个标准化、低成本的调试解决方案。</p><p class="Paragraph " id="block-992d01f06c39825c995a81c17badc185">DAP-Link的特点包括：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-5cdd01f06c39839987a601a0296b1ca0">完全开源，可以自由修改和定制</li><li class="BulletedList " id="block-84ed01f06c398278a52801c3a0e162fd">支持拖放式编程，将固件文件直接拖到虚拟U盘即可烧录</li><li class="BulletedList " id="block-8add01f06c39828abbf3016864ded795">内置虚拟串口功能，方便调试输出</li><li class="BulletedList " id="block-52ad01f06c39821e948a0116d12bef1e">支持多种目标平台，不限于特定厂商</li></ul>
+<p class="Paragraph " id="block-805d01f06c3983b782f181416418e3dd">DAP-Link通常运行在低成本的微控制器上，如NXP的LPC11U35或STM32F103等。这使得制作自定义调试器变得非常容易，许多开发板制造商都选择集成DAP-Link作为板载调试器。</p><h2 id="heading-70fd01f06c39834080fe818dcb5e7694" class="Heading Heading--2 "><a class="Anchor" href="#heading-70fd01f06c39834080fe818dcb5e7694" aria-label="Anchor">#</a><span class="SemanticString">CMSIS-DAP：ARM的标准化调试协议</span></h2><p class="Paragraph " id="block-d33d01f06c3982f0999c015a318663d6">CMSIS-DAP（Cortex Microcontroller Software Interface Standard - Debug Access Port）是ARM定义的标准调试协议，旨在为Cortex-M系列微控制器提供统一的调试接口。</p><p class="Paragraph " id="block-420d01f06c3983ea8b75012df1ff027f">CMSIS-DAP协议定义了主机与调试器之间的通信方式，支持通过USB HID或USB Bulk传输。这种标准化带来了几个重要优势：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-f01d01f06c39836fa7a001c4048c3ac8">无需安装专用驱动程序（使用HID模式时）</li><li class="BulletedList " id="block-0cbd01f06c3982a58dcb018214ab1e64">跨平台支持，可在Windows、Linux、macOS上使用</li><li class="BulletedList " id="block-6ebd01f06c3982b4a0db8173b965dd04">统一的API接口，简化了调试工具的开发</li></ul>
+<p class="Paragraph " id="block-dc1d01f06c398367b0df01e8ca68e30f">CMSIS-DAP可以看作是一个协议规范，而DAP-Link是这个规范的一个具体实现。除了DAP-Link，许多商业调试器也支持CMSIS-DAP协议，如SEGGER J-Link、Keil ULINKplus等。</p><p class="Paragraph " id="block-f26d01f06c3983f9968c01e0e60d1132"></p><p class="Paragraph " id="block-d36d01f06c3982b3aa0101bafad3e68a">相关配置文件</p><p class="Paragraph " id="block-fd2d01f06c39832e9be28182f4b37e2e">wlink-f1</p><span id="block-00dd01f06c3982caa57201e1fc59de4e"></span><pre class="Code"><code class="language-toml"># choose st-link/j-link/dap-link etc.
 adapter driver cmsis-dap
 transport select swd
 # 0x10000 = 64K Flash Size
@@ -527,15 +524,14 @@ cmsis-dap vid_pid 0x1a86 0x8012
 set FLASH_SIZE 0x20000
 source [find target/stm32f1x.cfg]
 # download speed = 10MHz
-adapter speed 10000</code></pre><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/631151c5-fac5-4b5a-9ace-5d1b105a9cf3/fe4df44e-fda9-4b70-99ea-fe8900e5f696/wlink-f1.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466R7BOVEMI%2F20270102%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20270102T132139Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEGkaCXVzLXdlc3QtMiJIMEYCIQDjN2gBUDSBPKDNATIsAX9e86XqgDsDHyNFGK%2Fk8KCvKAIhANLzE3ELo%2Fftj7hIVsOnZQhypuLKhNrLUXjZ0z5qKNWHKo4ECDIQABoMNjM3NDIzMTgzODA1IgxLY8XxCsrQysAwIFYq6wPHWndvMyLA6iCbsepgBUkjgce2H6nCyG1Tru7LOuJyjRZQmapZwTeJb%2BHvOkSyVr%2BEJghIJBQ1Otax057AFcoTXMSb87ao%2Bb0YXf2GCA%2FXhrMYwDVudXotaGzG7VS3N%2BDm%2BkaU7NQqhXdwgB%2FsHc8F0KRTDWB0ogpmeZFp3ufZdWfoMwG4aGcTfPS6SKYDSWvtiU14%2Fk%2FeCQznWljygjmqcKcYWDWpoHWy8NzO6DFagLRCgQnwBSEe1yqQVpPVE3XTa2m6DbmPRS14o57oRPFRakHlrHMC2%2B1%2B9xW2a7TsO5jgbmtCdR%2BJqmyIOZfx0buztCQ3YJaEpBolTW5u%2FizpGxge07pvv8KsdE6i2FCiD9qkTQ0YwX%2FX75T3%2F2R9HpjWKR81sTWIEUwQh9Wrdu8x2lG3Q5QgdX89Zi9GqRZwPCnWL3ZxTHAS6d7Z2lvWV0725b5BYo45yDRSCblpWlBgbogmY09vyLyaFZ3uFbhKu3VSqBfOmiLVxWtYel6n6778dUNIojwdoDf6pQ%2BdhWyZob0C4Zqz6wtB8uJeHNoxs0tV%2BxQc7XetZqN%2Fc0m%2BDJYyczJ6KbjRH9TpgMzFZuyCHqLan7bbFrvNMslZlBJxMhZaTCtbaipOLx34IRiUDQhotHh5E%2FcgsDWJXjCY7eLZBjqVAZ%2BCqQt1%2F%2BLIglyWkmSBG3lgdtFTWi8dRvQDNKd%2FCbf7442AzuAWKzboOs1iCxTpw9avmII8ZsqeAYY3bbJ0%2BhuTS440UOxJXDpIg4FmpaElNTcXV5f8uxdb8tG3CJnmLZxcHBvVJa6d77k7gJpX7XaZ8%2BprHaTZyJrt7ujDgW0ze5SLkYbZnej%2FSoK3x%2BFI77QAMQoN&X-Amz-Signature=cdce69a3d2343bab35d5dc16c3eb8b57bf2d2e32a61bbe8ec2ec0af3cba47d23&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=d6f369c0c2571811&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f1.cfg</div></a></div><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/631151c5-fac5-4b5a-9ace-5d1b105a9cf3/b9e0700b-9de4-418c-b114-d7962742596e/wlink-f1e.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466R7BOVEMI%2F20270102%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20270102T132139Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEGkaCXVzLXdlc3QtMiJIMEYCIQDjN2gBUDSBPKDNATIsAX9e86XqgDsDHyNFGK%2Fk8KCvKAIhANLzE3ELo%2Fftj7hIVsOnZQhypuLKhNrLUXjZ0z5qKNWHKo4ECDIQABoMNjM3NDIzMTgzODA1IgxLY8XxCsrQysAwIFYq6wPHWndvMyLA6iCbsepgBUkjgce2H6nCyG1Tru7LOuJyjRZQmapZwTeJb%2BHvOkSyVr%2BEJghIJBQ1Otax057AFcoTXMSb87ao%2Bb0YXf2GCA%2FXhrMYwDVudXotaGzG7VS3N%2BDm%2BkaU7NQqhXdwgB%2FsHc8F0KRTDWB0ogpmeZFp3ufZdWfoMwG4aGcTfPS6SKYDSWvtiU14%2Fk%2FeCQznWljygjmqcKcYWDWpoHWy8NzO6DFagLRCgQnwBSEe1yqQVpPVE3XTa2m6DbmPRS14o57oRPFRakHlrHMC2%2B1%2B9xW2a7TsO5jgbmtCdR%2BJqmyIOZfx0buztCQ3YJaEpBolTW5u%2FizpGxge07pvv8KsdE6i2FCiD9qkTQ0YwX%2FX75T3%2F2R9HpjWKR81sTWIEUwQh9Wrdu8x2lG3Q5QgdX89Zi9GqRZwPCnWL3ZxTHAS6d7Z2lvWV0725b5BYo45yDRSCblpWlBgbogmY09vyLyaFZ3uFbhKu3VSqBfOmiLVxWtYel6n6778dUNIojwdoDf6pQ%2BdhWyZob0C4Zqz6wtB8uJeHNoxs0tV%2BxQc7XetZqN%2Fc0m%2BDJYyczJ6KbjRH9TpgMzFZuyCHqLan7bbFrvNMslZlBJxMhZaTCtbaipOLx34IRiUDQhotHh5E%2FcgsDWJXjCY7eLZBjqVAZ%2BCqQt1%2F%2BLIglyWkmSBG3lgdtFTWi8dRvQDNKd%2FCbf7442AzuAWKzboOs1iCxTpw9avmII8ZsqeAYY3bbJ0%2BhuTS440UOxJXDpIg4FmpaElNTcXV5f8uxdb8tG3CJnmLZxcHBvVJa6d77k7gJpX7XaZ8%2BprHaTZyJrt7ujDgW0ze5SLkYbZnej%2FSoK3x%2BFI77QAMQoN&X-Amz-Signature=e856950b6aa35e11e1ef1d1e39ec1dde0dbe323bd45eaec1c17e98f2c0fccf3a&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=152c0e44f439e290&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f1e.cfg</div></a></div><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/631151c5-fac5-4b5a-9ace-5d1b105a9cf3/94507af6-2281-40d5-8b33-2bed2bda13ad/wlink-f4.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466R7BOVEMI%2F20270102%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20270102T132139Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEGkaCXVzLXdlc3QtMiJIMEYCIQDjN2gBUDSBPKDNATIsAX9e86XqgDsDHyNFGK%2Fk8KCvKAIhANLzE3ELo%2Fftj7hIVsOnZQhypuLKhNrLUXjZ0z5qKNWHKo4ECDIQABoMNjM3NDIzMTgzODA1IgxLY8XxCsrQysAwIFYq6wPHWndvMyLA6iCbsepgBUkjgce2H6nCyG1Tru7LOuJyjRZQmapZwTeJb%2BHvOkSyVr%2BEJghIJBQ1Otax057AFcoTXMSb87ao%2Bb0YXf2GCA%2FXhrMYwDVudXotaGzG7VS3N%2BDm%2BkaU7NQqhXdwgB%2FsHc8F0KRTDWB0ogpmeZFp3ufZdWfoMwG4aGcTfPS6SKYDSWvtiU14%2Fk%2FeCQznWljygjmqcKcYWDWpoHWy8NzO6DFagLRCgQnwBSEe1yqQVpPVE3XTa2m6DbmPRS14o57oRPFRakHlrHMC2%2B1%2B9xW2a7TsO5jgbmtCdR%2BJqmyIOZfx0buztCQ3YJaEpBolTW5u%2FizpGxge07pvv8KsdE6i2FCiD9qkTQ0YwX%2FX75T3%2F2R9HpjWKR81sTWIEUwQh9Wrdu8x2lG3Q5QgdX89Zi9GqRZwPCnWL3ZxTHAS6d7Z2lvWV0725b5BYo45yDRSCblpWlBgbogmY09vyLyaFZ3uFbhKu3VSqBfOmiLVxWtYel6n6778dUNIojwdoDf6pQ%2BdhWyZob0C4Zqz6wtB8uJeHNoxs0tV%2BxQc7XetZqN%2Fc0m%2BDJYyczJ6KbjRH9TpgMzFZuyCHqLan7bbFrvNMslZlBJxMhZaTCtbaipOLx34IRiUDQhotHh5E%2FcgsDWJXjCY7eLZBjqVAZ%2BCqQt1%2F%2BLIglyWkmSBG3lgdtFTWi8dRvQDNKd%2FCbf7442AzuAWKzboOs1iCxTpw9avmII8ZsqeAYY3bbJ0%2BhuTS440UOxJXDpIg4FmpaElNTcXV5f8uxdb8tG3CJnmLZxcHBvVJa6d77k7gJpX7XaZ8%2BprHaTZyJrt7ujDgW0ze5SLkYbZnej%2FSoK3x%2BFI77QAMQoN&X-Amz-Signature=e1571dc5551d1498191d995a3f47dba94430b6c5afe8168b44bfe19cd2bfd36d&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=e7baa921aca6d826&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f4.cfg</div></a></div><div class="File"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/631151c5-fac5-4b5a-9ace-5d1b105a9cf3/e6d52282-2707-456d-834e-7953186ea49a/wlink-f4e.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466R7BOVEMI%2F20270102%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20270102T132139Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEGkaCXVzLXdlc3QtMiJIMEYCIQDjN2gBUDSBPKDNATIsAX9e86XqgDsDHyNFGK%2Fk8KCvKAIhANLzE3ELo%2Fftj7hIVsOnZQhypuLKhNrLUXjZ0z5qKNWHKo4ECDIQABoMNjM3NDIzMTgzODA1IgxLY8XxCsrQysAwIFYq6wPHWndvMyLA6iCbsepgBUkjgce2H6nCyG1Tru7LOuJyjRZQmapZwTeJb%2BHvOkSyVr%2BEJghIJBQ1Otax057AFcoTXMSb87ao%2Bb0YXf2GCA%2FXhrMYwDVudXotaGzG7VS3N%2BDm%2BkaU7NQqhXdwgB%2FsHc8F0KRTDWB0ogpmeZFp3ufZdWfoMwG4aGcTfPS6SKYDSWvtiU14%2Fk%2FeCQznWljygjmqcKcYWDWpoHWy8NzO6DFagLRCgQnwBSEe1yqQVpPVE3XTa2m6DbmPRS14o57oRPFRakHlrHMC2%2B1%2B9xW2a7TsO5jgbmtCdR%2BJqmyIOZfx0buztCQ3YJaEpBolTW5u%2FizpGxge07pvv8KsdE6i2FCiD9qkTQ0YwX%2FX75T3%2F2R9HpjWKR81sTWIEUwQh9Wrdu8x2lG3Q5QgdX89Zi9GqRZwPCnWL3ZxTHAS6d7Z2lvWV0725b5BYo45yDRSCblpWlBgbogmY09vyLyaFZ3uFbhKu3VSqBfOmiLVxWtYel6n6778dUNIojwdoDf6pQ%2BdhWyZob0C4Zqz6wtB8uJeHNoxs0tV%2BxQc7XetZqN%2Fc0m%2BDJYyczJ6KbjRH9TpgMzFZuyCHqLan7bbFrvNMslZlBJxMhZaTCtbaipOLx34IRiUDQhotHh5E%2FcgsDWJXjCY7eLZBjqVAZ%2BCqQt1%2F%2BLIglyWkmSBG3lgdtFTWi8dRvQDNKd%2FCbf7442AzuAWKzboOs1iCxTpw9avmII8ZsqeAYY3bbJ0%2BhuTS440UOxJXDpIg4FmpaElNTcXV5f8uxdb8tG3CJnmLZxcHBvVJa6d77k7gJpX7XaZ8%2BprHaTZyJrt7ujDgW0ze5SLkYbZnej%2FSoK3x%2BFI77QAMQoN&X-Amz-Signature=046e9a74e6e9d526a03c6eb423d87e9e471447da2c8c73d8a69baca3efca5270&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=7ad3bd0cef104b5e&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f4e.cfg</div></a></div><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-7a5d01f06c3982c08609817c47454947">JTAG：经典的边界扫描测试接口</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-534d01f06c3983e3a62981dca79483ea">ST-LINK：STM32专属的调试利器</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-e11d01f06c3983bba5c30176cd28b976">DAP-Link：开源的通用调试解决方案</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-70fd01f06c39834080fe818dcb5e7694">CMSIS-DAP：ARM的标准化调试协议</a></div></details></aside>
+adapter speed 10000</code></pre><div class="File" id="block-e1fd01f06c3982fd90b201a2a966fad7"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/631151c5-fac5-4b5a-9ace-5d1b105a9cf3/fe4df44e-fda9-4b70-99ea-fe8900e5f696/wlink-f1.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB4667NYFJYL3%2F20270102%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20270102T140128Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEGgaCXVzLXdlc3QtMiJHMEUCIQD0HoHUtM%2FdRLBpIhMB2LhpZvGppZXuPNjOuJMBc3VLcQIgVK%2Fiurh80YiiN6Ba0ZtbziA%2FEkkkji%2BBsH9X5Rcc9E8qjgQIMRAAGgw2Mzc0MjMxODM4MDUiDG%2BogI8PlV8EFAacNirrAxBQ5Vtdp3ipX16WWV%2FivPNFesCDJ5Le5BpwtgeIbdfY%2F7cUnMB6ccG6AceLfMI4DJHY7ziFDz0R1KQ8ZOUX2JqJHgxV7nknalhYo%2FT0bIEzsq0Rdd2ax5DU6Y8tHTlTErfPBaNSb4ZOGraufIe5pQ4UlmNOZ7F3CTIggJVi2Lk9765sGN969eeU5qnOoB0siMALpygsZ1Eb8oAAaEb8Pqmza2sSev%2FI4upmOjvAc%2FNmv%2FaH1ffzON9OIoPep5LBBNcA3MA96cpeVfcSocCFoXAzt25GI1PdW3jEgXxrvdcvriqJUqCRVneslVtrxKs3%2BTzDWYJEmBaBpVGT780lJqPqlop9YBuEwhj3Hxx2LfOYEnhIOQzJcEHYxv1fkSeznmBPqdFHedphSjeKMXbaXZemlb0ihd7rYcGbO26ufMO4TacAcnXxhfova5XJPuL3YtBRkf6LAITAzbpUct%2Bo5s4mX%2FJrhMd3UPXiEFnfYiyWS2mvgtVauezVe2TsFj1Q9tXBqcLa9vMJlxqtD2F89cUgCmf81WreNwXJQXDW7m6uYmJSU1eZGb5XmtEcrmMuR9hZ0XWFGzyJfhoBN2pbW3pkgJTr%2F%2Fu5qUPftOM03e8LY%2FDRykSmp9Fm9Pu3wb5d4W%2BqaAB%2BCVqft51PMIDl4tkGOpYB4rdkew38pfLVLf0CB%2BiCYa%2BJJtoIrWoRK3A0trJk0X7iJGqXzKwheTw0QKqeELYcTx41Ev7%2FSgWgak9ZJzkDf0H7r2rnFPrluly4YICmNXe6HM8snooHTMiAjB71TiKdrfWxNuzsAFMZJrR%2F0ncecCBr20eCHkFXR7p2yVDC%2Fp77lCOY3OfdFG5yFoYvy8di0ifod6Km&X-Amz-Signature=5a03ca3c1bdf8cc706bde80bb16a901529744e87f6b5710be0805710d1012dad&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=576c6085d59bf69a&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f1.cfg</div></a></div><div class="File" id="block-9b1d01f06c3983b7a8c1012b92eaa158"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/631151c5-fac5-4b5a-9ace-5d1b105a9cf3/b9e0700b-9de4-418c-b114-d7962742596e/wlink-f1e.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB4667NYFJYL3%2F20270102%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20270102T140128Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEGgaCXVzLXdlc3QtMiJHMEUCIQD0HoHUtM%2FdRLBpIhMB2LhpZvGppZXuPNjOuJMBc3VLcQIgVK%2Fiurh80YiiN6Ba0ZtbziA%2FEkkkji%2BBsH9X5Rcc9E8qjgQIMRAAGgw2Mzc0MjMxODM4MDUiDG%2BogI8PlV8EFAacNirrAxBQ5Vtdp3ipX16WWV%2FivPNFesCDJ5Le5BpwtgeIbdfY%2F7cUnMB6ccG6AceLfMI4DJHY7ziFDz0R1KQ8ZOUX2JqJHgxV7nknalhYo%2FT0bIEzsq0Rdd2ax5DU6Y8tHTlTErfPBaNSb4ZOGraufIe5pQ4UlmNOZ7F3CTIggJVi2Lk9765sGN969eeU5qnOoB0siMALpygsZ1Eb8oAAaEb8Pqmza2sSev%2FI4upmOjvAc%2FNmv%2FaH1ffzON9OIoPep5LBBNcA3MA96cpeVfcSocCFoXAzt25GI1PdW3jEgXxrvdcvriqJUqCRVneslVtrxKs3%2BTzDWYJEmBaBpVGT780lJqPqlop9YBuEwhj3Hxx2LfOYEnhIOQzJcEHYxv1fkSeznmBPqdFHedphSjeKMXbaXZemlb0ihd7rYcGbO26ufMO4TacAcnXxhfova5XJPuL3YtBRkf6LAITAzbpUct%2Bo5s4mX%2FJrhMd3UPXiEFnfYiyWS2mvgtVauezVe2TsFj1Q9tXBqcLa9vMJlxqtD2F89cUgCmf81WreNwXJQXDW7m6uYmJSU1eZGb5XmtEcrmMuR9hZ0XWFGzyJfhoBN2pbW3pkgJTr%2F%2Fu5qUPftOM03e8LY%2FDRykSmp9Fm9Pu3wb5d4W%2BqaAB%2BCVqft51PMIDl4tkGOpYB4rdkew38pfLVLf0CB%2BiCYa%2BJJtoIrWoRK3A0trJk0X7iJGqXzKwheTw0QKqeELYcTx41Ev7%2FSgWgak9ZJzkDf0H7r2rnFPrluly4YICmNXe6HM8snooHTMiAjB71TiKdrfWxNuzsAFMZJrR%2F0ncecCBr20eCHkFXR7p2yVDC%2Fp77lCOY3OfdFG5yFoYvy8di0ifod6Km&X-Amz-Signature=40a040ad616f41ac5ead5e81a6e7b184b5afc0573b375fd087d9a96e569c7170&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=ffb713f8ef4ea760&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f1e.cfg</div></a></div><div class="File" id="block-b08d01f06c398220926e81f8c48c8eff"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/631151c5-fac5-4b5a-9ace-5d1b105a9cf3/94507af6-2281-40d5-8b33-2bed2bda13ad/wlink-f4.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB4667NYFJYL3%2F20270102%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20270102T140128Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEGgaCXVzLXdlc3QtMiJHMEUCIQD0HoHUtM%2FdRLBpIhMB2LhpZvGppZXuPNjOuJMBc3VLcQIgVK%2Fiurh80YiiN6Ba0ZtbziA%2FEkkkji%2BBsH9X5Rcc9E8qjgQIMRAAGgw2Mzc0MjMxODM4MDUiDG%2BogI8PlV8EFAacNirrAxBQ5Vtdp3ipX16WWV%2FivPNFesCDJ5Le5BpwtgeIbdfY%2F7cUnMB6ccG6AceLfMI4DJHY7ziFDz0R1KQ8ZOUX2JqJHgxV7nknalhYo%2FT0bIEzsq0Rdd2ax5DU6Y8tHTlTErfPBaNSb4ZOGraufIe5pQ4UlmNOZ7F3CTIggJVi2Lk9765sGN969eeU5qnOoB0siMALpygsZ1Eb8oAAaEb8Pqmza2sSev%2FI4upmOjvAc%2FNmv%2FaH1ffzON9OIoPep5LBBNcA3MA96cpeVfcSocCFoXAzt25GI1PdW3jEgXxrvdcvriqJUqCRVneslVtrxKs3%2BTzDWYJEmBaBpVGT780lJqPqlop9YBuEwhj3Hxx2LfOYEnhIOQzJcEHYxv1fkSeznmBPqdFHedphSjeKMXbaXZemlb0ihd7rYcGbO26ufMO4TacAcnXxhfova5XJPuL3YtBRkf6LAITAzbpUct%2Bo5s4mX%2FJrhMd3UPXiEFnfYiyWS2mvgtVauezVe2TsFj1Q9tXBqcLa9vMJlxqtD2F89cUgCmf81WreNwXJQXDW7m6uYmJSU1eZGb5XmtEcrmMuR9hZ0XWFGzyJfhoBN2pbW3pkgJTr%2F%2Fu5qUPftOM03e8LY%2FDRykSmp9Fm9Pu3wb5d4W%2BqaAB%2BCVqft51PMIDl4tkGOpYB4rdkew38pfLVLf0CB%2BiCYa%2BJJtoIrWoRK3A0trJk0X7iJGqXzKwheTw0QKqeELYcTx41Ev7%2FSgWgak9ZJzkDf0H7r2rnFPrluly4YICmNXe6HM8snooHTMiAjB71TiKdrfWxNuzsAFMZJrR%2F0ncecCBr20eCHkFXR7p2yVDC%2Fp77lCOY3OfdFG5yFoYvy8di0ifod6Km&X-Amz-Signature=ad7240c295ef43f55d8d11b1c2f7522995ceaacebc485cce3eae8cf766198317&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=c227d3b59d976683&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f4.cfg</div></a></div><div class="File" id="block-777d01f06c3982789952816551ee4c21"><a href="https://prod-files-secure.s3.us-west-2.amazonaws.com/631151c5-fac5-4b5a-9ace-5d1b105a9cf3/e6d52282-2707-456d-834e-7953186ea49a/wlink-f4e.cfg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB4667NYFJYL3%2F20270102%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20270102T140128Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEGgaCXVzLXdlc3QtMiJHMEUCIQD0HoHUtM%2FdRLBpIhMB2LhpZvGppZXuPNjOuJMBc3VLcQIgVK%2Fiurh80YiiN6Ba0ZtbziA%2FEkkkji%2BBsH9X5Rcc9E8qjgQIMRAAGgw2Mzc0MjMxODM4MDUiDG%2BogI8PlV8EFAacNirrAxBQ5Vtdp3ipX16WWV%2FivPNFesCDJ5Le5BpwtgeIbdfY%2F7cUnMB6ccG6AceLfMI4DJHY7ziFDz0R1KQ8ZOUX2JqJHgxV7nknalhYo%2FT0bIEzsq0Rdd2ax5DU6Y8tHTlTErfPBaNSb4ZOGraufIe5pQ4UlmNOZ7F3CTIggJVi2Lk9765sGN969eeU5qnOoB0siMALpygsZ1Eb8oAAaEb8Pqmza2sSev%2FI4upmOjvAc%2FNmv%2FaH1ffzON9OIoPep5LBBNcA3MA96cpeVfcSocCFoXAzt25GI1PdW3jEgXxrvdcvriqJUqCRVneslVtrxKs3%2BTzDWYJEmBaBpVGT780lJqPqlop9YBuEwhj3Hxx2LfOYEnhIOQzJcEHYxv1fkSeznmBPqdFHedphSjeKMXbaXZemlb0ihd7rYcGbO26ufMO4TacAcnXxhfova5XJPuL3YtBRkf6LAITAzbpUct%2Bo5s4mX%2FJrhMd3UPXiEFnfYiyWS2mvgtVauezVe2TsFj1Q9tXBqcLa9vMJlxqtD2F89cUgCmf81WreNwXJQXDW7m6uYmJSU1eZGb5XmtEcrmMuR9hZ0XWFGzyJfhoBN2pbW3pkgJTr%2F%2Fu5qUPftOM03e8LY%2FDRykSmp9Fm9Pu3wb5d4W%2BqaAB%2BCVqft51PMIDl4tkGOpYB4rdkew38pfLVLf0CB%2BiCYa%2BJJtoIrWoRK3A0trJk0X7iJGqXzKwheTw0QKqeELYcTx41Ev7%2FSgWgak9ZJzkDf0H7r2rnFPrluly4YICmNXe6HM8snooHTMiAjB71TiKdrfWxNuzsAFMZJrR%2F0ncecCBr20eCHkFXR7p2yVDC%2Fp77lCOY3OfdFG5yFoYvy8di0ifod6Km&X-Amz-Signature=9af68e28da00ab4a474f54548b45f944e8ae164ea76ee679f650d802f0378986&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject&x-notion-signing-id=7522a5371b273591&x-notion-source=api" target="_blank"><div class="File__Icon">📎</div><div class="File__Title">wlink-f4e.cfg</div></a></div><p class="Paragraph " id="block-af8d01f06c3983ca958901f253aaa2f9"></p><span id="block-c12d01f06c3983d0925781ca620bb70a"></span><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-7a5d01f06c3982c08609817c47454947">JTAG：经典的边界扫描测试接口</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-534d01f06c3983e3a62981dca79483ea">ST-LINK：STM32专属的调试利器</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-e11d01f06c3983bba5c30176cd28b976">DAP-Link：开源的通用调试解决方案</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-70fd01f06c39834080fe818dcb5e7694">CMSIS-DAP：ARM的标准化调试协议</a></div></details></aside>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
-  
   
 </nav>
 <script>
@@ -549,9 +545,22 @@ adapter speed 10000</code></pre><div class="File"><a href="https://prod-files-se
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -593,9 +602,10 @@ adapter speed 10000</code></pre><div class="File"><a href="https://prod-files-se
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

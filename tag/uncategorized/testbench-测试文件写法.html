@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -510,10 +507,10 @@
 </header>
 
   <main class="PageRoot">
-    <h1 id="heading-187d01f06c3983f886ff81dfa0f8498b" class="Heading Heading--1 "><a class="Anchor" href="#heading-187d01f06c3983f886ff81dfa0f8498b" aria-label="Anchor">#</a><span class="SemanticString">Verilog Testbench 怎么写？</span></h1><p class="Paragraph ">用同一个计数器对比 Icarus Verilog 与 ModelSim</p><p class="Paragraph "></p><p class="Paragraph ">刚开始做 FPGA，最实用的 Testbench 不需要很复杂：给模块一组输入，在正确的时刻检查输出，对不上就报错。波形适合定位问题，但不用每次都手动数波形。</p><p class="Paragraph ">本文用一个 2 位计数器演示：怎么测复位、计数、保持和溢出回绕，以及怎么在 <strong>Icarus Verilog</strong> 和 <strong>ModelSim / Questa</strong> 里运行同一份测试。</p><h2 id="heading-1f8d01f06c3982438e1b81d5ab1b56b0" class="Heading Heading--2 "><a class="Anchor" href="#heading-1f8d01f06c3982438e1b81d5ab1b56b0" aria-label="Anchor">#</a><span class="SemanticString">1. 先确定要测什么</span></h2><p class="Paragraph ">计数器只在时钟上升沿更新。复位低有效、同步生效，并且优先级高于计数使能：</p><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">上升沿时的条件</td><td class="Table__Cell">预期行为</td></tr><tr><td class="Table__Cell"><code>rst_n = 0</code></td><td class="Table__Cell">清零，不管 <code>en</code> 是多少</td></tr><tr><td class="Table__Cell"><code>rst_n = 1</code>，<code>en = 1</code></td><td class="Table__Cell">加 1；2 位计数从 3 回到 0</td></tr><tr><td class="Table__Cell"><code>rst_n = 1</code>，<code>en = 0</code></td><td class="Table__Cell">保持原值</td></tr></table></div>
-<p class="Paragraph ">目录里先放两个文件：</p><pre class="Code"><code class="language-bash">counter-demo/
+    <h1 id="heading-187d01f06c3983f886ff81dfa0f8498b" class="Heading Heading--1 "><a class="Anchor" href="#heading-187d01f06c3983f886ff81dfa0f8498b" aria-label="Anchor">#</a><span class="SemanticString">Verilog Testbench 怎么写？</span></h1><p class="Paragraph " id="block-515d01f06c398364abeb81b84ab88784">用同一个计数器对比 Icarus Verilog 与 ModelSim</p><p class="Paragraph " id="block-9f6d01f06c39829c95dd815df02cf852"></p><p class="Paragraph " id="block-9a7d01f06c398369a91f01e7c2076192">刚开始做 FPGA，最实用的 Testbench 不需要很复杂：给模块一组输入，在正确的时刻检查输出，对不上就报错。波形适合定位问题，但不用每次都手动数波形。</p><p class="Paragraph " id="block-b25d01f06c39831eb1a3812783d7b7bf">本文用一个 2 位计数器演示：怎么测复位、计数、保持和溢出回绕，以及怎么在 <strong>Icarus Verilog</strong> 和 <strong>ModelSim / Questa</strong> 里运行同一份测试。</p><h2 id="heading-1f8d01f06c3982438e1b81d5ab1b56b0" class="Heading Heading--2 "><a class="Anchor" href="#heading-1f8d01f06c3982438e1b81d5ab1b56b0" aria-label="Anchor">#</a><span class="SemanticString">1. 先确定要测什么</span></h2><p class="Paragraph " id="block-543d01f06c3982d6a96501aca118b3ef">计数器只在时钟上升沿更新。复位低有效、同步生效，并且优先级高于计数使能：</p><div class="Table" id="block-345d01f06c3983e9932b01652cf0f8e1"><table class="Table__Simple" style="width: 100%"><tr id="block-277d01f06c39833ab07981c18f70ba1e"><td class="Table__Cell">上升沿时的条件</td><td class="Table__Cell">预期行为</td></tr><tr id="block-5b4d01f06c39822fb11b0188638bbb9d"><td class="Table__Cell"><code>rst_n = 0</code></td><td class="Table__Cell">清零，不管 <code>en</code> 是多少</td></tr><tr id="block-dccd01f06c3982d8a1f581f6840d9b1c"><td class="Table__Cell"><code>rst_n = 1</code>，<code>en = 1</code></td><td class="Table__Cell">加 1；2 位计数从 3 回到 0</td></tr><tr id="block-eced01f06c39837895be81ac4347538f"><td class="Table__Cell"><code>rst_n = 1</code>，<code>en = 0</code></td><td class="Table__Cell">保持原值</td></tr></table></div>
+<p class="Paragraph " id="block-0e8d01f06c39839a9d4481ff68803627">目录里先放两个文件：</p><span id="block-76ed01f06c3983edb28981f122c8512d"></span><pre class="Code"><code class="language-bash">counter-demo/
 ├── counter.v       # DUT：被测模块，可综合
-└── counter_tb.sv    # Testbench：产生输入、检查输出，只用于仿真</code></pre><h2 id="heading-8b0d01f06c39827dbc428195562ef70a" class="Heading Heading--2 "><a class="Anchor" href="#heading-8b0d01f06c39827dbc428195562ef70a" aria-label="Anchor">#</a><span class="SemanticString">2. 编写被测模块</span></h2><p class="Paragraph "><code><strong>counter.v</strong></code></p><pre class="Code"><code class="language-verilog">`timescale 1ns/1ps
+└── counter_tb.sv    # Testbench：产生输入、检查输出，只用于仿真</code></pre><h2 id="heading-8b0d01f06c39827dbc428195562ef70a" class="Heading Heading--2 "><a class="Anchor" href="#heading-8b0d01f06c39827dbc428195562ef70a" aria-label="Anchor">#</a><span class="SemanticString">2. 编写被测模块</span></h2><p class="Paragraph " id="block-491d01f06c3982ffb51e010dc04b59e7"><code><strong>counter.v</strong></code></p><span id="block-8ced01f06c3982f7a7b681614555a1e3"></span><pre class="Code"><code class="language-verilog">`timescale 1ns/1ps
 
 module counter (
     input  wire       clk,
@@ -527,7 +524,7 @@ module counter (
         else if (en)
             count &lt;= count + 2&#39;d1;
     end
-endmodule</code></pre><p class="Paragraph ">这里的复位是<strong>同步</strong>的，因为敏感列表里只有 <code>posedge clk</code>。即使 <code>rst_n</code> 变低，计数值也要等到下一个上升沿才清零。计数器只有 2 位，<code>3 + 1</code> 的进位不会保留，因此结果回到 0。</p><h2 id="heading-37dd01f06c3982b28f5e81be9c5b7758" class="Heading Heading--2 "><a class="Anchor" href="#heading-37dd01f06c3982b28f5e81be9c5b7758" aria-label="Anchor">#</a><span class="SemanticString">3. 编写带自动检查的 Testbench</span></h2><p class="Paragraph "><code><strong>counter_tb.sv</strong></code></p><pre class="Code"><code class="language-verilog">`timescale 1ns/1ps
+endmodule</code></pre><p class="Paragraph " id="block-115d01f06c39831b8aae819064503063">这里的复位是<strong>同步</strong>的，因为敏感列表里只有 <code>posedge clk</code>。即使 <code>rst_n</code> 变低，计数值也要等到下一个上升沿才清零。计数器只有 2 位，<code>3 + 1</code> 的进位不会保留，因此结果回到 0。</p><h2 id="heading-37dd01f06c3982b28f5e81be9c5b7758" class="Heading Heading--2 "><a class="Anchor" href="#heading-37dd01f06c3982b28f5e81be9c5b7758" aria-label="Anchor">#</a><span class="SemanticString">3. 编写带自动检查的 Testbench</span></h2><p class="Paragraph " id="block-a7bd01f06c3983e399fd01f30432ffab"><code><strong>counter_tb.sv</strong></code></p><span id="block-5cdd01f06c3982f0b1e08184f7024efb"></span><pre class="Code"><code class="language-verilog">`timescale 1ns/1ps
 
 module counter_tb;
     reg clk   = 1&#39;b0;
@@ -587,28 +584,27 @@ module counter_tb;
         #1000;
         $fatal(1, &quot;TIMEOUT&quot;);
     end
-endmodule</code></pre><p class="Paragraph ">这份 Testbench 有三个地方值得保留：</p><ol class="NumberedListWrapper">
-<li class="NumberedList "><strong>下降沿给输入，上升沿后检查。</strong> DUT 在上升沿采样，用 <code>&lt;=</code> 更新寄存器。如果 Testbench 也在同一个上升沿立刻改输入或读输出，可能遇到调度竞争或读到旧值。本例用 <code>#1</code> 简化采样，等 1 ns 再检查；它属于 Testbench，不是硬件延时。</li><li class="NumberedList "><strong>用 </strong><code><strong>!==</strong></code><strong> 检查。</strong> 如果输出是 <code>X</code>（未知）或 <code>Z</code>（高阻），而预期是确定值，测试会报错，不会把未知结果放过去。第一次有效复位之前看到 <code>X</code>，对这个没有初始值的寄存器来说是正常的。</li><li class="NumberedList "><strong>失败就报出哪一项错了。</strong> $fatal 给出测试名、期望值和实际值。小测试里用人工列出的期望值就够了，不需要在 Testbench 里再抄一遍 DUT 的实现。</li></ol>
-<h2 id="heading-62dd01f06c398265bb6581f490564d91" class="Heading Heading--2 "><a class="Anchor" href="#heading-62dd01f06c398265bb6581f490564d91" aria-label="Anchor">#</a><span class="SemanticString">4. 用 Icarus Verilog 跑测试</span></h2><p class="Paragraph ">在两个文件所在的目录执行：</p><pre class="Code"><code class="language-bash">iverilog -g2012 -s counter_tb -o counter_tb.vvp counter.v counter_tb.sv
+endmodule</code></pre><p class="Paragraph " id="block-c8ed01f06c39831e93ed01a446c21301">这份 Testbench 有三个地方值得保留：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-c44d01f06c398205b021010953152d81"><strong>下降沿给输入，上升沿后检查。</strong> DUT 在上升沿采样，用 <code>&lt;=</code> 更新寄存器。如果 Testbench 也在同一个上升沿立刻改输入或读输出，可能遇到调度竞争或读到旧值。本例用 <code>#1</code> 简化采样，等 1 ns 再检查；它属于 Testbench，不是硬件延时。</li><li class="NumberedList " id="block-cddd01f06c3983ec862c81a03ca39f47"><strong>用 </strong><code><strong>!==</strong></code><strong> 检查。</strong> 如果输出是 <code>X</code>（未知）或 <code>Z</code>（高阻），而预期是确定值，测试会报错，不会把未知结果放过去。第一次有效复位之前看到 <code>X</code>，对这个没有初始值的寄存器来说是正常的。</li><li class="NumberedList " id="block-471d01f06c39820898d801f3d58f8440"><strong>失败就报出哪一项错了。</strong> $fatal 给出测试名、期望值和实际值。小测试里用人工列出的期望值就够了，不需要在 Testbench 里再抄一遍 DUT 的实现。</li></ol>
+<h2 id="heading-62dd01f06c398265bb6581f490564d91" class="Heading Heading--2 "><a class="Anchor" href="#heading-62dd01f06c398265bb6581f490564d91" aria-label="Anchor">#</a><span class="SemanticString">4. 用 Icarus Verilog 跑测试</span></h2><p class="Paragraph " id="block-77fd01f06c39838dab25818d93e7c73a">在两个文件所在的目录执行：</p><span id="block-614d01f06c39837898e581ae4e36534d"></span><pre class="Code"><code class="language-bash">iverilog -g2012 -s counter_tb -o counter_tb.vvp counter.v counter_tb.sv
 vvp counter_tb.vvp +VCD
 gtkwave counter.vcd</code></pre><ul class="BulletedListWrapper">
-<li class="BulletedList "><code>iverilog</code> 编译，<code>vvp</code> 执行仿真；<code>-s counter_tb</code> 明确指定仿真顶层。</li><li class="BulletedList ">Testbench 用到 <code>logic</code>、<code>string</code> 和 $fatal，所以这里用 <code>-g2012</code>。这个选项开启相应的语言模式，不代表 Icarus 实现了 SystemVerilog 的全部功能。</li><li class="BulletedList "><code>+VCD</code> 是这个示例定义的参数。只想跑回归时，用 <code>vvp counter_tb.vvp</code> 即可，不生成波形文件。GTKWave 负责看波形，不负责仿真。</li></ul>
-<p class="Paragraph ">示例用 Icarus Verilog 12.0 实测通过，终端输出：</p><pre class="Code"><code class="language-plaintext">PASS: all 9 counter checks passed</code></pre><p class="Paragraph ">在 GTKWave 里把 <code>clk</code>、<code>rst_n</code>、<code>en</code> 和 <code>count</code> 加到一起看。先找到 <code>en = 0</code> 的那拍：即使时钟来了，<code>count</code> 仍然保持 2。接下来再看 <code>3 → 0</code>，就能把用例和波形对应起来。</p><p class="Paragraph ">参考：<a class="RichLink" href="https://steveicarus.github.io/iverilog/usage/getting_started.html" target="_blank" rel="noopener noreferrer">Icarus 快速入门</a> · <a class="RichLink" href="https://steveicarus.github.io/iverilog/usage/command_line_flags.html" target="_blank" rel="noopener noreferrer">编译选项</a> · <a class="RichLink" href="https://gtkwave.github.io/gtkwave/index.html" target="_blank" rel="noopener noreferrer">GTKWave 文档</a></p><h2 id="heading-abad01f06c39835cbb3d812674761b81" class="Heading Heading--2 "><a class="Anchor" href="#heading-abad01f06c39835cbb3d812674761b81" aria-label="Anchor">#</a><span class="SemanticString">5. 用 ModelSim / Questa 跑同一份测试</span></h2><p class="Paragraph ">在一个还没有 <code>work</code> 库的目录，执行：</p><pre class="Code"><code class="language-plaintext">vlib work
+<li class="BulletedList " id="block-d4ed01f06c398254a5ad81dbc786e06b"><code>iverilog</code> 编译，<code>vvp</code> 执行仿真；<code>-s counter_tb</code> 明确指定仿真顶层。</li><li class="BulletedList " id="block-c85d01f06c39832ba50a8182b5b7c3ef">Testbench 用到 <code>logic</code>、<code>string</code> 和 $fatal，所以这里用 <code>-g2012</code>。这个选项开启相应的语言模式，不代表 Icarus 实现了 SystemVerilog 的全部功能。</li><li class="BulletedList " id="block-024d01f06c3982dc86930186a9481d82"><code>+VCD</code> 是这个示例定义的参数。只想跑回归时，用 <code>vvp counter_tb.vvp</code> 即可，不生成波形文件。GTKWave 负责看波形，不负责仿真。</li></ul>
+<p class="Paragraph " id="block-ef0d01f06c39835eae818132dece2e00">示例用 Icarus Verilog 12.0 实测通过，终端输出：</p><span id="block-3a7d01f06c39834881e88177c69ef1f1"></span><pre class="Code"><code class="language-plaintext">PASS: all 9 counter checks passed</code></pre><p class="Paragraph " id="block-90cd01f06c3983b385b8814329f92e6e">在 GTKWave 里把 <code>clk</code>、<code>rst_n</code>、<code>en</code> 和 <code>count</code> 加到一起看。先找到 <code>en = 0</code> 的那拍：即使时钟来了，<code>count</code> 仍然保持 2。接下来再看 <code>3 → 0</code>，就能把用例和波形对应起来。</p><p class="Paragraph " id="block-44ed01f06c39828c93f581f47628b909">参考：<a class="RichLink" href="https://steveicarus.github.io/iverilog/usage/getting_started.html" target="_blank" rel="noopener noreferrer">Icarus 快速入门</a> · <a class="RichLink" href="https://steveicarus.github.io/iverilog/usage/command_line_flags.html" target="_blank" rel="noopener noreferrer">编译选项</a> · <a class="RichLink" href="https://gtkwave.github.io/gtkwave/index.html" target="_blank" rel="noopener noreferrer">GTKWave 文档</a></p><h2 id="heading-abad01f06c39835cbb3d812674761b81" class="Heading Heading--2 "><a class="Anchor" href="#heading-abad01f06c39835cbb3d812674761b81" aria-label="Anchor">#</a><span class="SemanticString">5. 用 ModelSim / Questa 跑同一份测试</span></h2><p class="Paragraph " id="block-f86d01f06c3983c8a0e901fb46c2a955">在一个还没有 <code>work</code> 库的目录，执行：</p><span id="block-b45d01f06c39837d8b3581cbbdcb5f88"></span><pre class="Code"><code class="language-plaintext">vlib work
 vmap work work
 vlog -work work counter.v
 vlog -sv -work work counter_tb.sv
-vsim -onfinish stop work.counter_tb</code></pre><p class="Paragraph ">在仿真器的 <strong>Transcript</strong> 里输入：</p><pre class="Code"><code class="language-plaintext">add wave sim:/counter_tb/clk sim:/counter_tb/rst_n
+vsim -onfinish stop work.counter_tb</code></pre><p class="Paragraph " id="block-614d01f06c398260a72a011c9eca8dcc">在仿真器的 <strong>Transcript</strong> 里输入：</p><span id="block-54cd01f06c3982ab85b0811f3c7df4ed"></span><pre class="Code"><code class="language-plaintext">add wave sim:/counter_tb/clk sim:/counter_tb/rst_n
 add wave sim:/counter_tb/en sim:/counter_tb/count
-run -all</code></pre><p class="Paragraph "><code>vlib</code> 创建编译库，<code>vmap</code> 建立逻辑库映射，<code>vlog</code> 编译源码，<code>vsim</code> 加载 Testbench。这里单独给 <code>counter_tb.sv</code> 加了 <code>-sv</code>。这里给的是厂商文档所示流程的最小示例；本文未在 ModelSim / Questa 实机运行。先添加信号再跑，便于在 Wave 窗口从头看变化；<code>-onfinish stop</code> 让仿真结束后留在会话里查看结果。命令行模式可用 <code>vsim -c</code>，进一步可以把命令写入 <code>.do</code> 脚本；接入 CI 时，记得验证失败是否确实向外返回非零退出码，不要只验证 PASS 路径。</p><p class="Paragraph ">参考：<a class="RichLink" href="https://docs.altera.com/r/docs/730191/26.1/questa-altera-fpga-edition-simulation-user-guide/performing-rtl-simulation-with-questa-altera-fpga-edition?contentId=vJbBvmd~kUvVl~26InVRXQ" target="_blank" rel="noopener noreferrer">Altera 的 RTL 仿真流程</a></p><h2 id="heading-840d01f06c398209bffd817499315968" class="Heading Heading--2 "><a class="Anchor" href="#heading-840d01f06c398209bffd817499315968" aria-label="Anchor">#</a><span class="SemanticString">6. 两种仿真器怎么选？</span></h2><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">比较项</td><td class="Table__Cell">Icarus Verilog</td><td class="Table__Cell">ModelSim / Questa</td></tr><tr><td class="Table__Cell">上手</td><td class="Table__Cell">开源、免商业许可证；适合命令行和自动化</td><td class="Table__Cell">商业工具家族；安装、许可和功能取决于产品版本</td></tr><tr><td class="Table__Cell">语言</td><td class="Table__Cell">适合 Verilog 和常见的 SystemVerilog 子集</td><td class="Table__Cell">混合语言、高级验证能力随版本和许可变化</td></tr><tr><td class="Table__Cell">调试</td><td class="Table__Cell">常见做法是输出 VCD，再用 GTKWave 打开</td><td class="Table__Cell">集成波形、层次和源码调试，适合交互定位</td></tr><tr><td class="Table__Cell">厂商 IP</td><td class="Table__Cell">纯 RTL 测试方便；不保证能跑指定的加密模型或仿真库</td><td class="Table__Cell">按 FPGA 厂商支持列表和生成的仿真脚本选版本</td></tr><tr><td class="Table__Cell">性能</td><td class="Table__Cell">小模块够用；关掉不需要的波形转储再测速度</td><td class="Table__Cell">可用优化和调试功能随版本变化；用自己的设计和测试比较速度</td></tr></table></div>
-<p class="Paragraph "><strong>我的建议：先用 Icarus 把自检跑通，遇到明确的需求再换。</strong> 写分频器、状态机或自己的 SPI 接收模块，这套方式就很好用。如果工程要用厂商 IP、混合语言或者 UVM，再看对应仿真库和版本支持。比如，Siemens 的 Questa 产品资料列有 UVM 和混合语言支持，但不能把这个能力直接套到每个 ModelSim 版本上。旧 Quartus 教程里的 <strong>ModelSim-Intel FPGA Starter Edition</strong> 也不要与后续的 <strong>Questa-Intel FPGA Starter Edition</strong> 混淆，后者免费但仍需要零成本许可证。</p><p class="Paragraph ">比较速度时，别一边开全量波形一边关波形，也别把 <code>vsim -novopt</code> 当成通用的加速参数。先用同样的设计、用例和波形记录范围，再分别看编译和仿真耗时，才知道瓶颈在哪里。</p><p class="Paragraph ">参考：<a class="RichLink" href="https://resources.sw.siemens.com/en-US/fact-sheet-questa-one-sim/" target="_blank" rel="noopener noreferrer">Siemens Questa One Sim</a> · <a class="RichLink" href="https://www.intel.com/content/www/us/en/content-details/677755/customer-advisory-adv-2122-replacement-of-modelsim-intel-fpga-edition-software.html" target="_blank" rel="noopener noreferrer">ModelSim Intel FPGA Edition 替换公告</a> · <a class="RichLink" href="https://www.intel.com/content/www/us/en/docs/oneapi-fpga-add-on/developer-guide/2024-2/simulation-prerequisites.html" target="_blank" rel="noopener noreferrer">Questa Starter 许可说明</a></p><h2 id="heading-60bd01f06c3982379130816e2f639876" class="Heading Heading--2 "><a class="Anchor" href="#heading-60bd01f06c3982379130816e2f639876" aria-label="Anchor">#</a><span class="SemanticString">7. 最后做一次反向验证</span></h2><p class="Paragraph ">把 <code>else if (en)</code> 暂时改成 <code>else if (!en)</code>，重新跑一遍。实测在 <code>count to 1</code> 报错：期望为 1，实际为 <code>00</code>，并返回退出码 1。复现后记得改回原来的实现。</p><p class="Paragraph "><strong>能通过正确实现，也能抓住故意引入的错误，这比只看一张正常波形更能说明 Testbench 写对了。</strong> 下一步可以用同样的思路测试 SPI 接收模块：先检查完整帧，再加一条截断帧，确认输出不会被半帧数据更新。</p><p class="Paragraph "></p><p class="Paragraph "></p><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="1"><a href="#heading-187d01f06c3983f886ff81dfa0f8498b">Verilog Testbench 怎么写？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-1f8d01f06c3982438e1b81d5ab1b56b0">1. 先确定要测什么</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-8b0d01f06c39827dbc428195562ef70a">2. 编写被测模块</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-37dd01f06c3982b28f5e81be9c5b7758">3. 编写带自动检查的 Testbench</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-62dd01f06c398265bb6581f490564d91">4. 用 Icarus Verilog 跑测试</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-abad01f06c39835cbb3d812674761b81">5. 用 ModelSim / Questa 跑同一份测试</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-840d01f06c398209bffd817499315968">6. 两种仿真器怎么选？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-60bd01f06c3982379130816e2f639876">7. 最后做一次反向验证</a></div></details></aside><p class="Paragraph "></p><p class="Paragraph "></p>
+run -all</code></pre><p class="Paragraph " id="block-d6dd01f06c3982b09c8f01967e0a98a8"><code>vlib</code> 创建编译库，<code>vmap</code> 建立逻辑库映射，<code>vlog</code> 编译源码，<code>vsim</code> 加载 Testbench。这里单独给 <code>counter_tb.sv</code> 加了 <code>-sv</code>。这里给的是厂商文档所示流程的最小示例；本文未在 ModelSim / Questa 实机运行。先添加信号再跑，便于在 Wave 窗口从头看变化；<code>-onfinish stop</code> 让仿真结束后留在会话里查看结果。命令行模式可用 <code>vsim -c</code>，进一步可以把命令写入 <code>.do</code> 脚本；接入 CI 时，记得验证失败是否确实向外返回非零退出码，不要只验证 PASS 路径。</p><p class="Paragraph " id="block-2c1d01f06c398276b6fa81298cd19c10">参考：<a class="RichLink" href="https://docs.altera.com/r/docs/730191/26.1/questa-altera-fpga-edition-simulation-user-guide/performing-rtl-simulation-with-questa-altera-fpga-edition?contentId=vJbBvmd~kUvVl~26InVRXQ" target="_blank" rel="noopener noreferrer">Altera 的 RTL 仿真流程</a></p><h2 id="heading-840d01f06c398209bffd817499315968" class="Heading Heading--2 "><a class="Anchor" href="#heading-840d01f06c398209bffd817499315968" aria-label="Anchor">#</a><span class="SemanticString">6. 两种仿真器怎么选？</span></h2><div class="Table" id="block-a0dd01f06c3983c08a72010dc28e72b4"><table class="Table__Simple" style="width: 100%"><tr id="block-889d01f06c3982a4a31801973be7d228"><td class="Table__Cell">比较项</td><td class="Table__Cell">Icarus Verilog</td><td class="Table__Cell">ModelSim / Questa</td></tr><tr id="block-7dbd01f06c3983ebbb5a01aa5729e916"><td class="Table__Cell">上手</td><td class="Table__Cell">开源、免商业许可证；适合命令行和自动化</td><td class="Table__Cell">商业工具家族；安装、许可和功能取决于产品版本</td></tr><tr id="block-509d01f06c3982438b4481e875832179"><td class="Table__Cell">语言</td><td class="Table__Cell">适合 Verilog 和常见的 SystemVerilog 子集</td><td class="Table__Cell">混合语言、高级验证能力随版本和许可变化</td></tr><tr id="block-1f4d01f06c39831582c0819a4a055693"><td class="Table__Cell">调试</td><td class="Table__Cell">常见做法是输出 VCD，再用 GTKWave 打开</td><td class="Table__Cell">集成波形、层次和源码调试，适合交互定位</td></tr><tr id="block-548d01f06c39832ead0581cc2e69b036"><td class="Table__Cell">厂商 IP</td><td class="Table__Cell">纯 RTL 测试方便；不保证能跑指定的加密模型或仿真库</td><td class="Table__Cell">按 FPGA 厂商支持列表和生成的仿真脚本选版本</td></tr><tr id="block-6c1d01f06c3982ac8bb601c92a6d63c0"><td class="Table__Cell">性能</td><td class="Table__Cell">小模块够用；关掉不需要的波形转储再测速度</td><td class="Table__Cell">可用优化和调试功能随版本变化；用自己的设计和测试比较速度</td></tr></table></div>
+<p class="Paragraph " id="block-c17d01f06c3983d0a18201434d73808a"><strong>我的建议：先用 Icarus 把自检跑通，遇到明确的需求再换。</strong> 写分频器、状态机或自己的 SPI 接收模块，这套方式就很好用。如果工程要用厂商 IP、混合语言或者 UVM，再看对应仿真库和版本支持。比如，Siemens 的 Questa 产品资料列有 UVM 和混合语言支持，但不能把这个能力直接套到每个 ModelSim 版本上。旧 Quartus 教程里的 <strong>ModelSim-Intel FPGA Starter Edition</strong> 也不要与后续的 <strong>Questa-Intel FPGA Starter Edition</strong> 混淆，后者免费但仍需要零成本许可证。</p><p class="Paragraph " id="block-a3bd01f06c398314b07981352b25ccad">比较速度时，别一边开全量波形一边关波形，也别把 <code>vsim -novopt</code> 当成通用的加速参数。先用同样的设计、用例和波形记录范围，再分别看编译和仿真耗时，才知道瓶颈在哪里。</p><p class="Paragraph " id="block-779d01f06c3983ac9b04017291f6ea54">参考：<a class="RichLink" href="https://resources.sw.siemens.com/en-US/fact-sheet-questa-one-sim/" target="_blank" rel="noopener noreferrer">Siemens Questa One Sim</a> · <a class="RichLink" href="https://www.intel.com/content/www/us/en/content-details/677755/customer-advisory-adv-2122-replacement-of-modelsim-intel-fpga-edition-software.html" target="_blank" rel="noopener noreferrer">ModelSim Intel FPGA Edition 替换公告</a> · <a class="RichLink" href="https://www.intel.com/content/www/us/en/docs/oneapi-fpga-add-on/developer-guide/2024-2/simulation-prerequisites.html" target="_blank" rel="noopener noreferrer">Questa Starter 许可说明</a></p><h2 id="heading-60bd01f06c3982379130816e2f639876" class="Heading Heading--2 "><a class="Anchor" href="#heading-60bd01f06c3982379130816e2f639876" aria-label="Anchor">#</a><span class="SemanticString">7. 最后做一次反向验证</span></h2><p class="Paragraph " id="block-d45d01f06c39826ab45001d0dbf94d6c">把 <code>else if (en)</code> 暂时改成 <code>else if (!en)</code>，重新跑一遍。实测在 <code>count to 1</code> 报错：期望为 1，实际为 <code>00</code>，并返回退出码 1。复现后记得改回原来的实现。</p><p class="Paragraph " id="block-106d01f06c3983228ee88106b80e0f16"><strong>能通过正确实现，也能抓住故意引入的错误，这比只看一张正常波形更能说明 Testbench 写对了。</strong> 下一步可以用同样的思路测试 SPI 接收模块：先检查完整帧，再加一条截断帧，确认输出不会被半帧数据更新。</p><p class="Paragraph " id="block-88dd01f06c398366bd9d015d1e7fc2e1"></p><p class="Paragraph " id="block-fbed01f06c398366912901ddf660b86e"></p><p class="Paragraph " id="block-ea1d01f06c3983c9b7e881a5e57e2e81"></p><span id="block-1fcd01f06c3983d0bfe3015e17c610a9"></span><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="1"><a href="#heading-187d01f06c3983f886ff81dfa0f8498b">Verilog Testbench 怎么写？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-1f8d01f06c3982438e1b81d5ab1b56b0">1. 先确定要测什么</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-8b0d01f06c39827dbc428195562ef70a">2. 编写被测模块</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-37dd01f06c3982b28f5e81be9c5b7758">3. 编写带自动检查的 Testbench</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-62dd01f06c398265bb6581f490564d91">4. 用 Icarus Verilog 跑测试</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-abad01f06c39835cbb3d812674761b81">5. 用 ModelSim / Questa 跑同一份测试</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-840d01f06c398209bffd817499315968">6. 两种仿真器怎么选？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-60bd01f06c3982379130816e2f639876">7. 最后做一次反向验证</a></div></details></aside><p class="Paragraph " id="block-1cbd01f06c39824a85fd01d4cad06c89"></p><p class="Paragraph " id="block-876d01f06c398346a0d9812f1bb982a5"></p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
-  
   
 </nav>
 <script>
@@ -622,9 +618,22 @@ run -all</code></pre><p class="Paragraph "><code>vlib</code> 创建编译库，<
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -666,9 +675,10 @@ run -all</code></pre><p class="Paragraph "><code>vlib</code> 创建编译库，<
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 
@@ -683,7 +693,7 @@ run -all</code></pre><p class="Paragraph "><code>vlib</code> 创建编译库，<
 <script defer src="..&#x2F;../assets/hdl.js"></script>
 
 
-<script defer src="..&#x2F;../assets/mermaid.js"></script>
+<script defer src="..&#x2F;../assets/mermaid.js?v=theme2"></script>
 
 
     <script defer src="..&#x2F;../assets/code-copy.js"></script>

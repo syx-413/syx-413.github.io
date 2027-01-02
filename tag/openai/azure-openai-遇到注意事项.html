@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -511,14 +508,16 @@
       <time datetime="2024-07-03">2024-07-03</time>
     
     
-      <a href="..&#x2F;../tag/openai.html" class="ArticleItem__Tag tag tag-default">openai</a>
+      
+        <a href="..&#x2F;../tag/openai.html" class="ArticleItem__Tag tag tag-default">openai</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <h3 id="heading-f57d01f06c39833d924e01251cad517c" class="Heading Heading--3 "><a class="Anchor" href="#heading-f57d01f06c39833d924e01251cad517c" aria-label="Anchor">#</a><span class="SemanticString">使用Azure 的Openai 调用的时候需要注意的的一些地方</span></h3><p class="Paragraph ">比如</p><p class="Paragraph "><code>model=&quot;gpt-4o&quot;</code></p><p class="Paragraph "><code>api_version=&quot;2024-02-15-preview&quot;</code></p><p class="Paragraph "></p><p class="Paragraph "><code>model</code> 一般为你部署的名字通常是<code>azure_endpoint</code>  <a class="RichLink" href="https://xxxx.openai.azure.com/" target="_blank" rel="noopener noreferrer"><code>https://xxxx.openai.azure.com/</code></a> 的<code>xxx</code> 的名字</p><p class="Paragraph "><code>api_version</code> 并不是 <code>gpt</code>的版本 </p><p class="Paragraph "></p><p class="Paragraph ">改动后前</p><pre class="Code"><code class="language-python">from openai import AzureOpenAI
+    <h3 id="heading-f57d01f06c39833d924e01251cad517c" class="Heading Heading--3 "><a class="Anchor" href="#heading-f57d01f06c39833d924e01251cad517c" aria-label="Anchor">#</a><span class="SemanticString">使用Azure 的Openai 调用的时候需要注意的的一些地方</span></h3><p class="Paragraph " id="block-53ad01f06c3983ad87200139d53353bd">比如</p><p class="Paragraph " id="block-0ddd01f06c39828ca5b28168acbb9094"><code>model=&quot;gpt-4o&quot;</code></p><p class="Paragraph " id="block-cdcd01f06c3982f4914881600617987a"><code>api_version=&quot;2024-02-15-preview&quot;</code></p><p class="Paragraph " id="block-03ed01f06c39822292df01c4560aa80f"></p><p class="Paragraph " id="block-d0bd01f06c3982cfb9ab81a8c89ed05a"><code>model</code> 一般为你部署的名字通常是<code>azure_endpoint</code>  <a class="RichLink" href="https://xxxx.openai.azure.com/" target="_blank" rel="noopener noreferrer"><code>https://xxxx.openai.azure.com/</code></a> 的<code>xxx</code> 的名字</p><p class="Paragraph " id="block-ca2d01f06c3982f3b38b81ca1025e88d"><code>api_version</code> 并不是 <code>gpt</code>的版本 </p><p class="Paragraph " id="block-601d01f06c3983e08ad301306ef42887"></p><p class="Paragraph " id="block-592d01f06c39823b803a81b760c6ef0f">改动后前</p><span id="block-0d5d01f06c3982c3a5c5817150c19730"></span><pre class="Code"><code class="language-python">from openai import AzureOpenAI
 
 
 client = AzureOpenAI(
@@ -541,7 +540,7 @@ completion = client.chat.completions.create(
   stop=None
 )
 
-print(completion.choices[0].message.content)</code></pre><p class="Paragraph "></p><div class="Divider"></div><p class="Paragraph ">改动后</p><pre class="Code"><code class="language-python">from openai import AzureOpenAI
+print(completion.choices[0].message.content)</code></pre><p class="Paragraph " id="block-db9d01f06c3982a7941f01d16bc41158"></p><div class="Divider" id="block-a5ad01f06c3982b08ca501c43f43a01b"></div><p class="Paragraph " id="block-223d01f06c398292ab0a011e5295a653">改动后</p><span id="block-081d01f06c3982c4a3d7812c81255303"></span><pre class="Code"><code class="language-python">from openai import AzureOpenAI
 
 client = AzureOpenAI(
   azure_endpoint = &quot;https://swcgpt4.openai.azure.com/&quot;,
@@ -563,17 +562,26 @@ completion = client.chat.completions.create(
   stop=None
 )
 
-print(completion.choices[0].message.content)</code></pre><p class="Paragraph "></p><div class="Divider"></div><p class="Paragraph ">参考</p><p class="Paragraph "><a class="RichLink" href="https://stackoverflow.com/questions/78516046/azure-openai-resource-not-found" target="_blank" rel="noopener noreferrer">stackoverflow同样的问题</a></p><p class="Paragraph "><a class="RichLink" href="https://learn.microsoft.com/en-us/azure/ai-services/openai/reference" target="_blank" rel="noopener noreferrer">微软文档说明</a></p><p class="Paragraph "></p>
+print(completion.choices[0].message.content)</code></pre><p class="Paragraph " id="block-b20d01f06c3983ab8446018c9506ffac"></p><div class="Divider" id="block-d86d01f06c39828da5558106a1bb4c7f"></div><p class="Paragraph " id="block-739d01f06c39827eaf44810602400a8d">参考</p><p class="Paragraph " id="block-fb0d01f06c3982028a720127d1db283c"><a class="RichLink" href="https://stackoverflow.com/questions/78516046/azure-openai-resource-not-found" target="_blank" rel="noopener noreferrer">stackoverflow同样的问题</a></p><p class="Paragraph " id="block-7fad01f06c3982f0866901d111c93ef1"><a class="RichLink" href="https://learn.microsoft.com/en-us/azure/ai-services/openai/reference" target="_blank" rel="noopener noreferrer">微软文档说明</a></p><p class="Paragraph " id="block-87cd01f06c3982dab1ba81294888444a"></p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/openai.html">#openai</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/openai.html">#openai</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -587,9 +595,22 @@ print(completion.choices[0].message.content)</code></pre><p class="Paragraph "><
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -631,9 +652,10 @@ print(completion.choices[0].message.content)</code></pre><p class="Paragraph "><
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

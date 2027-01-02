@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -520,10 +517,10 @@
 </header>
 
   <main class="PageRoot PageRoot--Note">
-    <div class="Divider"></div><div class="ColumnList"><div class="Column" style="flex: 0.5; width: 50%; min-width: 0;"><div class="Embed Embed--Spotify Embed--Compact"><div class="Embed__ResponsiveContainer"><iframe src="https://open.spotify.com/embed/track/3vSoVqNk3vvMNaki3YeuFa" title="Spotify 音乐播放器" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><div class="Embed__Footer"><span>open.spotify.com</span><a href="https://open.spotify.com/track/3vSoVqNk3vvMNaki3YeuFa?si=b6edba9ccf0b49ae" target="_blank" rel="noopener noreferrer">打开原链接 <span aria-hidden="true">↗</span></a></div></div><p class="Paragraph "></p></div>
-<div class="Column" style="flex: 0.5; width: 50%; min-width: 0;"><div class="Embed Embed--Spotify Embed--Compact"><div class="Embed__ResponsiveContainer"><iframe src="https://open.spotify.com/embed/track/4bIi9DwDxvJCmemLykVlJ7" title="Spotify 音乐播放器" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><div class="Embed__Footer"><span>open.spotify.com</span><a href="https://open.spotify.com/embed/track/4bIi9DwDxvJCmemLykVlJ7?utm_source=generator" target="_blank" rel="noopener noreferrer">打开原链接 <span aria-hidden="true">↗</span></a></div></div><p class="Paragraph "></p></div>
+    <div class="Divider" id="block-8a9d01f06c3983869bb281285f3f5cd5"></div><div class="ColumnList" id="block-447d01f06c3980769eaaf06c91ccf040"><div class="Column" style="flex: 0.5; width: 50%; min-width: 0;" id="block-447d01f06c3980feb9d1d0ba9e39b17b"><span id="block-49ad01f06c3983c0944b012ab266f885"></span><div class="Embed Embed--Spotify Embed--Compact"><div class="Embed__ResponsiveContainer"><iframe src="https://open.spotify.com/embed/track/3vSoVqNk3vvMNaki3YeuFa" title="Spotify 音乐播放器" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><div class="Embed__Footer"><span>open.spotify.com</span><a href="https://open.spotify.com/track/3vSoVqNk3vvMNaki3YeuFa?si=b6edba9ccf0b49ae" target="_blank" rel="noopener noreferrer">打开原链接 <span aria-hidden="true">↗</span></a></div></div><p class="Paragraph " id="block-447d01f06c3980d6978cc9798f5998fe"></p></div>
+<div class="Column" style="flex: 0.5; width: 50%; min-width: 0;" id="block-447d01f06c39806eb8d0f396c0738fbc"><span id="block-dabd01f06c3982d69a180143d010b3b8"></span><div class="Embed Embed--Spotify Embed--Compact"><div class="Embed__ResponsiveContainer"><iframe src="https://open.spotify.com/embed/track/4bIi9DwDxvJCmemLykVlJ7" title="Spotify 音乐播放器" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><div class="Embed__Footer"><span>open.spotify.com</span><a href="https://open.spotify.com/embed/track/4bIi9DwDxvJCmemLykVlJ7?utm_source=generator" target="_blank" rel="noopener noreferrer">打开原链接 <span aria-hidden="true">↗</span></a></div></div><p class="Paragraph " id="block-447d01f06c39804f9f9fea247e7a8cca"></p></div>
 </div>
-<div class="Embed Embed--Music"><div class="MusicCard"><img class="MusicCard__Cover" src="https://web.hycdn.cn/siren/pic/20220811/3de44c2c9bd878319779fd5c6f870bab.jpg" alt="" loading="lazy"><div class="MusicCard__Info"><span class="MusicCard__Source">塞壬唱片 · MONSTER SIREN RECORDS</span><h2 class="MusicCard__Title">Undertopia</h2><p class="MusicCard__Artist">塞壬唱片-MSR</p></div><audio controls preload="none" src="https://res01.hycdn.cn/340d1b3c342fe69b492a0f0233e2c8a0/6B39241C/siren/audio/20220811/937a8f5ffd69b87ead10fca8a433db5b.wav" aria-label="播放 Undertopia"><a href="https://monster-siren.hypergryph.com/music/232285" target="_blank" rel="noopener noreferrer">在塞壬唱片收听 <span aria-hidden="true">↗</span></a></audio><p class="MusicCard__Status" role="status" hidden>音源暂时不可用，可前往塞壬唱片收听。</p></div><div class="Embed__Footer"><span>官方音源</span><a href="https://monster-siren.hypergryph.com/music/232285" target="_blank" rel="noopener noreferrer">在塞壬唱片收听 <span aria-hidden="true">↗</span></a></div></div><p class="Paragraph "></p><div class="Embed Embed--Spotify"><div class="Embed__ResponsiveContainer"><iframe src="https://open.spotify.com/embed/playlist/0GTuoMIUyMX1TDHFa4oE2E" title="Spotify 音乐播放器" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><div class="Embed__Footer"><span>open.spotify.com</span><a href="https://open.spotify.com/playlist/0GTuoMIUyMX1TDHFa4oE2E?si=xQLWoHrLRuettT-xav-5tA" target="_blank" rel="noopener noreferrer">打开原链接 <span aria-hidden="true">↗</span></a></div></div>
+<span id="block-228d01f06c39836e9afa015e0df067d1"></span><div class="Embed Embed--Music"><div class="MusicCard"><img class="MusicCard__Cover" src="https://web.hycdn.cn/siren/pic/20220811/3de44c2c9bd878319779fd5c6f870bab.jpg" alt="" loading="lazy"><div class="MusicCard__Info"><span class="MusicCard__Source">塞壬唱片 · MONSTER SIREN RECORDS</span><h2 class="MusicCard__Title">Undertopia</h2><p class="MusicCard__Artist">塞壬唱片-MSR</p></div><audio controls preload="none" src="https://res01.hycdn.cn/503dbd3c3b58e90d7ae132181f720b66/6B392DA8/siren/audio/20220811/937a8f5ffd69b87ead10fca8a433db5b.wav" aria-label="播放 Undertopia"><a href="https://monster-siren.hypergryph.com/music/232285" target="_blank" rel="noopener noreferrer">在塞壬唱片收听 <span aria-hidden="true">↗</span></a></audio><p class="MusicCard__Status" role="status" hidden>音源暂时不可用，可前往塞壬唱片收听。</p></div><div class="Embed__Footer"><span>官方音源</span><a href="https://monster-siren.hypergryph.com/music/232285" target="_blank" rel="noopener noreferrer">在塞壬唱片收听 <span aria-hidden="true">↗</span></a></div></div><p class="Paragraph " id="block-8dcd01f06c39824e95b301e86c9f895a"></p><span id="block-447d01f06c39809ebc23f74a81218b9c"></span><div class="Embed Embed--Spotify"><div class="Embed__ResponsiveContainer"><iframe src="https://open.spotify.com/embed/playlist/0GTuoMIUyMX1TDHFa4oE2E" title="Spotify 音乐播放器" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><div class="Embed__Footer"><span>open.spotify.com</span><a href="https://open.spotify.com/playlist/0GTuoMIUyMX1TDHFa4oE2E?si=xQLWoHrLRuettT-xav-5tA" target="_blank" rel="noopener noreferrer">打开原链接 <span aria-hidden="true">↗</span></a></div></div>
   </main>
     <section class="Comments" aria-labelledby="comments-title">
   <header class="Comments__Head">
@@ -558,10 +555,11 @@
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
     
+
 
 
 

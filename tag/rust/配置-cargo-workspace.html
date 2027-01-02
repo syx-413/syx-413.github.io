@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -511,20 +508,24 @@
       <time datetime="2024-09-02T15:02:00+08:00">2024-09-02</time>
     
     
-      <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+      
+        <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+      
     
-      <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
+        <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <p class="Paragraph ">在 ~/code/esp32 下创建 std/non_std 两个目录，分别作为 std 和 non_std 应用的 workspace 目录， 之所以区分他们是因为 workspace 目录下的 .cargo/config.toml 文件配置不同：</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">std workspace：创建 Cargo.toml，从一个 std 应用目录拷贝.cargo/config.toml/rust-toolchain.toml/sdkconfig.defaults 文件；</li><li class="NumberedList ">non_std workspace: 创建 Cargo.toml，从一个 non_std 应用目录拷贝.cargo/config.toml/rust-toolchain.toml/sdkconfig.defaults 文件；</li></ol>
-<p class="Paragraph ">std workspace：</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">.cargo/config.toml 中设置最新的 ESP_IDF_VERSION = “v5.2.1”，没有指定 ESP_IDF_TOOLS_INSTALL_DIR = “global”，这样会在 workspace 目录下的 .embuild 中保存一份。</li></ol>
-<p class="Paragraph ">Copy</p><pre class="Code"><code class="language-toml">zj@a:~/code/esp32/std$ cat Cargo.toml
+    <p class="Paragraph " id="block-560d01f06c3983f6953001a6dd4aa26d">在 ~/code/esp32 下创建 std/non_std 两个目录，分别作为 std 和 non_std 应用的 workspace 目录， 之所以区分他们是因为 workspace 目录下的 .cargo/config.toml 文件配置不同：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-c43d01f06c39836fbdc70110668f30c8">std workspace：创建 Cargo.toml，从一个 std 应用目录拷贝.cargo/config.toml/rust-toolchain.toml/sdkconfig.defaults 文件；</li><li class="NumberedList " id="block-fb9d01f06c39830fa671816f9bcac50f">non_std workspace: 创建 Cargo.toml，从一个 non_std 应用目录拷贝.cargo/config.toml/rust-toolchain.toml/sdkconfig.defaults 文件；</li></ol>
+<p class="Paragraph " id="block-145d01f06c39832d995681f061d2cf5b">std workspace：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-1d5d01f06c39838583ce812f73a36cd0">.cargo/config.toml 中设置最新的 ESP_IDF_VERSION = “v5.2.1”，没有指定 ESP_IDF_TOOLS_INSTALL_DIR = “global”，这样会在 workspace 目录下的 .embuild 中保存一份。</li></ol>
+<p class="Paragraph " id="block-ed4d01f06c39838b9ca681eeefdc0879">Copy</p><span id="block-40fd01f06c39839db00801b377b8dc73"></span><pre class="Code"><code class="language-toml">zj@a:~/code/esp32/std$ cat Cargo.toml
 [workspace]
 resolver = &quot;2&quot; # 没有指定 workspace 的 root package 时必须要指定该参数
 members = [  # std 应用目录列表
@@ -566,7 +567,7 @@ ESP_IDF_SDKCONFIG_DEFAULTS = { value = &quot;sdkconfig.defaults&quot;, relative 
 
 zj@a:~/code/esp32/std$ cat rust-toolchain.toml
 [toolchain]
-channel = &quot;esp&quot;</code></pre><p class="Paragraph ">non_std workspace:</p><p class="Paragraph "></p><pre class="Code"><code class="language-toml">zj@a:~/code/esp32/non_std$ cat Cargo.toml
+channel = &quot;esp&quot;</code></pre><p class="Paragraph " id="block-692d01f06c39836fa33781969aefaf77">non_std workspace:</p><p class="Paragraph " id="block-46dd01f06c398211b14d8112e374fa47"></p><span id="block-505d01f06c39822cac3e0152e5c92834"></span><pre class="Code"><code class="language-toml">zj@a:~/code/esp32/non_std$ cat Cargo.toml
 [workspace]
 resolver = &quot;2&quot;
 members = [ 
@@ -608,34 +609,43 @@ build-std = [&quot;core&quot;]
 zj@a:~/code/esp32/non_std$ cat rust-toolchain.toml
 [toolchain]
 channel = &quot;esp&quot;
-zj@a:~/code/esp32/non_std$</code></pre><p class="Paragraph ">新增应用：</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">在对应的 std/non_std 目录下使用 cargo generate 模板来创建应用。</li><li class="NumberedList ">然后将应用名称添加到 members 列表中；</li></ol>
-<p class="Paragraph ">构建应用：</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">在 std/non_std workspace 根目录下： cargo build -p app1</li><li class="NumberedList ">在特定应用目录，如 std/myespv2 目录下： cargo build # 只构建当前应用</li></ol>
-<p class="Paragraph ">当应用位于 workspace 中（members 列表中） 时，cargo build <code>不再读取应用目录中的</code> 下列文件，而是都使用 workspaces 目录下的对应文件。</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">rust-toolchain.toml</li><li class="NumberedList ">.cargo/config.toml</li><li class="NumberedList ">sdkconfig.defaults 和 sdkconfig.defaults.esp32s3 # 相对与 workspace 目录。</li></ol>
-<p class="Paragraph ">但是应用目录下的 Cargo.toml 和 build.rs 还是必须的，分别指定各应用自身的依赖和构建脚本。</p>
+zj@a:~/code/esp32/non_std$</code></pre><p class="Paragraph " id="block-327d01f06c3983e3a60601f9917f9a45">新增应用：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-6f6d01f06c39826eb646811759fe40db">在对应的 std/non_std 目录下使用 cargo generate 模板来创建应用。</li><li class="NumberedList " id="block-08dd01f06c3983739f80015de5a30b0f">然后将应用名称添加到 members 列表中；</li></ol>
+<p class="Paragraph " id="block-436d01f06c39824b8b67011936c4f026">构建应用：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-b5cd01f06c3982f69e91816859f44433">在 std/non_std workspace 根目录下： cargo build -p app1</li><li class="NumberedList " id="block-576d01f06c3982e5aba201da3e51149c">在特定应用目录，如 std/myespv2 目录下： cargo build # 只构建当前应用</li></ol>
+<p class="Paragraph " id="block-116d01f06c39821cad49814a386ec80d">当应用位于 workspace 中（members 列表中） 时，cargo build <code>不再读取应用目录中的</code> 下列文件，而是都使用 workspaces 目录下的对应文件。</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-5ead01f06c39820e806981aa0c6849fd">rust-toolchain.toml</li><li class="NumberedList " id="block-3f5d01f06c39837698a481f63712de40">.cargo/config.toml</li><li class="NumberedList " id="block-f19d01f06c398234a2718142b05e0499">sdkconfig.defaults 和 sdkconfig.defaults.esp32s3 # 相对与 workspace 目录。</li></ol>
+<p class="Paragraph " id="block-8eed01f06c39837781e781fce5965c61">但是应用目录下的 Cargo.toml 和 build.rs 还是必须的，分别指定各应用自身的依赖和构建脚本。</p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-    <strong>同标签文章</strong>
-    
-      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
-    
-  
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/rust.html">#Rust</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+        <strong>同标签文章</strong>
+        
+          <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
+        
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/rust.html">#Rust</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -649,9 +659,22 @@ zj@a:~/code/esp32/non_std$</code></pre><p class="Paragraph ">新增应用：</p>
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -693,9 +716,10 @@ zj@a:~/code/esp32/non_std$</code></pre><p class="Paragraph ">新增应用：</p>
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

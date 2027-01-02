@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -505,37 +502,48 @@
   <div class="PostHead__Meta ArticleItem__Tags">
     
     
-      <a href="..&#x2F;../tag/电力电子拓扑.html" class="ArticleItem__Tag tag tag-red">电力电子拓扑</a>
+      
+        <a href="..&#x2F;../tag/电力电子拓扑.html" class="ArticleItem__Tag tag tag-red">电力电子拓扑</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c398102b22cdb3b0d7006aa">1　从电感的位置判断电流波形</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c398190b61ee898358c0046">2　反相 Buck-Boost 为什么带负号？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c39814794f2c9adf36d51fb">3　四开关为什么不能只写一个占空比？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c3981149e85ce3653119619">4　同样的增益，为什么还要分三种电路？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c398102bfa9e08c4a7efdc1">对照原理图</a></div></details></aside><p class="Paragraph ">一组电池从 16 V 放到 9 V，负载始终要 12 V。满电时要降压，快放完时要升压。如果负载还要与电池共地，先在图上标出 <strong>+12 V</strong>。这一个正号就能排除两种常见接法。</p><h2 id="heading-449d01f06c398102b22cdb3b0d7006aa" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c398102b22cdb3b0d7006aa" aria-label="Anchor">#</a><span class="SemanticString">1　从电感的位置判断电流波形</span></h2><p class="Paragraph ">以下比较理想、周期稳态、连续导通模式（CCM）下的基本电路。输入电流指输入电容之后流入功率级的电流，输出电流指功率级送到输出电容与负载的总电流。脉冲型表示每周期有一段时间通路断开，负载仍可由电容供电。</p><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">拓扑</td><td class="Table__Cell">输出相对输入地</td><td class="Table__Cell">输入电流</td><td class="Table__Cell">输出电流</td></tr><tr><td class="Table__Cell">Buck</td><td class="Table__Cell">正，降压</td><td class="Table__Cell">脉冲</td><td class="Table__Cell">连续</td></tr><tr><td class="Table__Cell">Boost</td><td class="Table__Cell">正，升压</td><td class="Table__Cell">连续</td><td class="Table__Cell">脉冲</td></tr><tr><td class="Table__Cell">反相 Buck-Boost</td><td class="Table__Cell">负，可升降幅值</td><td class="Table__Cell">脉冲</td><td class="Table__Cell">脉冲</td></tr><tr><td class="Table__Cell">四开关非反相</td><td class="Table__Cell">正，可升降</td><td class="Table__Cell">降压时脉冲，升压时连续</td><td class="Table__Cell">降压时连续，升压时脉冲</td></tr><tr><td class="Table__Cell">SEPIC</td><td class="Table__Cell">正，可升降</td><td class="Table__Cell">连续</td><td class="Table__Cell">脉冲</td></tr><tr><td class="Table__Cell">Zeta</td><td class="Table__Cell">正，可升降</td><td class="Table__Cell">脉冲</td><td class="Table__Cell">连续</td></tr><tr><td class="Table__Cell">Ćuk</td><td class="Table__Cell">负，可升降幅值</td><td class="Table__Cell">连续</td><td class="Table__Cell">连续</td></tr></table></div>
-<p class="Paragraph ">读图时从端口往里走。若端口直接串着一只独立电感，端口电流就跟随电感电流。若中间的二极管会截止，先找这段时间谁在给负载供电。连续电流仍然有纹波。</p><h2 id="heading-449d01f06c398190b61ee898358c0046" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c398190b61ee898358c0046" aria-label="Anchor">#</a><span class="SemanticString">2　反相 Buck-Boost 为什么带负号？</span></h2><p class="Paragraph ">开关导通时，输入给电感储能，二极管截止，输出电容供电。开关关断后，电感维持原方向的电流，开关节点被拉到地电位以下，二极管导通。输出电容的正端接地，另一端就是负电源轨。</p><p class="Paragraph ">沿电感电流方向取电压降，两段电压分别为 <span class="equation-inline">V_{\mathrm{in}}</span> 和 <span class="equation-inline">V_o</span>。用带符号的输出电压写伏秒平衡：</p><div class="Equation"><div class="equation-block">D V_{\mathrm{in}}+(1-D)V_o=0,\qquad \frac{V_o}{V_{\mathrm{in}}}=-\frac{D}{1-D}</div></div><p class="Paragraph ">从 12 V 得到 −5 V，理想占空比为 <span class="equation-inline">5/17\approx29.4\%</span>。若负载取 1 A，二极管只在关断段传送电流，所以电感平均电流为 <span class="equation-inline">1/(1-D)\approx1.42</span> A。理想开关的关断电压已经达到 17 V，实际还要考虑尖峰。</p><h2 id="heading-449d01f06c39814794f2c9adf36d51fb" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c39814794f2c9adf36d51fb" aria-label="Anchor">#</a><span class="SemanticString">3　四开关为什么不能只写一个占空比？</span></h2><p class="Paragraph ">电感跨在两个半桥中点 A、B 之间。左桥接输入，右桥接输出。令 <span class="equation-inline">d_A</span>、<span class="equation-inline">d_B</span> 分别为左右上管的导通比例，忽略死区。电感平均电压为零，意味着两个中点的平均电位相等。</p><div class="Equation"><div class="equation-block">\overline{v_L}=d_A V_{\mathrm{in}}-d_B V_o=0,\qquad \frac{V_o}{V_{\mathrm{in}}}=\frac{d_A}{d_B}</div></div><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">输入 → 输出</td><td class="Table__Cell">左上管</td><td class="Table__Cell">右上管</td><td class="Table__Cell">电感两端发生了什么</td></tr><tr><td class="Table__Cell">16 → 12 V</td><td class="Table__Cell">75%</td><td class="Table__Cell">常通</td><td class="Table__Cell">左端在 0 与 16 V 之间切换，右端固定 12 V</td></tr><tr><td class="Table__Cell">12 → 12 V</td><td class="Table__Cell">两者占比相同</td><td class="Table__Cell">两者占比相同</td><td class="Table__Cell">只确定平均电位，瞬时电压还取决于相位</td></tr><tr><td class="Table__Cell">9 → 12 V</td><td class="Table__Cell">常通</td><td class="Table__Cell">75%</td><td class="Table__Cell">左端固定 9 V，右端在 0 与 12 V 之间切换</td></tr></table></div>
-<p class="Paragraph ">最后一行的 Boost 占空比通常指右侧<strong>下管</strong>的 25%。实际控制器在交界区可能让两桥都开关，也可能采用直通模式，要结合最小脉宽和驱动方式判断。可对照 <a class="RichLink" href="https://www.ti.com/tool/PMP23377" target="_blank" rel="noopener noreferrer">TI 四开关参考设计</a> 阅读。</p><h2 id="heading-449d01f06c3981149e85ce3653119619" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c3981149e85ce3653119619" aria-label="Anchor">#</a><span class="SemanticString">4　同样的增益，为什么还要分三种电路？</span></h2><p class="Paragraph ">经典 SEPIC 与 Zeta 的理想增益均为 <span class="equation-inline">D/(1-D)</span>，Ćuk 为 <span class="equation-inline">-D/(1-D)</span>。三者都用串联电容传递能量，区别可以从电感放在哪一端看出来。</p><ul class="BulletedListWrapper">
-<li class="BulletedList "><strong>SEPIC</strong> 的输入端串电感。若电源线较长、希望减小输入脉动，可先看它，再核算输出电容的纹波电流。</li><li class="BulletedList "><strong>Zeta</strong> 的输出端串电感。若负载端纹波要求更严，可先看它，再检查输入旁路和高侧驱动。</li><li class="BulletedList "><strong>Ćuk</strong> 两端各串电感。需要共地负电源且希望两端电流都连续时，可与反相 Buck-Boost 比较。串联电容的平均电压约为输入电压与输出电压幅值之和，还要核算其有效值电流。</li></ul>
-<p class="Paragraph ">回到开头的电池。若选 SEPIC，9 V 输入时 <span class="equation-inline">D=12/(9+12)\approx57.1\%</span>，16 V 时 <span class="equation-inline">D\approx42.9\%</span>。若输出为 12 V、2 A，假设效率 90%，低压端平均输入电流约为 <span class="equation-inline">24/(0.9\times9)=2.96</span> A。选电感前先分清这是输入支路的平均值，开关峰值还可能包含另一条支路的电流。</p><h2 id="heading-449d01f06c398102bfa9e08c4a7efdc1" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c398102bfa9e08c4a7efdc1" aria-label="Anchor">#</a><span class="SemanticString">对照原理图</span></h2><ul class="BulletedListWrapper">
-<li class="BulletedList "><a class="RichLink" href="https://www.ti.com/document-viewer/lit/html/SLVAFJ6" target="_blank" rel="noopener noreferrer">TI · SEPIC 与 Zeta 的开关状态</a></li><li class="BulletedList "><a class="RichLink" href="https://www.ti.com/lit/an/snvaa71/snvaa71.pdf" target="_blank" rel="noopener noreferrer">TI · 反相 Buck-Boost</a></li><li class="BulletedList "><a class="RichLink" href="https://www.analog.com/en/resources/technical-articles/differences-between-the-uk-converter-and-the-inverting-charge-pump-converter.html" target="_blank" rel="noopener noreferrer">ADI · Ćuk 的电流路径与串联电容</a></li></ul>
-<p class="Paragraph "><strong>读图练习</strong>　把 12 V 改成 −12 V，并要求两端电流都连续。表中哪一种满足？答案是 Ćuk。沿输入和输出各找一只串联电感，再核对输出电容的正端是否接地。</p>
+    <aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c398102b22cdb3b0d7006aa">1　从电感的位置判断电流波形</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c398190b61ee898358c0046">2　反相 Buck-Boost 为什么带负号？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c39814794f2c9adf36d51fb">3　四开关为什么不能只写一个占空比？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c3981149e85ce3653119619">4　同样的增益，为什么还要分三种电路？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c398102bfa9e08c4a7efdc1">对照原理图</a></div></details></aside><p class="Paragraph " id="block-449d01f06c3981ea8ce9df6b5e07a9c7">一组电池从 16 V 放到 9 V，负载始终要 12 V。满电时要降压，快放完时要升压。如果负载还要与电池共地，先在图上标出 <strong>+12 V</strong>。这一个正号就能排除两种常见接法。</p><h2 id="heading-449d01f06c398102b22cdb3b0d7006aa" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c398102b22cdb3b0d7006aa" aria-label="Anchor">#</a><span class="SemanticString">1　从电感的位置判断电流波形</span></h2><p class="Paragraph " id="block-449d01f06c3981f59066ffb55003e3db">以下比较理想、周期稳态、连续导通模式（CCM）下的基本电路。输入电流指输入电容之后流入功率级的电流，输出电流指功率级送到输出电容与负载的总电流。脉冲型表示每周期有一段时间通路断开，负载仍可由电容供电。</p><div class="Table" id="block-449d01f06c3981d0a21df7f5046e7aa2"><table class="Table__Simple" style="width: 100%"><tr id="block-449d01f06c3981009bf0de1e899289b4"><td class="Table__Cell">拓扑</td><td class="Table__Cell">输出相对输入地</td><td class="Table__Cell">输入电流</td><td class="Table__Cell">输出电流</td></tr><tr id="block-449d01f06c398148a9d0cc7c9b511762"><td class="Table__Cell">Buck</td><td class="Table__Cell">正，降压</td><td class="Table__Cell">脉冲</td><td class="Table__Cell">连续</td></tr><tr id="block-449d01f06c39819aa5f1dfec8264720c"><td class="Table__Cell">Boost</td><td class="Table__Cell">正，升压</td><td class="Table__Cell">连续</td><td class="Table__Cell">脉冲</td></tr><tr id="block-449d01f06c39813c925efbd38f18099c"><td class="Table__Cell">反相 Buck-Boost</td><td class="Table__Cell">负，可升降幅值</td><td class="Table__Cell">脉冲</td><td class="Table__Cell">脉冲</td></tr><tr id="block-449d01f06c398180a109f9ed63e66427"><td class="Table__Cell">四开关非反相</td><td class="Table__Cell">正，可升降</td><td class="Table__Cell">降压时脉冲，升压时连续</td><td class="Table__Cell">降压时连续，升压时脉冲</td></tr><tr id="block-449d01f06c398184aa81e3a8333ceaca"><td class="Table__Cell">SEPIC</td><td class="Table__Cell">正，可升降</td><td class="Table__Cell">连续</td><td class="Table__Cell">脉冲</td></tr><tr id="block-449d01f06c398129ad9fc2c4b5a0a8bf"><td class="Table__Cell">Zeta</td><td class="Table__Cell">正，可升降</td><td class="Table__Cell">脉冲</td><td class="Table__Cell">连续</td></tr><tr id="block-449d01f06c3981a88966d9fe244e8a05"><td class="Table__Cell">Ćuk</td><td class="Table__Cell">负，可升降幅值</td><td class="Table__Cell">连续</td><td class="Table__Cell">连续</td></tr></table></div>
+<p class="Paragraph " id="block-449d01f06c398107a009c23ea417c0aa">读图时从端口往里走。若端口直接串着一只独立电感，端口电流就跟随电感电流。若中间的二极管会截止，先找这段时间谁在给负载供电。连续电流仍然有纹波。</p><h2 id="heading-449d01f06c398190b61ee898358c0046" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c398190b61ee898358c0046" aria-label="Anchor">#</a><span class="SemanticString">2　反相 Buck-Boost 为什么带负号？</span></h2><p class="Paragraph " id="block-449d01f06c3981a7b8a0fa7de9dffe17">开关导通时，输入给电感储能，二极管截止，输出电容供电。开关关断后，电感维持原方向的电流，开关节点被拉到地电位以下，二极管导通。输出电容的正端接地，另一端就是负电源轨。</p><p class="Paragraph " id="block-449d01f06c39810b80f0ee74c1d65b81">沿电感电流方向取电压降，两段电压分别为 <span class="equation-inline">V_{\mathrm{in}}</span> 和 <span class="equation-inline">V_o</span>。用带符号的输出电压写伏秒平衡：</p><div class="Equation" id="block-449d01f06c39811b88c5dbc139039877"><div class="equation-block">D V_{\mathrm{in}}+(1-D)V_o=0,\qquad \frac{V_o}{V_{\mathrm{in}}}=-\frac{D}{1-D}</div></div><p class="Paragraph " id="block-449d01f06c3981c9a593e174af3a3890">从 12 V 得到 −5 V，理想占空比为 <span class="equation-inline">5/17\approx29.4\%</span>。若负载取 1 A，二极管只在关断段传送电流，所以电感平均电流为 <span class="equation-inline">1/(1-D)\approx1.42</span> A。理想开关的关断电压已经达到 17 V，实际还要考虑尖峰。</p><h2 id="heading-449d01f06c39814794f2c9adf36d51fb" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c39814794f2c9adf36d51fb" aria-label="Anchor">#</a><span class="SemanticString">3　四开关为什么不能只写一个占空比？</span></h2><p class="Paragraph " id="block-449d01f06c3981f8b877f26e658bb633">电感跨在两个半桥中点 A、B 之间。左桥接输入，右桥接输出。令 <span class="equation-inline">d_A</span>、<span class="equation-inline">d_B</span> 分别为左右上管的导通比例，忽略死区。电感平均电压为零，意味着两个中点的平均电位相等。</p><div class="Equation" id="block-449d01f06c39818b9645d5e5dbab0dd0"><div class="equation-block">\overline{v_L}=d_A V_{\mathrm{in}}-d_B V_o=0,\qquad \frac{V_o}{V_{\mathrm{in}}}=\frac{d_A}{d_B}</div></div><div class="Table" id="block-449d01f06c39813e8f8def264d3a7033"><table class="Table__Simple" style="width: 100%"><tr id="block-449d01f06c398142ac78c0c2102d0bdf"><td class="Table__Cell">输入 → 输出</td><td class="Table__Cell">左上管</td><td class="Table__Cell">右上管</td><td class="Table__Cell">电感两端发生了什么</td></tr><tr id="block-449d01f06c398118b750d0363518e241"><td class="Table__Cell">16 → 12 V</td><td class="Table__Cell">75%</td><td class="Table__Cell">常通</td><td class="Table__Cell">左端在 0 与 16 V 之间切换，右端固定 12 V</td></tr><tr id="block-449d01f06c39812fa070cab0c6389bb0"><td class="Table__Cell">12 → 12 V</td><td class="Table__Cell">两者占比相同</td><td class="Table__Cell">两者占比相同</td><td class="Table__Cell">只确定平均电位，瞬时电压还取决于相位</td></tr><tr id="block-449d01f06c398166b520f3a5249a77ab"><td class="Table__Cell">9 → 12 V</td><td class="Table__Cell">常通</td><td class="Table__Cell">75%</td><td class="Table__Cell">左端固定 9 V，右端在 0 与 12 V 之间切换</td></tr></table></div>
+<p class="Paragraph " id="block-449d01f06c39815ca76fceb32304bd32">最后一行的 Boost 占空比通常指右侧<strong>下管</strong>的 25%。实际控制器在交界区可能让两桥都开关，也可能采用直通模式，要结合最小脉宽和驱动方式判断。可对照 <a class="RichLink" href="https://www.ti.com/tool/PMP23377" target="_blank" rel="noopener noreferrer">TI 四开关参考设计</a> 阅读。</p><h2 id="heading-449d01f06c3981149e85ce3653119619" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c3981149e85ce3653119619" aria-label="Anchor">#</a><span class="SemanticString">4　同样的增益，为什么还要分三种电路？</span></h2><p class="Paragraph " id="block-449d01f06c39819f82f4e2cd1daefe55">经典 SEPIC 与 Zeta 的理想增益均为 <span class="equation-inline">D/(1-D)</span>，Ćuk 为 <span class="equation-inline">-D/(1-D)</span>。三者都用串联电容传递能量，区别可以从电感放在哪一端看出来。</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-449d01f06c3981d5bdccd950e8d70253"><strong>SEPIC</strong> 的输入端串电感。若电源线较长、希望减小输入脉动，可先看它，再核算输出电容的纹波电流。</li><li class="BulletedList " id="block-449d01f06c39816b9621e04e8b631e3a"><strong>Zeta</strong> 的输出端串电感。若负载端纹波要求更严，可先看它，再检查输入旁路和高侧驱动。</li><li class="BulletedList " id="block-449d01f06c39818aae61e60f060d5baf"><strong>Ćuk</strong> 两端各串电感。需要共地负电源且希望两端电流都连续时，可与反相 Buck-Boost 比较。串联电容的平均电压约为输入电压与输出电压幅值之和，还要核算其有效值电流。</li></ul>
+<p class="Paragraph " id="block-449d01f06c3981a6adf5db02ec8f8a54">回到开头的电池。若选 SEPIC，9 V 输入时 <span class="equation-inline">D=12/(9+12)\approx57.1\%</span>，16 V 时 <span class="equation-inline">D\approx42.9\%</span>。若输出为 12 V、2 A，假设效率 90%，低压端平均输入电流约为 <span class="equation-inline">24/(0.9\times9)=2.96</span> A。选电感前先分清这是输入支路的平均值，开关峰值还可能包含另一条支路的电流。</p><h2 id="heading-449d01f06c398102bfa9e08c4a7efdc1" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c398102bfa9e08c4a7efdc1" aria-label="Anchor">#</a><span class="SemanticString">对照原理图</span></h2><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-449d01f06c3981b29b2cfe842fd22148"><a class="RichLink" href="https://www.ti.com/document-viewer/lit/html/SLVAFJ6" target="_blank" rel="noopener noreferrer">TI · SEPIC 与 Zeta 的开关状态</a></li><li class="BulletedList " id="block-449d01f06c3981f7af9de2259ade186b"><a class="RichLink" href="https://www.ti.com/lit/an/snvaa71/snvaa71.pdf" target="_blank" rel="noopener noreferrer">TI · 反相 Buck-Boost</a></li><li class="BulletedList " id="block-449d01f06c39819684c3fbfec804017f"><a class="RichLink" href="https://www.analog.com/en/resources/technical-articles/differences-between-the-uk-converter-and-the-inverting-charge-pump-converter.html" target="_blank" rel="noopener noreferrer">ADI · Ćuk 的电流路径与串联电容</a></li></ul>
+<p class="Paragraph " id="block-449d01f06c39815e8f17fd2754cc17f5"><strong>读图练习</strong>　把 12 V 改成 −12 V，并要求两端电流都连续。表中哪一种满足？答案是 Ćuk。沿输入和输出各找一只串联电感，再核对输出电容的正端是否接地。</p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-    <strong>同标签文章</strong>
-    
-      <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;直流变换器.html">直流变换器</a>
-    
-      <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;逆变器.html">逆变器</a>
-    
-  
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/电力电子拓扑.html">#电力电子拓扑</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+        <strong>同标签文章</strong>
+        
+          <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;直流变换器.html">直流变换器</a>
+        
+          <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;逆变器.html">逆变器</a>
+        
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/电力电子拓扑.html">#电力电子拓扑</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -549,9 +557,22 @@
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -593,9 +614,10 @@
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

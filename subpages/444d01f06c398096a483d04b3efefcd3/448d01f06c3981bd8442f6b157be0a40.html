@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -505,14 +502,16 @@
   <div class="PostHead__Meta ArticleItem__Tags">
     
     
-      <a href="..&#x2F;../tag/电力电子拓扑.html" class="ArticleItem__Tag tag tag-red">电力电子拓扑</a>
+      
+        <a href="..&#x2F;../tag/电力电子拓扑.html" class="ArticleItem__Tag tag tag-red">电力电子拓扑</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c398181937bd09fc87e735b">01　先分清谁测量、谁计算、谁执行</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981ab9a1dec70e7e016b2">02　ADC 看到的是数字，11.8 V 是怎么算出来的？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c39815397b5fce59b042d43">03　PI 是怎么把 0.2 V 换成占空比的？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981eab653d6df1cde405e">04　从 26.1% 到 ePWM 引脚</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981aa8bece36b38a46aec">05　控制中断里每次做什么？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c398110a6d9c85101c886a8">06　电压环、电流环和双闭环</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c398150bb60dd23668b1d9d">07　翻阅控制代码时常见的名词</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-448d01f06c398192a5f1c2d35e00bc80">换一种功率级，控制器最后改什么？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981899090e49a01d39c16">08　保护为什么还要走另一条路？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c39817a8006d1800a980819">09　手册怎么查？</a></div></details></aside><p class="Paragraph ">一台 Buck 把 48 V 降到 12 V。突然接入更多负载，输出掉到 11.8 V。DSP 从哪里知道少了 0.2 V？又怎样让下一次开关多导通一小段时间？</p><p class="Paragraph ">下面沿着这一次调节来读 C2000 程序。外设以 TI F28P55x 的 C28x 内核为例。算例使用理想 Buck 和假设的控制参数，只用于手算。最后一节列出了手册章节和算法资料。</p><h2 id="heading-448d01f06c398181937bd09fc87e735b" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c398181937bd09fc87e735b" aria-label="Anchor">#</a><span class="SemanticString">01　先分清谁测量、谁计算、谁执行</span></h2><p class="Paragraph "><strong>DSP（数字信号处理器）</strong> 在这里负责按固定节奏处理采样数据。C2000 是 TI 的实时微控制器系列，C28x 是其中执行控制代码的处理器内核。即使 CPU 正在算下一次占空比，ePWM 也能按当前配置继续输出脉冲。</p><pre class="Code"><code class="language-mermaid">flowchart TD
+    <aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c398181937bd09fc87e735b">01　先分清谁测量、谁计算、谁执行</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981ab9a1dec70e7e016b2">02　ADC 看到的是数字，11.8 V 是怎么算出来的？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c39815397b5fce59b042d43">03　PI 是怎么把 0.2 V 换成占空比的？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981eab653d6df1cde405e">04　从 26.1% 到 ePWM 引脚</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981aa8bece36b38a46aec">05　控制中断里每次做什么？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c398110a6d9c85101c886a8">06　电压环、电流环和双闭环</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c398150bb60dd23668b1d9d">07　翻阅控制代码时常见的名词</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-448d01f06c398192a5f1c2d35e00bc80">换一种功率级，控制器最后改什么？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981899090e49a01d39c16">08　保护为什么还要走另一条路？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c39817a8006d1800a980819">09　手册怎么查？</a></div></details></aside><p class="Paragraph " id="block-448d01f06c39816486e0c485de798a18">一台 Buck 把 48 V 降到 12 V。突然接入更多负载，输出掉到 11.8 V。DSP 从哪里知道少了 0.2 V？又怎样让下一次开关多导通一小段时间？</p><p class="Paragraph " id="block-448d01f06c3981a3ad21f1f53cdeae65">下面沿着这一次调节来读 C2000 程序。外设以 TI F28P55x 的 C28x 内核为例。算例使用理想 Buck 和假设的控制参数，只用于手算。最后一节列出了手册章节和算法资料。</p><h2 id="heading-448d01f06c398181937bd09fc87e735b" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c398181937bd09fc87e735b" aria-label="Anchor">#</a><span class="SemanticString">01　先分清谁测量、谁计算、谁执行</span></h2><p class="Paragraph " id="block-448d01f06c398132abbecaac79c1b09a"><strong>DSP（数字信号处理器）</strong> 在这里负责按固定节奏处理采样数据。C2000 是 TI 的实时微控制器系列，C28x 是其中执行控制代码的处理器内核。即使 CPU 正在算下一次占空比，ePWM 也能按当前配置继续输出脉冲。</p><span id="block-448d01f06c3981f1bca4c76d93313106"></span><pre class="Code"><code class="language-mermaid">flowchart TD
   A[&quot;ePWM 定时发出 SOCA&quot;] --&gt; B[&quot;ADC 采样并转换&quot;]
   B --&gt; C[&quot;结果就绪后读取 ADCRESULT&quot;]
   C --&gt; D[&quot;标定并换算为伏特&quot;]
@@ -522,15 +521,15 @@
   G --&gt; H[&quot;装载事件到达后更新 PWM&quot;]
   H --&gt; I[&quot;Buck 输出变化&quot;]
   I --&gt;|下一次采样| B</code></pre><ul class="BulletedListWrapper">
-<li class="BulletedList "><strong>被控对象 Plant</strong> 是开关管、电感、电容和负载等组成的功率级。这里它接收占空比，产生输出电压。</li><li class="BulletedList "><strong>给定值 Reference</strong> 是希望得到的 12 V，常写作 Vref。<strong>反馈值 Feedback</strong> 是实际测回来的 11.8 V，常写作 Vfb。</li><li class="BulletedList "><strong>误差 Error</strong> 取给定减反馈，得到 +0.2 V。<strong>控制量</strong> 是控制器可以改变的量，这里是占空比 D。负载突然增大属于<strong>扰动</strong>。</li><li class="BulletedList "><strong>开环</strong>按预设占空比运行。<strong>闭环</strong>每次都根据测量结果调整。若输出偏低时调整方向使电压回升，就形成了负反馈。</li></ul>
-<h2 id="heading-448d01f06c3981ab9a1dec70e7e016b2" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981ab9a1dec70e7e016b2" aria-label="Anchor">#</a><span class="SemanticString">02　ADC 看到的是数字，11.8 V 是怎么算出来的？</span></h2><p class="Paragraph ">假设采样电路把输出电压缩小到五分之一。输出为 11.8 V 时，ADC 引脚上是 2.36 V。以理想 12 位、参考范围 0 至 3.3 V 的单端转换为例，4096 个量化区间对应结果码 0 至 4095。</p><div class="Equation"><div class="equation-block">\mathrm{code}\approx\frac{2.36}{3.3}\times4096\approx2929,\qquad
-V_{\mathrm{fb}}\approx2929\times\frac{3.3}{4096}\times5\approx11.80\,\mathrm V</div></div><p class="Paragraph "><strong>量化</strong>就是把连续电压分到有限个区间。这里每变化一个码，折算到输出约为 4.03 mV。实际测量还要校正零点偏差和比例误差，这一步叫<strong>标定</strong>。电流传感器如果在零电流时输出中点电压，应先减去零点再换算成安培。</p><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">在代码里看到的名字</td><td class="Table__Cell">读作</td><td class="Table__Cell">它回答的问题</td></tr><tr><td class="Table__Cell">ePWM SOCA / SOCB</td><td class="Table__Cell">ADC 触发信号 A / B</td><td class="Table__Cell">在开关周期的哪个时刻发起采样？</td></tr><tr><td class="Table__Cell">ADCSOC0CTL</td><td class="Table__Cell">ADC 的第 0 个转换配置</td><td class="Table__Cell">由谁触发、采哪个引脚、采多久？</td></tr><tr><td class="Table__Cell">TRIGSEL、CHSEL</td><td class="Table__Cell">触发源、通道选择</td><td class="Table__Cell">同一个触发事件要测哪个模拟输入？</td></tr><tr><td class="Table__Cell">ACQPS</td><td class="Table__Cell">采样窗口配置</td><td class="Table__Cell">给内部采样电容留多少充电时间？</td></tr><tr><td class="Table__Cell">EOC、ADCINT</td><td class="Table__Cell">转换结束事件、ADC 中断</td><td class="Table__Cell">哪次转换负责通知处理器？</td></tr><tr><td class="Table__Cell">ADCRESULT0</td><td class="Table__Cell">SOC0 对应的结果</td><td class="Table__Cell">这一次读到了多少码？</td></tr></table></div>
-<p class="Paragraph "><strong>容易混淆的三个时间</strong>　采样间隔决定多久测一次。采样窗口决定一次采集持续多久。转换和结果锁存还需要时间。F28P55x 的采样窗口为 <span class="equation-inline">(\mathrm{ACQPS}+1)/f_{\mathrm{SYSCLK}}</span>。手册中的 150 MHz、ACQPS = 14 对应 100 ns。实际取值要结合信号源阻抗和器件时序。</p><p class="Paragraph ">中断可以提前发出。若同时采电压和电流，应确认本轮所需结果都已锁存，再读取相应的 ADCRESULT。不要仅凭进入中断就认定所有通道都更新了。</p><h2 id="heading-448d01f06c39815397b5fce59b042d43" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c39815397b5fce59b042d43" aria-label="Anchor">#</a><span class="SemanticString">03　PI 是怎么把 0.2 V 换成占空比的？</span></h2><p class="Paragraph ">先用理想 Buck 的关系估计基本占空比。输入电压已知时，直接计算 <span class="equation-inline">D_{\mathrm{ff}}=V_{\mathrm{ref}}/V_{\mathrm{in}}=0.25</span>。这叫<strong>前馈 Feedforward</strong>。反馈控制器再用误差修正模型没有算准的部分。</p><p class="Paragraph "><strong>P，比例 Proportional</strong>　看这一次差多少。假设 <span class="equation-inline">K_p=0.05\,\mathrm{V}^{-1}</span>，误差 0.2 V 立即带来 0.01 的占空比修正，即增加 1 个百分点。误差变成一半，比例修正也变成一半。</p><p class="Paragraph "><strong>I，积分 Integral</strong>　把每一次误差乘上持续时间再累加。每次只差一点，只要方向持续相同，积分修正就会逐步增大。误差回到零时，已有的积分值可以继续维持输出。</p><p class="Paragraph ">用 k 表示本次采样，k−1 表示上一次。控制周期用 <span class="equation-inline">T_c</span> 表示。下面采用当前误差更新积分，先忽略限幅。</p><div class="Equation"><div class="equation-block">\begin{aligned}
+<li class="BulletedList " id="block-448d01f06c3981beb119fa748700f595"><strong>被控对象 Plant</strong> 是开关管、电感、电容和负载等组成的功率级。这里它接收占空比，产生输出电压。</li><li class="BulletedList " id="block-448d01f06c3981c08c49fd81a2caf2fe"><strong>给定值 Reference</strong> 是希望得到的 12 V，常写作 Vref。<strong>反馈值 Feedback</strong> 是实际测回来的 11.8 V，常写作 Vfb。</li><li class="BulletedList " id="block-448d01f06c39816680eacddbe8b8aaec"><strong>误差 Error</strong> 取给定减反馈，得到 +0.2 V。<strong>控制量</strong> 是控制器可以改变的量，这里是占空比 D。负载突然增大属于<strong>扰动</strong>。</li><li class="BulletedList " id="block-448d01f06c398156a238cd3a267b7dfd"><strong>开环</strong>按预设占空比运行。<strong>闭环</strong>每次都根据测量结果调整。若输出偏低时调整方向使电压回升，就形成了负反馈。</li></ul>
+<h2 id="heading-448d01f06c3981ab9a1dec70e7e016b2" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981ab9a1dec70e7e016b2" aria-label="Anchor">#</a><span class="SemanticString">02　ADC 看到的是数字，11.8 V 是怎么算出来的？</span></h2><p class="Paragraph " id="block-448d01f06c39815bb5c7f3c274f62da2">假设采样电路把输出电压缩小到五分之一。输出为 11.8 V 时，ADC 引脚上是 2.36 V。以理想 12 位、参考范围 0 至 3.3 V 的单端转换为例，4096 个量化区间对应结果码 0 至 4095。</p><div class="Equation" id="block-448d01f06c3981dba42af0c87b182c47"><div class="equation-block">\mathrm{code}\approx\frac{2.36}{3.3}\times4096\approx2929,\qquad
+V_{\mathrm{fb}}\approx2929\times\frac{3.3}{4096}\times5\approx11.80\,\mathrm V</div></div><p class="Paragraph " id="block-448d01f06c398143af46de5cd487ca80"><strong>量化</strong>就是把连续电压分到有限个区间。这里每变化一个码，折算到输出约为 4.03 mV。实际测量还要校正零点偏差和比例误差，这一步叫<strong>标定</strong>。电流传感器如果在零电流时输出中点电压，应先减去零点再换算成安培。</p><div class="Table" id="block-448d01f06c39816ba069d8937bf202d0"><table class="Table__Simple" style="width: 100%"><tr id="block-448d01f06c39818d9046c709f6e1f158"><td class="Table__Cell">在代码里看到的名字</td><td class="Table__Cell">读作</td><td class="Table__Cell">它回答的问题</td></tr><tr id="block-448d01f06c3981cd82adf86bfdf19c11"><td class="Table__Cell">ePWM SOCA / SOCB</td><td class="Table__Cell">ADC 触发信号 A / B</td><td class="Table__Cell">在开关周期的哪个时刻发起采样？</td></tr><tr id="block-448d01f06c3981fb9b63e11d13231a8e"><td class="Table__Cell">ADCSOC0CTL</td><td class="Table__Cell">ADC 的第 0 个转换配置</td><td class="Table__Cell">由谁触发、采哪个引脚、采多久？</td></tr><tr id="block-448d01f06c39810285f5e9507f0bfa57"><td class="Table__Cell">TRIGSEL、CHSEL</td><td class="Table__Cell">触发源、通道选择</td><td class="Table__Cell">同一个触发事件要测哪个模拟输入？</td></tr><tr id="block-448d01f06c39813ca9aeed559533af55"><td class="Table__Cell">ACQPS</td><td class="Table__Cell">采样窗口配置</td><td class="Table__Cell">给内部采样电容留多少充电时间？</td></tr><tr id="block-448d01f06c398140a295da25d5045633"><td class="Table__Cell">EOC、ADCINT</td><td class="Table__Cell">转换结束事件、ADC 中断</td><td class="Table__Cell">哪次转换负责通知处理器？</td></tr><tr id="block-448d01f06c3981978d52c2db78885320"><td class="Table__Cell">ADCRESULT0</td><td class="Table__Cell">SOC0 对应的结果</td><td class="Table__Cell">这一次读到了多少码？</td></tr></table></div>
+<p class="Paragraph " id="block-448d01f06c3981128432cc36377806b8"><strong>容易混淆的三个时间</strong>　采样间隔决定多久测一次。采样窗口决定一次采集持续多久。转换和结果锁存还需要时间。F28P55x 的采样窗口为 <span class="equation-inline">(\mathrm{ACQPS}+1)/f_{\mathrm{SYSCLK}}</span>。手册中的 150 MHz、ACQPS = 14 对应 100 ns。实际取值要结合信号源阻抗和器件时序。</p><p class="Paragraph " id="block-448d01f06c3981bfb235cfea5b50259f">中断可以提前发出。若同时采电压和电流，应确认本轮所需结果都已锁存，再读取相应的 ADCRESULT。不要仅凭进入中断就认定所有通道都更新了。</p><h2 id="heading-448d01f06c39815397b5fce59b042d43" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c39815397b5fce59b042d43" aria-label="Anchor">#</a><span class="SemanticString">03　PI 是怎么把 0.2 V 换成占空比的？</span></h2><p class="Paragraph " id="block-448d01f06c39815b8290d72b1ec57946">先用理想 Buck 的关系估计基本占空比。输入电压已知时，直接计算 <span class="equation-inline">D_{\mathrm{ff}}=V_{\mathrm{ref}}/V_{\mathrm{in}}=0.25</span>。这叫<strong>前馈 Feedforward</strong>。反馈控制器再用误差修正模型没有算准的部分。</p><p class="Paragraph " id="block-448d01f06c398190b4fadb825e53e70e"><strong>P，比例 Proportional</strong>　看这一次差多少。假设 <span class="equation-inline">K_p=0.05\,\mathrm{V}^{-1}</span>，误差 0.2 V 立即带来 0.01 的占空比修正，即增加 1 个百分点。误差变成一半，比例修正也变成一半。</p><p class="Paragraph " id="block-448d01f06c3981c5a962e2dca56bd1d9"><strong>I，积分 Integral</strong>　把每一次误差乘上持续时间再累加。每次只差一点，只要方向持续相同，积分修正就会逐步增大。误差回到零时，已有的积分值可以继续维持输出。</p><p class="Paragraph " id="block-448d01f06c3981e2b311d1c27e6f7062">用 k 表示本次采样，k−1 表示上一次。控制周期用 <span class="equation-inline">T_c</span> 表示。下面采用当前误差更新积分，先忽略限幅。</p><div class="Equation" id="block-448d01f06c3981f2ad8ed1a5f3882422"><div class="equation-block">\begin{aligned}
 e[k]&amp;=V_{\mathrm{ref}}-V_{\mathrm{fb}}[k]\\
 P[k]&amp;=K_p e[k]\\
 I[k]&amp;=I[k-1]+K_i T_c e[k]\\
 D[k]&amp;=D_{\mathrm{ff}}+P[k]+I[k]
-\end{aligned}</div></div><p class="Paragraph ">假设每 10 µs 算一次，<span class="equation-inline">K_i=500\,\mathrm{V}^{-1}\mathrm{s}^{-1}</span>，上一拍积分值为零。本次积分增加 <span class="equation-inline">500\times0.00001\times0.2=0.001</span>。所以这次给出的占空比为 <span class="equation-inline">0.25+0.01+0.001=0.261</span>，即 26.1%。</p><pre class="Code"><code class="language-json">{
+\end{aligned}</div></div><p class="Paragraph " id="block-448d01f06c3981368dbdda6d6359707c">假设每 10 µs 算一次，<span class="equation-inline">K_i=500\,\mathrm{V}^{-1}\mathrm{s}^{-1}</span>，上一拍积分值为零。本次积分增加 <span class="equation-inline">500\times0.00001\times0.2=0.001</span>。所以这次给出的占空比为 <span class="equation-inline">0.25+0.01+0.001=0.261</span>，即 26.1%。</p><span id="block-448d01f06c3981bcba1cca23dba7768b"></span><pre class="Code"><code class="language-json">{
   &quot;plot&quot;: &quot;waveform&quot;,
   &quot;title&quot;: &quot;误差归零后，积分项为什么还在？&quot;,
   &quot;xlabel&quot;: &quot;采样序号 k&quot;,
@@ -594,9 +593,9 @@ D[k]&amp;=D_{\mathrm{ff}}+P[k]+I[k]
       ]
     }
   ]
-}</code></pre><p class="Paragraph ">图中人为给定六次误差，依次为 0、0.2、0.2、0.1、0、−0.1 V。看第 4 个编号点，比例项已经回零，积分项仍保留 0.25 个百分点。第 5 点误差变负，积分才开始回落。这张图演示算法运算，实际输出响应还取决于电感、电容和负载。</p><p class="Paragraph "><strong>D，微分 Derivative</strong>　看误差变化有多快，离散近似会用到 <span class="equation-inline">(e[k]-e[k-1])/T_c</span>。相邻采样的噪声也会被放大，所以实际设计常对微分进行滤波。PID 中的 D 表示微分，PWM 公式里的 D 表示占空比。</p><h2 id="heading-448d01f06c3981eab653d6df1cde405e" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981eab653d6df1cde405e" aria-label="Anchor">#</a><span class="SemanticString">04　从 26.1% 到 ePWM 引脚</span></h2><p class="Paragraph ">选一个便于手算的配置。假设时基时钟 TBCLK 为 100 MHz，计数器单向向上数，计数到零时输出置高，向上遇到 CMPA 时清低。忽略死区和输出反相。</p><div class="Equation"><div class="equation-block">f_{\mathrm{PWM}}=\frac{f_{\mathrm{TBCLK}}}{\mathrm{TBPRD}+1},\qquad
-D=\frac{\mathrm{CMPA}}{\mathrm{TBPRD}+1}</div></div><p class="Paragraph ">取 TBPRD = 999，计数从 0 到 999，共 1000 个时钟。每格 10 ns，一个周期 10 µs。把 CMPA 从 250 改成 261，高电平就从 2.50 µs 延长到 2.61 µs。<strong>刚才 PI 的运算最终让高电平多了 110 ns。</strong></p><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">缩写</td><td class="Table__Cell">模块</td><td class="Table__Cell">这个例子里负责什么</td></tr><tr><td class="Table__Cell">TB</td><td class="Table__Cell">时基</td><td class="Table__Cell">TBCTR 是当前计数，TBPRD 定周期</td></tr><tr><td class="Table__Cell">CC</td><td class="Table__Cell">计数比较</td><td class="Table__Cell">发现 TBCTR 与 CMPA 相等</td></tr><tr><td class="Table__Cell">AQ</td><td class="Table__Cell">动作限定</td><td class="Table__Cell">规定遇到零点、比较事件时置高还是清低</td></tr><tr><td class="Table__Cell">ET</td><td class="Table__Cell">事件触发</td><td class="Table__Cell">在选定计数事件发出 ADC 触发</td></tr><tr><td class="Table__Cell">DB</td><td class="Table__Cell">死区</td><td class="Table__Cell">让互补开关换向时留出间隔</td></tr><tr><td class="Table__Cell">TZ</td><td class="Table__Cell">跳闸区</td><td class="Table__Cell">故障时强制输出进入预设状态</td></tr></table></div>
-<p class="Paragraph "><strong>影子寄存器 Shadow</strong> 可以暂存新的比较值。若约定在计数归零时装载，CPU 写完 CMPA 后，当前周期仍按旧值运行。等下次归零，新值才生效。错过装载点就要再等一个周期。</p><p class="Paragraph ">如果改用上下计数，周期通常由 <span class="equation-inline">2\times\mathrm{TBPRD}</span> 个时基时钟构成。若 AQ 动作反过来，增大 CMPA 还可能缩短高电平。读程序时要把计数方式、比较事件和输出动作一起看。</p><h2 id="heading-448d01f06c3981aa8bece36b38a46aec" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981aa8bece36b38a46aec" aria-label="Anchor">#</a><span class="SemanticString">05　控制中断里每次做什么？</span></h2><p class="Paragraph "><strong>ISR</strong> 是中断服务程序。假设每个 PWM 周期在 5 µs 处触发一次采样，下一次归零在 10 µs。采集、转换、中断响应、控制计算和影子寄存器写入合计只有约 5 µs 的时间预算。采样点还要避开开关噪声，并考虑占空比变化。</p><p class="Paragraph ">下面是教学伪代码。假设采样有效、输入电压正常、允许输出，控制器采用上一节的计数配置。积分状态必须跨中断保留。</p><pre class="Code"><code class="language-c">// I_state 在中断外初始化，Ki 的单位按秒定义
+}</code></pre><p class="Paragraph " id="block-448d01f06c39819f87ecde32bb4a2f50">图中人为给定六次误差，依次为 0、0.2、0.2、0.1、0、−0.1 V。看第 4 个编号点，比例项已经回零，积分项仍保留 0.25 个百分点。第 5 点误差变负，积分才开始回落。这张图演示算法运算，实际输出响应还取决于电感、电容和负载。</p><p class="Paragraph " id="block-448d01f06c398128934fd25ee04afeda"><strong>D，微分 Derivative</strong>　看误差变化有多快，离散近似会用到 <span class="equation-inline">(e[k]-e[k-1])/T_c</span>。相邻采样的噪声也会被放大，所以实际设计常对微分进行滤波。PID 中的 D 表示微分，PWM 公式里的 D 表示占空比。</p><h2 id="heading-448d01f06c3981eab653d6df1cde405e" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981eab653d6df1cde405e" aria-label="Anchor">#</a><span class="SemanticString">04　从 26.1% 到 ePWM 引脚</span></h2><p class="Paragraph " id="block-448d01f06c398176b4c8d16b41541f26">选一个便于手算的配置。假设时基时钟 TBCLK 为 100 MHz，计数器单向向上数，计数到零时输出置高，向上遇到 CMPA 时清低。忽略死区和输出反相。</p><div class="Equation" id="block-448d01f06c3981e78ee2d096cb93d1ba"><div class="equation-block">f_{\mathrm{PWM}}=\frac{f_{\mathrm{TBCLK}}}{\mathrm{TBPRD}+1},\qquad
+D=\frac{\mathrm{CMPA}}{\mathrm{TBPRD}+1}</div></div><p class="Paragraph " id="block-448d01f06c39814495b5d623ae21c1d8">取 TBPRD = 999，计数从 0 到 999，共 1000 个时钟。每格 10 ns，一个周期 10 µs。把 CMPA 从 250 改成 261，高电平就从 2.50 µs 延长到 2.61 µs。<strong>刚才 PI 的运算最终让高电平多了 110 ns。</strong></p><div class="Table" id="block-448d01f06c3981b88acbdc8d13a5428b"><table class="Table__Simple" style="width: 100%"><tr id="block-448d01f06c398198a093f4e00ad9b48a"><td class="Table__Cell">缩写</td><td class="Table__Cell">模块</td><td class="Table__Cell">这个例子里负责什么</td></tr><tr id="block-448d01f06c398190bd69edb1ab579481"><td class="Table__Cell">TB</td><td class="Table__Cell">时基</td><td class="Table__Cell">TBCTR 是当前计数，TBPRD 定周期</td></tr><tr id="block-448d01f06c398117b4e2efe60c3bc738"><td class="Table__Cell">CC</td><td class="Table__Cell">计数比较</td><td class="Table__Cell">发现 TBCTR 与 CMPA 相等</td></tr><tr id="block-448d01f06c3981fbabecfb9a4d342edf"><td class="Table__Cell">AQ</td><td class="Table__Cell">动作限定</td><td class="Table__Cell">规定遇到零点、比较事件时置高还是清低</td></tr><tr id="block-448d01f06c398119b461ce6c4a89909e"><td class="Table__Cell">ET</td><td class="Table__Cell">事件触发</td><td class="Table__Cell">在选定计数事件发出 ADC 触发</td></tr><tr id="block-448d01f06c3981d59aadc993e2cc85fa"><td class="Table__Cell">DB</td><td class="Table__Cell">死区</td><td class="Table__Cell">让互补开关换向时留出间隔</td></tr><tr id="block-448d01f06c3981ebadd7d75e158f2ca1"><td class="Table__Cell">TZ</td><td class="Table__Cell">跳闸区</td><td class="Table__Cell">故障时强制输出进入预设状态</td></tr></table></div>
+<p class="Paragraph " id="block-448d01f06c3981158692fcfb21df4b50"><strong>影子寄存器 Shadow</strong> 可以暂存新的比较值。若约定在计数归零时装载，CPU 写完 CMPA 后，当前周期仍按旧值运行。等下次归零，新值才生效。错过装载点就要再等一个周期。</p><p class="Paragraph " id="block-448d01f06c398161a7b8ed146124a5a6">如果改用上下计数，周期通常由 <span class="equation-inline">2\times\mathrm{TBPRD}</span> 个时基时钟构成。若 AQ 动作反过来，增大 CMPA 还可能缩短高电平。读程序时要把计数方式、比较事件和输出动作一起看。</p><h2 id="heading-448d01f06c3981aa8bece36b38a46aec" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981aa8bece36b38a46aec" aria-label="Anchor">#</a><span class="SemanticString">05　控制中断里每次做什么？</span></h2><p class="Paragraph " id="block-448d01f06c3981edbc1dc973f1238970"><strong>ISR</strong> 是中断服务程序。假设每个 PWM 周期在 5 µs 处触发一次采样，下一次归零在 10 µs。采集、转换、中断响应、控制计算和影子寄存器写入合计只有约 5 µs 的时间预算。采样点还要避开开关噪声，并考虑占空比变化。</p><p class="Paragraph " id="block-448d01f06c3981cca626f9956451143a">下面是教学伪代码。假设采样有效、输入电压正常、允许输出，控制器采用上一节的计数配置。积分状态必须跨中断保留。</p><span id="block-448d01f06c3981afac74dc87a026ca2a"></span><pre class="Code"><code class="language-c">// I_state 在中断外初始化，Ki 的单位按秒定义
 vfb = adc_code * volts_per_code;
 error = vref - vfb;
 dff = vref / vin;
@@ -610,36 +609,45 @@ if (!((trial &gt; Dmax &amp;&amp; di &gt; 0) || (trial &lt; Dmin &amp;&amp; di &
 }
 duty = clamp(dff + p + I_state, Dmin, Dmax);
 cmpa_shadow = round(duty * (TBPRD + 1));</code></pre><ul class="BulletedListWrapper">
-<li class="BulletedList "><strong>饱和 Saturation</strong> 指算出的指令超过允许范围。<strong>限幅 Clamp</strong> 把输出约束在上下限之间。</li><li class="BulletedList "><strong>积分饱和 Windup</strong> 指输出已到极限，积分仍不断累积。上面的<strong>条件积分</strong>允许误差反向时解除积累，是一种抗饱和方法。</li><li class="BulletedList "><strong>软启动 Soft Start</strong> 让给定值逐步升高，减少启动时的大误差。<strong>无扰切换</strong>在切换控制模式时对齐控制器内部状态，避免指令突然跳变。</li><li class="BulletedList "><strong>离散化</strong>把连续时间的运算改写成每次采样执行一次的递推式。若库中参数已含 <span class="equation-inline">T_c</span>，再乘一次会改变实际积分增益。</li></ul>
-<p class="Paragraph ">真实固件还需要初始化与故障管理、结果有效性检查、中断标志清除和中断应答。上述数值没有经过实际功率级的稳定性设计，不能直接用作上板参数。</p><h2 id="heading-448d01f06c398110a6d9c85101c886a8" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c398110a6d9c85101c886a8" aria-label="Anchor">#</a><span class="SemanticString">06　电压环、电流环和双闭环</span></h2><p class="Paragraph ">上面的电压单环直接算占空比。若加一个电流内环，外环的输出就变成了电流目标，单位从占空比变为安培。</p><pre class="Code"><code class="language-mermaid">flowchart TD
+<li class="BulletedList " id="block-448d01f06c39817eb9a8dc04bc0669d7"><strong>饱和 Saturation</strong> 指算出的指令超过允许范围。<strong>限幅 Clamp</strong> 把输出约束在上下限之间。</li><li class="BulletedList " id="block-448d01f06c398104a5b9c7136441c93a"><strong>积分饱和 Windup</strong> 指输出已到极限，积分仍不断累积。上面的<strong>条件积分</strong>允许误差反向时解除积累，是一种抗饱和方法。</li><li class="BulletedList " id="block-448d01f06c3981b99464e70f2deea74c"><strong>软启动 Soft Start</strong> 让给定值逐步升高，减少启动时的大误差。<strong>无扰切换</strong>在切换控制模式时对齐控制器内部状态，避免指令突然跳变。</li><li class="BulletedList " id="block-448d01f06c3981679dc7ca0149d5558f"><strong>离散化</strong>把连续时间的运算改写成每次采样执行一次的递推式。若库中参数已含 <span class="equation-inline">T_c</span>，再乘一次会改变实际积分增益。</li></ul>
+<p class="Paragraph " id="block-448d01f06c398146a5adf4b976894d5e">真实固件还需要初始化与故障管理、结果有效性检查、中断标志清除和中断应答。上述数值没有经过实际功率级的稳定性设计，不能直接用作上板参数。</p><h2 id="heading-448d01f06c398110a6d9c85101c886a8" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c398110a6d9c85101c886a8" aria-label="Anchor">#</a><span class="SemanticString">06　电压环、电流环和双闭环</span></h2><p class="Paragraph " id="block-448d01f06c3981ed9dddc3213b28e560">上面的电压单环直接算占空比。若加一个电流内环，外环的输出就变成了电流目标，单位从占空比变为安培。</p><span id="block-448d01f06c398149bf47f2f543fb9b98"></span><pre class="Code"><code class="language-mermaid">flowchart TD
   A[&quot;目标电压 12 V&quot;] --&gt; B[&quot;电压外环&quot;]
   B --&gt; C[&quot;限幅后的电感电流目标&quot;]
   C --&gt; D[&quot;电流内环&quot;]
   D --&gt; E[&quot;占空比指令&quot;]
   E --&gt; F[&quot;Buck 功率级&quot;]
   F --&gt;|电感电流反馈| D
-  F --&gt;|输出电压反馈| B</code></pre><p class="Paragraph ">例如输出电压掉到 11.8 V，外环将电流目标从 2 A 提高到 2.3 A。若实测电感电流为 2.1 A，内环实际收到的误差就是 0.2 A。这里两次误差的数值碰巧都是 0.2，单位和控制器增益却不同。</p><p class="Paragraph ">电流内环通常设计得更快，让电感电流先跟上指令；电压外环再调节平均供能。<strong>环路带宽</strong>描述闭环能跟随多快的变化。两个环即使在同一个 ISR 中运行，也可以有不同带宽。</p><h2 id="heading-448d01f06c398150bb60dd23668b1d9d" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c398150bb60dd23668b1d9d" aria-label="Anchor">#</a><span class="SemanticString">07　翻阅控制代码时常见的名词</span></h2><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">名词</td><td class="Table__Cell">初次阅读时抓住什么</td></tr><tr><td class="Table__Cell">位置式 PI / 增量式 PI</td><td class="Table__Cell">前者求当前控制量，后者求相对上一拍的变化量。增量式仍要处理限幅</td></tr><tr><td class="Table__Cell">LPF 低通滤波</td><td class="Table__Cell">压低高频噪声，也会带来相位滞后。滤得更平滑可能让控制反应更慢</td></tr><tr><td class="Table__Cell">标幺值 pu</td><td class="Table__Cell">实际量除以选定基准值。以 12 V 为基准，11.8 V 约为 0.983 pu</td></tr><tr><td class="Table__Cell">2P2Z / 3P3Z</td><td class="Table__Cell">两极点两零点、三极点三零点数字补偿器。程序用当前及历史误差、历史输出计算新指令</td></tr><tr><td class="Table__Cell">极点与零点</td><td class="Table__Cell">传递函数分母和分子的根，影响响应速度、增益与相位</td></tr><tr><td class="Table__Cell">Bode 图</td><td class="Table__Cell">上图看不同频率下放大多少，下图看相位变化多少</td></tr><tr><td class="Table__Cell">穿越频率</td><td class="Table__Cell">环路增益幅值穿过 1，即 0 dB 的频率。与闭环带宽相关，定义不同</td></tr><tr><td class="Table__Cell">相位裕度 PM</td><td class="Table__Cell">常规负反馈分析中，在增益穿越处看相位离 −180° 还有多少。例如 −125° 对应 55°</td></tr><tr><td class="Table__Cell">SFRA</td><td class="Table__Cell">软件频率响应分析。注入小扰动并测量响应，用来检查模型与实际环路是否一致</td></tr><tr><td class="Table__Cell">DCL</td><td class="Table__Cell">TI 数字控制库。看清具体函数的系数定义、积分状态和限幅形式后再代入参数</td></tr></table></div>
+  F --&gt;|输出电压反馈| B</code></pre><p class="Paragraph " id="block-448d01f06c3981389118fd14400d7437">例如输出电压掉到 11.8 V，外环将电流目标从 2 A 提高到 2.3 A。若实测电感电流为 2.1 A，内环实际收到的误差就是 0.2 A。这里两次误差的数值碰巧都是 0.2，单位和控制器增益却不同。</p><p class="Paragraph " id="block-448d01f06c3981c1ae3bf0b1c3ef5511">电流内环通常设计得更快，让电感电流先跟上指令；电压外环再调节平均供能。<strong>环路带宽</strong>描述闭环能跟随多快的变化。两个环即使在同一个 ISR 中运行，也可以有不同带宽。</p><h2 id="heading-448d01f06c398150bb60dd23668b1d9d" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c398150bb60dd23668b1d9d" aria-label="Anchor">#</a><span class="SemanticString">07　翻阅控制代码时常见的名词</span></h2><div class="Table" id="block-448d01f06c398161bef6e15d5fe0b42c"><table class="Table__Simple" style="width: 100%"><tr id="block-448d01f06c3981cfab0ae15ab7da86c0"><td class="Table__Cell">名词</td><td class="Table__Cell">初次阅读时抓住什么</td></tr><tr id="block-448d01f06c39816bae79d3713dc42d34"><td class="Table__Cell">位置式 PI / 增量式 PI</td><td class="Table__Cell">前者求当前控制量，后者求相对上一拍的变化量。增量式仍要处理限幅</td></tr><tr id="block-448d01f06c3981cab639f67b0a1f7bdb"><td class="Table__Cell">LPF 低通滤波</td><td class="Table__Cell">压低高频噪声，也会带来相位滞后。滤得更平滑可能让控制反应更慢</td></tr><tr id="block-448d01f06c39812591a0d47bf42ff91b"><td class="Table__Cell">标幺值 pu</td><td class="Table__Cell">实际量除以选定基准值。以 12 V 为基准，11.8 V 约为 0.983 pu</td></tr><tr id="block-448d01f06c3981bab8b8d4ec6e6c5be5"><td class="Table__Cell">2P2Z / 3P3Z</td><td class="Table__Cell">两极点两零点、三极点三零点数字补偿器。程序用当前及历史误差、历史输出计算新指令</td></tr><tr id="block-448d01f06c39816aab6ed8a38cd12ad4"><td class="Table__Cell">极点与零点</td><td class="Table__Cell">传递函数分母和分子的根，影响响应速度、增益与相位</td></tr><tr id="block-448d01f06c39810b8892ed7a3bb86190"><td class="Table__Cell">Bode 图</td><td class="Table__Cell">上图看不同频率下放大多少，下图看相位变化多少</td></tr><tr id="block-448d01f06c3981acaca5cd737deaeab5"><td class="Table__Cell">穿越频率</td><td class="Table__Cell">环路增益幅值穿过 1，即 0 dB 的频率。与闭环带宽相关，定义不同</td></tr><tr id="block-448d01f06c3981c5a83bf0151f13381f"><td class="Table__Cell">相位裕度 PM</td><td class="Table__Cell">常规负反馈分析中，在增益穿越处看相位离 −180° 还有多少。例如 −125° 对应 55°</td></tr><tr id="block-448d01f06c3981c49386c8d176e4d636"><td class="Table__Cell">SFRA</td><td class="Table__Cell">软件频率响应分析。注入小扰动并测量响应，用来检查模型与实际环路是否一致</td></tr><tr id="block-448d01f06c3981deaa76fe6a5249765e"><td class="Table__Cell">DCL</td><td class="Table__Cell">TI 数字控制库。看清具体函数的系数定义、积分状态和限幅形式后再代入参数</td></tr></table></div>
 <h3 id="heading-448d01f06c398192a5f1c2d35e00bc80" class="Heading Heading--3 "><a class="Anchor" href="#heading-448d01f06c398192a5f1c2d35e00bc80" aria-label="Anchor">#</a><span class="SemanticString">换一种功率级，控制器最后改什么？</span></h3><ul class="BulletedListWrapper">
-<li class="BulletedList "><strong>Buck / Boost</strong> 常用占空比调节。上文的前馈公式只适用于理想连续导通 Buck，Boost 需换成对应关系。</li><li class="BulletedList "><strong>PSFB</strong> 调同一座桥两条桥臂的相对相位。<strong>DAB 单移相控制 SPS</strong> 调两侧桥之间的相移，影响功率大小和方向。</li><li class="BulletedList "><strong>LLC / CLLC</strong> 常用调频 PFM。控制器输出可以是频率指令，换算成 TBPRD 前要确认工作区间和增益变化方向。</li></ul>
-<h2 id="heading-448d01f06c3981899090e49a01d39c16" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981899090e49a01d39c16" aria-label="Anchor">#</a><span class="SemanticString">08　保护为什么还要走另一条路？</span></h2><p class="Paragraph ">正常调节时，ADC 采样后由 CPU 算出下一次指令。快速过流保护可以由比较器子系统 CMPSS 将模拟信号与阈值比较，再通过 ePWM X-BAR 把事件送到数字比较 DC 或跳闸逻辑 TZ。配置正确时，硬件可以在控制程序下次执行前改变输出。</p><p class="Paragraph "><strong>CBC（逐周期跳闸）</strong> 可在配置的周期事件清除跳闸状态，故障仍在时可能再次触发。<strong>OST（一次性跳闸）</strong> 会锁存故障，需要明确清除。实际强制电平须结合驱动器有效极性确定。软件占空比限幅不能替代这条硬件保护路径。</p><h2 id="heading-448d01f06c39817a8006d1800a980819" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c39817a8006d1800a980819" aria-label="Anchor">#</a><span class="SemanticString">09　手册怎么查？</span></h2><p class="Paragraph ">查外设行为时使用 <a class="RichLink" href="https://www.ti.com/lit/pdf/spruj53" target="_blank" rel="noopener noreferrer">TI F28P55x 技术参考手册 SPRUJ53</a>。本页章节号按本地 Rev. D 版本整理。</p><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">想定位的问题</td><td class="Table__Cell">对照章节</td></tr><tr><td class="Table__Cell">哪个事件启动 ADC，什么时候能读结果？</td><td class="Table__Cell">第 15 章，15.3、15.4、15.7</td></tr><tr><td class="Table__Cell">周期、比较值与输出动作怎么配合？</td><td class="Table__Cell">第 19 章，19.4 至 19.7</td></tr><tr><td class="Table__Cell">如何在指定时间触发采样？</td><td class="Table__Cell">19.10 ET，结合 15.3 SOC</td></tr><tr><td class="Table__Cell">比较器故障怎样送到 PWM？</td><td class="Table__Cell">第 17 章，19.9、19.11、19.12</td></tr></table></div>
-<p class="Paragraph ">查算法实现时可读 <a class="RichLink" href="https://software-dl.ti.com/C2000/docs/software_guide/c2000ware/libraries.html" target="_blank" rel="noopener noreferrer">TI C2000Ware 控制库介绍</a>。外设时序和算法参数分开查，本文的 PI 系数为教学假设。</p><p class="Paragraph "><strong>自测</strong>　若 PWM 为 100 kHz，每两个周期才执行一次 PI，积分式中的控制周期是多少？若采样时刻不变，计算结束却比影子装载点晚，会出现什么现象？</p><p class="Paragraph "><strong>答案</strong>　控制周期是 20 µs。错过装载点时输出继续使用旧值，等下一次符合条件的装载事件才更新。</p>
+<li class="BulletedList " id="block-448d01f06c3981f5b3dbd7768dfa9efc"><strong>Buck / Boost</strong> 常用占空比调节。上文的前馈公式只适用于理想连续导通 Buck，Boost 需换成对应关系。</li><li class="BulletedList " id="block-448d01f06c3981a493c2d2ae3f55044f"><strong>PSFB</strong> 调同一座桥两条桥臂的相对相位。<strong>DAB 单移相控制 SPS</strong> 调两侧桥之间的相移，影响功率大小和方向。</li><li class="BulletedList " id="block-448d01f06c398185bc6cef04584590d8"><strong>LLC / CLLC</strong> 常用调频 PFM。控制器输出可以是频率指令，换算成 TBPRD 前要确认工作区间和增益变化方向。</li></ul>
+<h2 id="heading-448d01f06c3981899090e49a01d39c16" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981899090e49a01d39c16" aria-label="Anchor">#</a><span class="SemanticString">08　保护为什么还要走另一条路？</span></h2><p class="Paragraph " id="block-448d01f06c3981868e62cb662a6d3e06">正常调节时，ADC 采样后由 CPU 算出下一次指令。快速过流保护可以由比较器子系统 CMPSS 将模拟信号与阈值比较，再通过 ePWM X-BAR 把事件送到数字比较 DC 或跳闸逻辑 TZ。配置正确时，硬件可以在控制程序下次执行前改变输出。</p><p class="Paragraph " id="block-448d01f06c3981f4870bced32510f038"><strong>CBC（逐周期跳闸）</strong> 可在配置的周期事件清除跳闸状态，故障仍在时可能再次触发。<strong>OST（一次性跳闸）</strong> 会锁存故障，需要明确清除。实际强制电平须结合驱动器有效极性确定。软件占空比限幅不能替代这条硬件保护路径。</p><h2 id="heading-448d01f06c39817a8006d1800a980819" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c39817a8006d1800a980819" aria-label="Anchor">#</a><span class="SemanticString">09　手册怎么查？</span></h2><p class="Paragraph " id="block-448d01f06c3981d1a6cfe8bb0dace00f">查外设行为时使用 <a class="RichLink" href="https://www.ti.com/lit/pdf/spruj53" target="_blank" rel="noopener noreferrer">TI F28P55x 技术参考手册 SPRUJ53</a>。本页章节号按本地 Rev. D 版本整理。</p><div class="Table" id="block-448d01f06c39810d9a49fd87e0e0872f"><table class="Table__Simple" style="width: 100%"><tr id="block-448d01f06c39811daf74f41120f8fb81"><td class="Table__Cell">想定位的问题</td><td class="Table__Cell">对照章节</td></tr><tr id="block-448d01f06c398132977eecab3431a60c"><td class="Table__Cell">哪个事件启动 ADC，什么时候能读结果？</td><td class="Table__Cell">第 15 章，15.3、15.4、15.7</td></tr><tr id="block-448d01f06c3981de98bff4bb917de0f0"><td class="Table__Cell">周期、比较值与输出动作怎么配合？</td><td class="Table__Cell">第 19 章，19.4 至 19.7</td></tr><tr id="block-448d01f06c39815eaa52f7d1570151ad"><td class="Table__Cell">如何在指定时间触发采样？</td><td class="Table__Cell">19.10 ET，结合 15.3 SOC</td></tr><tr id="block-448d01f06c3981dd98f2d35b44e9e23a"><td class="Table__Cell">比较器故障怎样送到 PWM？</td><td class="Table__Cell">第 17 章，19.9、19.11、19.12</td></tr></table></div>
+<p class="Paragraph " id="block-448d01f06c39811e9af9ca5811adc14a">查算法实现时可读 <a class="RichLink" href="https://software-dl.ti.com/C2000/docs/software_guide/c2000ware/libraries.html" target="_blank" rel="noopener noreferrer">TI C2000Ware 控制库介绍</a>。外设时序和算法参数分开查，本文的 PI 系数为教学假设。</p><p class="Paragraph " id="block-448d01f06c39819c9a49cf78e1da2441"><strong>自测</strong>　若 PWM 为 100 kHz，每两个周期才执行一次 PI，积分式中的控制周期是多少？若采样时刻不变，计算结束却比影子装载点晚，会出现什么现象？</p><p class="Paragraph " id="block-448d01f06c39815eba12d9c012c088a2"><strong>答案</strong>　控制周期是 20 µs。错过装载点时输出继续使用旧值，等下一次符合条件的装载事件才更新。</p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-    <strong>同标签文章</strong>
-    
-      <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;直流变换器.html">直流变换器</a>
-    
-      <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;逆变器.html">逆变器</a>
-    
-  
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/电力电子拓扑.html">#电力电子拓扑</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+        <strong>同标签文章</strong>
+        
+          <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;直流变换器.html">直流变换器</a>
+        
+          <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;逆变器.html">逆变器</a>
+        
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/电力电子拓扑.html">#电力电子拓扑</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -653,9 +661,22 @@ cmpa_shadow = round(duty * (TBPRD + 1));</code></pre><ul class="BulletedListWrap
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -697,7 +718,7 @@ cmpa_shadow = round(duty * (TBPRD + 1));</code></pre><ul class="BulletedListWrap
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
 
@@ -707,11 +728,14 @@ cmpa_shadow = round(duty * (TBPRD + 1));</code></pre><ul class="BulletedListWrap
 
 
 
+<script defer src="..&#x2F;../assets/diagram-theme.js"></script>
+
+
 <script defer src="..&#x2F;../assets/wavedrom/json5.min.js"></script>
 
 
 <script defer src="..&#x2F;../assets/plotly/plotly-basic.min.js"></script>
-<script defer src="..&#x2F;../assets/plotly/signals.js"></script>
+<script defer src="..&#x2F;../assets/plotly/signals.js?v=theme2"></script>
 
 
 
@@ -721,7 +745,7 @@ cmpa_shadow = round(duty * (TBPRD + 1));</code></pre><ul class="BulletedListWrap
 
 
 
-<script defer src="..&#x2F;../assets/mermaid.js"></script>
+<script defer src="..&#x2F;../assets/mermaid.js?v=theme2"></script>
 
 
     <script defer src="..&#x2F;../assets/code-copy.js"></script>

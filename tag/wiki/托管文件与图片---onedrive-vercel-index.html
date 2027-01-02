@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -511,22 +508,23 @@
       <time datetime="2025-02-20T17:31:00+08:00">2025-02-20</time>
     
     
-      <a href="..&#x2F;../tag/wiki.html" class="ArticleItem__Tag tag tag-default">wiki</a>
+      
+        <span class="ArticleItem__Tag tag tag-default">wiki</span>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <h1 id="heading-47bd01f06c398345812c011606b23b9d" class="Heading Heading--1 "><a class="Anchor" href="#heading-47bd01f06c398345812c011606b23b9d" aria-label="Anchor">#</a><span class="SemanticString">托管文件与图片</span></h1><p class="Paragraph ">是，它可以做图床（或者文件网盘），你可以将它生成的文件直链嵌入到任何其他网站上。</p><p class="Paragraph ">下面的 GIF 就是个例子：</p><div class="Image Image--Normal"><figure><img src="https://drive.swo.moe/api?path=/%F0%9F%A5%9F%20Some%20test%20files/nyancat.gif&raw=true" alt="" loading="lazy" /></figure></div><p class="Paragraph ">你可以在文件列表或预览页面复制直链，或者按照下面的格式生成：</p><pre class="Code"><code class="language-plaintext">![nyan cat](https://drive.swo.moe/api?path=/%F0%9F%A5%9F%20Some%20test%20files/nyancat.gif&amp;raw=true)</code></pre><p class="Paragraph "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/features/multi-file-folder-download" target="_blank" rel="noopener noreferrer">多文件与文件夹下载</a></p><p class="Paragraph "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/features/search-for-files-and-folders" target="_blank" rel="noopener noreferrer">搜索文件与文件夹</a></p><p class="Paragraph ">On This Page</p><p class="Paragraph "><a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index-docs/blob/main/src/pages/docs/features/hosting-images-directly.zh.mdx" target="_blank" rel="noopener noreferrer">前往 GitHub 编辑此页</a></p>
+    <h1 id="heading-47bd01f06c398345812c011606b23b9d" class="Heading Heading--1 "><a class="Anchor" href="#heading-47bd01f06c398345812c011606b23b9d" aria-label="Anchor">#</a><span class="SemanticString">托管文件与图片</span></h1><p class="Paragraph " id="block-c00d01f06c398352910e814bd031a7d6">是，它可以做图床（或者文件网盘），你可以将它生成的文件直链嵌入到任何其他网站上。</p><p class="Paragraph " id="block-52dd01f06c398283842001ed1cb16874">下面的 GIF 就是个例子：</p><div class="Image Image--Normal" id="block-affd01f06c398282855d017d19b70d33"><figure><img src="https://drive.swo.moe/api?path=/%F0%9F%A5%9F%20Some%20test%20files/nyancat.gif&raw=true" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-10fd01f06c3983a388130187b36c9e70">你可以在文件列表或预览页面复制直链，或者按照下面的格式生成：</p><span id="block-040d01f06c398362904e81d5f2d8ae62"></span><pre class="Code"><code class="language-plaintext">![nyan cat](https://drive.swo.moe/api?path=/%F0%9F%A5%9F%20Some%20test%20files/nyancat.gif&amp;raw=true)</code></pre><p class="Paragraph " id="block-4a5d01f06c3983d7884181a40d471b7b"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/features/multi-file-folder-download" target="_blank" rel="noopener noreferrer">多文件与文件夹下载</a></p><p class="Paragraph " id="block-33bd01f06c398208bdc981bcafdbedea"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/features/search-for-files-and-folders" target="_blank" rel="noopener noreferrer">搜索文件与文件夹</a></p><p class="Paragraph " id="block-6e4d01f06c398284b23a010435c486ff">On This Page</p><p class="Paragraph " id="block-698d01f06c3983dcbf600123b28c27d0"><a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index-docs/blob/main/src/pages/docs/features/hosting-images-directly.zh.mdx" target="_blank" rel="noopener noreferrer">前往 GitHub 编辑此页</a></p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
-  
   
 </nav>
 <script>
@@ -540,9 +538,22 @@
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -584,9 +595,10 @@
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

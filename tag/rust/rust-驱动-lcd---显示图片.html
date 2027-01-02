@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -511,36 +508,40 @@
       <time datetime="2024-09-02T15:03:00+08:00">2024-09-02</time>
     
     
-      <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+      
+        <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+      
     
-      <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
+        <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <h1 id="heading-2e6d01f06c39839ba733811c8014eb2c" class="Heading Heading--1 "><a class="Anchor" href="#heading-2e6d01f06c39839ba733811c8014eb2c" aria-label="Anchor">#</a><span class="SemanticString">Rust 驱动 LCD - 显示图片</span></h1><p class="Paragraph "></p><p class="Paragraph ">一个 LCD 小游戏：<a class="RichLink" href="https://github.com/georgik/esp32-spooky-maze-game/blob/main/esp32-s3-usb-otg/src/main.rs" target="_blank" rel="noopener noreferrer">esp32-spooky-maze-game</a></p><ul class="BulletedListWrapper">
-<li class="BulletedList ">使用的是 <code>mipidsi::Builder::st7789</code>，需要修改为 <code>st7735s</code>，支持按键。</li><li class="BulletedList "><code>xtensa-esp32s3-none-elf non_std</code> 应用。</li></ul>
-<p class="Paragraph ">另外一个 LCD 项目样例： <a class="RichLink" href="https://github.com/georgik/esp32-rust-multi-target-template/blob/main/esp32-s3-usb-otg/src/main.rs" target="_blank" rel="noopener noreferrer">https://github.com/georgik/esp32-rust-multi-target-template/blob/main/esp32-s3-usb-otg/src/main.rs</a></p><p class="Paragraph ">ESP Display Interface with SPI and DMA： <a class="RichLink" href="https://github.com/georgik/esp-display-interface-spi-dma/blob/main/README.md" target="_blank" rel="noopener noreferrer">https://github.com/georgik/esp-display-interface-spi-dma/blob/main/README.md</a></p><p class="Paragraph ">参考文档：</p><ol class="NumberedListWrapper">
-<li class="NumberedList "><a class="RichLink" href="https://docs.espressif.com/projects/esp-iot-solution/en/latest/display/lcd/index.html" target="_blank" rel="noopener noreferrer">https://docs.espressif.com/projects/esp-iot-solution/en/latest/display/lcd/index.html</a></li><li class="NumberedList "><a class="RichLink" href="https://www.makerfabs.com/esp32-3-5-inch-tft-touch-capacitive-with-camera.html" target="_blank" rel="noopener noreferrer">https://www.makerfabs.com/esp32-3-5-inch-tft-touch-capacitive-with-camera.html</a></li></ol>
-<p class="Paragraph ">LCD 和 Touch 一般集成在一块屏幕上（部分 Touch 还支持固定的触摸按钮），所以 esp-idf 提供了 lcd_panel 对象来综合管理 LCD 和 Touch。</p><p class="Paragraph ">常用 LCD 接口：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">SPI：1 bit 数据线，LCD 需要支持 GRAM；</li><li class="BulletedList ">QSPI（Quad-SPI）：4 bit 数据线，LCD 或 MCU 需要支持 GRAM；</li><li class="BulletedList ">I80 或称 I8080（DBI）: 8/16 bit 数据线，基于 I80 总线协议， <code>LCD 需要支持 GRAM</code> ；</li><li class="BulletedList ">RGB（DPI）：8/16/18/24 bit 数据线，LCD 不需要支持 GRAM， <code>一般和 3线 SPI 共用</code> 。</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
-<li class="BulletedList ">Camera 一般也使用 RGB 接口，包含 HSYNC/VSYNC 信号，所以在 esp-idf 库中 module 为 lcd_camera.</li></ul>
+    <h1 id="heading-2e6d01f06c39839ba733811c8014eb2c" class="Heading Heading--1 "><a class="Anchor" href="#heading-2e6d01f06c39839ba733811c8014eb2c" aria-label="Anchor">#</a><span class="SemanticString">Rust 驱动 LCD - 显示图片</span></h1><p class="Paragraph " id="block-742d01f06c398264982281c8598939e0"></p><p class="Paragraph " id="block-cddd01f06c3982cdb7a601e2bf1183c4">一个 LCD 小游戏：<a class="RichLink" href="https://github.com/georgik/esp32-spooky-maze-game/blob/main/esp32-s3-usb-otg/src/main.rs" target="_blank" rel="noopener noreferrer">esp32-spooky-maze-game</a></p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-39bd01f06c39838180430184d70d7329">使用的是 <code>mipidsi::Builder::st7789</code>，需要修改为 <code>st7735s</code>，支持按键。</li><li class="BulletedList " id="block-e72d01f06c398317855001d764832c43"><code>xtensa-esp32s3-none-elf non_std</code> 应用。</li></ul>
+<p class="Paragraph " id="block-b5cd01f06c3982ba8f2b01fe655e20c5">另外一个 LCD 项目样例： <a class="RichLink" href="https://github.com/georgik/esp32-rust-multi-target-template/blob/main/esp32-s3-usb-otg/src/main.rs" target="_blank" rel="noopener noreferrer">https://github.com/georgik/esp32-rust-multi-target-template/blob/main/esp32-s3-usb-otg/src/main.rs</a></p><p class="Paragraph " id="block-bc2d01f06c398319a8b081eb8de23bd4">ESP Display Interface with SPI and DMA： <a class="RichLink" href="https://github.com/georgik/esp-display-interface-spi-dma/blob/main/README.md" target="_blank" rel="noopener noreferrer">https://github.com/georgik/esp-display-interface-spi-dma/blob/main/README.md</a></p><p class="Paragraph " id="block-f3fd01f06c39822d898001f2a1cd14dc">参考文档：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-1d7d01f06c3982a1836b01e6d4db8850"><a class="RichLink" href="https://docs.espressif.com/projects/esp-iot-solution/en/latest/display/lcd/index.html" target="_blank" rel="noopener noreferrer">https://docs.espressif.com/projects/esp-iot-solution/en/latest/display/lcd/index.html</a></li><li class="NumberedList " id="block-d78d01f06c39829d83470187db8f49a2"><a class="RichLink" href="https://www.makerfabs.com/esp32-3-5-inch-tft-touch-capacitive-with-camera.html" target="_blank" rel="noopener noreferrer">https://www.makerfabs.com/esp32-3-5-inch-tft-touch-capacitive-with-camera.html</a></li></ol>
+<p class="Paragraph " id="block-27cd01f06c398305aa39019674019fca">LCD 和 Touch 一般集成在一块屏幕上（部分 Touch 还支持固定的触摸按钮），所以 esp-idf 提供了 lcd_panel 对象来综合管理 LCD 和 Touch。</p><p class="Paragraph " id="block-642d01f06c398204a77a01ebc10f2271">常用 LCD 接口：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-cd8d01f06c3983518771011eac7c1b07">SPI：1 bit 数据线，LCD 需要支持 GRAM；</li><li class="BulletedList " id="block-e26d01f06c39825dbe71814a3bfde48b">QSPI（Quad-SPI）：4 bit 数据线，LCD 或 MCU 需要支持 GRAM；</li><li class="BulletedList " id="block-d95d01f06c3983459e9681ea00c336c5">I80 或称 I8080（DBI）: 8/16 bit 数据线，基于 I80 总线协议， <code>LCD 需要支持 GRAM</code> ；</li><li class="BulletedList " id="block-0e3d01f06c398297a668811cdd62ddb9">RGB（DPI）：8/16/18/24 bit 数据线，LCD 不需要支持 GRAM， <code>一般和 3线 SPI 共用</code> 。</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-06cd01f06c398267adc4011cc2ac643f">Camera 一般也使用 RGB 接口，包含 HSYNC/VSYNC 信号，所以在 esp-idf 库中 module 为 lcd_camera.</li></ul>
 </div>
-<li class="BulletedList ">MIPI-DSI：1/2/3/4 bit 串行接口，使用高速差分信号和 D-PHY 收发器（类似于 USB），目前只有 ESP32-P4 支持。属于传输速率最快的接口</li></ul>
-<p class="Paragraph "><a class="RichLink" href="https://docs.espressif.com/projects/esp-iot-solution/en/latest/display/lcd/lcd_guide.html" target="_blank" rel="noopener noreferrer">https://docs.espressif.com/projects/esp-iot-solution/en/latest/display/lcd/lcd_guide.html</a></p><div class="Image Image--Normal"><figure><img src="https://blog.opsnull.com/images/LCD/_Touch/2024-05-08_19-37-21_screenshot.png" alt="" loading="lazy" /></figure></div><div class="Image Image--Normal"><figure><img src="https://blog.opsnull.com/images/LCD/_Touch/2024-05-08_19-40-49_screenshot.png" alt="" loading="lazy" /></figure></div><p class="Paragraph "><a class="RichLink" href="https://github.com/espressif/esp-idf/tree/master/examples/peripherals/lcd" target="_blank" rel="noopener noreferrer">esp-idf/examples/peripherals/lcd/</a> 目录包含这些接口的 LCD 驱动：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">i2c_oled：一般是小型的 OLED LCD 屏幕使用 I2C；</li><li class="BulletedList ">i80_controller：Intel 8080 interfaced</li><li class="BulletedList ">mipi_dsi：最高效的串行接口；</li><li class="BulletedList ">rgb_panel</li><li class="BulletedList ">spi_lcd_touch</li><li class="BulletedList ">tjpgd ：JPEG 软解压库；</li></ul>
-<p class="Paragraph "><a class="RichLink" href="https://github.com/espressif/esp-iot-solution/tree/ce4c75dc/examples/display/lcd" target="_blank" rel="noopener noreferrer">esp-iot-solution/examples/display/lcd/</a> 目录也包含一些 LCD 例子：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">lcd_with_te</li><li class="BulletedList ">qspi_with_ram</li><li class="BulletedList ">qspi_without_ram</li><li class="BulletedList ">rgb_avoid_tearing</li><li class="BulletedList ">rgb_lcd_8bit</li></ul>
-<h2 id="heading-ccbd01f06c3983dbb8eb014569eb7801" class="Heading Heading--2 "><a class="Anchor" href="#heading-ccbd01f06c3983dbb8eb014569eb7801" aria-label="Anchor">#</a><span class="SemanticString">1 显示 raw 图片 <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/rust-esp32-lcd-picture/#%E6%98%BE%E7%A4%BA-raw-%E5%9B%BE%E7%89%87" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph ">raw 图片是指 RGB888/RGB565 等格式的图片。</p><p class="Paragraph ">像素格式主要分为 YUV 和 RGB 两种大类：</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">YUV422: 也称为 YCbCr：Y 亮度，U/Cb：蓝色浓度，V/Cr：红色浓度；</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
-<li class="BulletedList ">为了节省带宽 YUV frame 一般使用采样，如 YUV422 表示 2:1的水平取样，垂直完全采样；</li></ul>
+<li class="BulletedList " id="block-15dd01f06c3982ae84430194bfb7f201">MIPI-DSI：1/2/3/4 bit 串行接口，使用高速差分信号和 D-PHY 收发器（类似于 USB），目前只有 ESP32-P4 支持。属于传输速率最快的接口</li></ul>
+<p class="Paragraph " id="block-176d01f06c3982cfa49e81d9ca813d6e"><a class="RichLink" href="https://docs.espressif.com/projects/esp-iot-solution/en/latest/display/lcd/lcd_guide.html" target="_blank" rel="noopener noreferrer">https://docs.espressif.com/projects/esp-iot-solution/en/latest/display/lcd/lcd_guide.html</a></p><div class="Image Image--Normal" id="block-0f2d01f06c3982bd82c5812045a42ad6"><figure><img src="https://blog.opsnull.com/images/LCD/_Touch/2024-05-08_19-37-21_screenshot.png" alt="" loading="lazy" /></figure></div><div class="Image Image--Normal" id="block-f23d01f06c3982f39d0601b61b128f54"><figure><img src="https://blog.opsnull.com/images/LCD/_Touch/2024-05-08_19-40-49_screenshot.png" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-cb2d01f06c3983aba47b01c494e16c87"><a class="RichLink" href="https://github.com/espressif/esp-idf/tree/master/examples/peripherals/lcd" target="_blank" rel="noopener noreferrer">esp-idf/examples/peripherals/lcd/</a> 目录包含这些接口的 LCD 驱动：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-0cdd01f06c398372b2bf01ab8998b68e">i2c_oled：一般是小型的 OLED LCD 屏幕使用 I2C；</li><li class="BulletedList " id="block-61fd01f06c3983808be2813ad43c569a">i80_controller：Intel 8080 interfaced</li><li class="BulletedList " id="block-703d01f06c39823d847781ec723c4abc">mipi_dsi：最高效的串行接口；</li><li class="BulletedList " id="block-9bdd01f06c3983498fbc8139fb20a098">rgb_panel</li><li class="BulletedList " id="block-072d01f06c39829fb63981be3eb844a3">spi_lcd_touch</li><li class="BulletedList " id="block-86ad01f06c3982c39dbb012ccf32cc51">tjpgd ：JPEG 软解压库；</li></ul>
+<p class="Paragraph " id="block-b0cd01f06c3982f383e08127ad04d068"><a class="RichLink" href="https://github.com/espressif/esp-iot-solution/tree/ce4c75dc/examples/display/lcd" target="_blank" rel="noopener noreferrer">esp-iot-solution/examples/display/lcd/</a> 目录也包含一些 LCD 例子：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-92ed01f06c398331948c015f245d9e91">lcd_with_te</li><li class="BulletedList " id="block-553d01f06c39826ab64001d73f0369c6">qspi_with_ram</li><li class="BulletedList " id="block-e47d01f06c398397b77681063096d620">qspi_without_ram</li><li class="BulletedList " id="block-3ecd01f06c398358bdba01d9884ccf2e">rgb_avoid_tearing</li><li class="BulletedList " id="block-6f0d01f06c398209ac3f01ce0c260d3c">rgb_lcd_8bit</li></ul>
+<h2 id="heading-ccbd01f06c3983dbb8eb014569eb7801" class="Heading Heading--2 "><a class="Anchor" href="#heading-ccbd01f06c3983dbb8eb014569eb7801" aria-label="Anchor">#</a><span class="SemanticString">1 显示 raw 图片 <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/rust-esp32-lcd-picture/#%E6%98%BE%E7%A4%BA-raw-%E5%9B%BE%E7%89%87" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph " id="block-996d01f06c39830384f0819353bfa957">raw 图片是指 RGB888/RGB565 等格式的图片。</p><p class="Paragraph " id="block-9f3d01f06c398306b2688136c7b3d563">像素格式主要分为 YUV 和 RGB 两种大类：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-a4cd01f06c39836bbee981a1cc5ef6cb">YUV422: 也称为 YCbCr：Y 亮度，U/Cb：蓝色浓度，V/Cr：红色浓度；</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-747d01f06c3983379bd001085527e736">为了节省带宽 YUV frame 一般使用采样，如 YUV422 表示 2:1的水平取样，垂直完全采样；</li></ul>
 </div>
-<li class="NumberedList ">RGB888：也称 24-bit RGB，各使用 8bit 来表示 red/green/blue；</li><li class="NumberedList ">RGB666: 也称 18-bit RGB</li><li class="NumberedList ">RGB565：也称 16-bit RGB，5 bits for the red channel, 6 bits for the green channel, and 5 bits for the blue channel. 相比 RGB888，更节省资源；</li></ol>
-<p class="Paragraph ">YUV 和 RGB 之间可以相互转换。</p><p class="Paragraph ">LCD 一般使用 RGB 像素格式，而且是比较节省空间的 16-bit 的 RGB565 像素格式：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">camera 可以直接产生 RGB565 数据，可以直接在 LCD 显示；</li><li class="BulletedList ">bmp/png/jpeg 等图片格式，需要将像素转换为 RGB565 后才能供 LCD 显示；</li></ul>
-<p class="Paragraph ">需要将 JPEG 解码或 bmp 中的像素数据转换为 RGB888, RGB565 等格式的 raw picture 后，LCD 才能直接显示。</p><p class="Paragraph ">Copy</p><p class="Paragraph ">或者使用 LVGL 提供的在线转换工具：<a class="RichLink" href="https://lvgl.io/tools/imageconverter" target="_blank" rel="noopener noreferrer">https://lvgl.io/tools/imageconverter</a></p><div class="Image Image--Normal"><figure><img src="https://blog.opsnull.com/images/LCD/Touch/2024-05-07_23-36-32_screenshot.png" alt="" loading="lazy" /></figure></div><p class="Paragraph ">可以使用 OpenCV 库来显示 raw data picutre：</p><p class="Paragraph "></p><pre class="Code"><code class="language-python"># https://github.com/espressif/esp-idf/blob/master/examples/peripherals/jpeg/jpeg_decode/open_raw_picture.py
+<li class="NumberedList " id="block-492d01f06c398268a78d8185785e4f62">RGB888：也称 24-bit RGB，各使用 8bit 来表示 red/green/blue；</li><li class="NumberedList " id="block-b2dd01f06c3982a69bc201149b6560bb">RGB666: 也称 18-bit RGB</li><li class="NumberedList " id="block-58ed01f06c3983429cae818c571070b8">RGB565：也称 16-bit RGB，5 bits for the red channel, 6 bits for the green channel, and 5 bits for the blue channel. 相比 RGB888，更节省资源；</li></ol>
+<p class="Paragraph " id="block-0b0d01f06c398310bb3581d12820d0a8">YUV 和 RGB 之间可以相互转换。</p><p class="Paragraph " id="block-fced01f06c39830693a381dafa660b4e">LCD 一般使用 RGB 像素格式，而且是比较节省空间的 16-bit 的 RGB565 像素格式：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-480d01f06c398371ac9101a5ddcebfb2">camera 可以直接产生 RGB565 数据，可以直接在 LCD 显示；</li><li class="BulletedList " id="block-77ad01f06c3982aebd5501501c554534">bmp/png/jpeg 等图片格式，需要将像素转换为 RGB565 后才能供 LCD 显示；</li></ul>
+<p class="Paragraph " id="block-696d01f06c3983f192f70103072b0278">需要将 JPEG 解码或 bmp 中的像素数据转换为 RGB888, RGB565 等格式的 raw picture 后，LCD 才能直接显示。</p><p class="Paragraph " id="block-fd8d01f06c39823281098196e12e83c2">Copy</p><p class="Paragraph " id="block-b7ad01f06c3982e5929b0121e338405c">或者使用 LVGL 提供的在线转换工具：<a class="RichLink" href="https://lvgl.io/tools/imageconverter" target="_blank" rel="noopener noreferrer">https://lvgl.io/tools/imageconverter</a></p><div class="Image Image--Normal" id="block-5aed01f06c39839fbfe0819de0fa4efa"><figure><img src="https://blog.opsnull.com/images/LCD/Touch/2024-05-07_23-36-32_screenshot.png" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-357d01f06c39820f846d01cbb37b803d">可以使用 OpenCV 库来显示 raw data picutre：</p><p class="Paragraph " id="block-879d01f06c39824184600102cea99e66"></p><span id="block-e17d01f06c3983de8faa818555d4010e"></span><pre class="Code"><code class="language-python"># https://github.com/espressif/esp-idf/blob/master/examples/peripherals/jpeg/jpeg_decode/open_raw_picture.py
 
 # SPDX-FileCopyrightText: 2024 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Unlicense OR CC0-1.0
@@ -730,7 +731,7 @@ def main():  # type: () -&gt; None
 
 
 if __name__ == &#39;__main__&#39;:
-    main()</code></pre><h2 id="heading-2afd01f06c3982e29f4201ad18a9a362" class="Heading Heading--2 "><a class="Anchor" href="#heading-2afd01f06c3982e29f4201ad18a9a362" aria-label="Anchor">#</a><span class="SemanticString">2 显示 png 图片 <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/rust-esp32-lcd-picture/#%E6%98%BE%E7%A4%BA-png-%E5%9B%BE%E7%89%87" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph ">使用如下 python 代码将 png 图片转换为 raw RGB 565 format：</p><p class="Paragraph "></p><pre class="Code"><code class="language-python">#!/usr/bin/python
+    main()</code></pre><h2 id="heading-2afd01f06c3982e29f4201ad18a9a362" class="Heading Heading--2 "><a class="Anchor" href="#heading-2afd01f06c3982e29f4201ad18a9a362" aria-label="Anchor">#</a><span class="SemanticString">2 显示 png 图片 <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/rust-esp32-lcd-picture/#%E6%98%BE%E7%A4%BA-png-%E5%9B%BE%E7%89%87" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph " id="block-3fad01f06c3983cd98a701f13ec76e97">使用如下 python 代码将 png 图片转换为 raw RGB 565 format：</p><p class="Paragraph " id="block-b93d01f06c3982168eab017e2ea34e6f"></p><span id="block-ff6d01f06c3982ffa101810d9371f58f"></span><pre class="Code"><code class="language-python">#!/usr/bin/python
 
 import sys
 from PIL import Image
@@ -759,7 +760,7 @@ for i in range(0, len(pixels) - 1, pixelSize):
     pixels2 += chr(ord(pixels[i + 2]) &gt;&gt; 3 | (ord(pixels[i + 1]) &lt;&lt; 3 &amp; 0xe0))
     pixels2 += chr(ord(pixels[i]) &amp; 0xf8 | (ord(pixels[i + 1]) &gt;&gt; 5 &amp; 0x07))
 out.write(pixels2)
-out.close()</code></pre><h2 id="heading-876d01f06c3982c1974c01cd33cdca13" class="Heading Heading--2 "><a class="Anchor" href="#heading-876d01f06c3982c1974c01cd33cdca13" aria-label="Anchor">#</a><span class="SemanticString">3 显示 bmp 图片 <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/rust-esp32-lcd-picture/#%E6%98%BE%E7%A4%BA-bmp-%E5%9B%BE%E7%89%87" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph ">bmp 图片是未经压缩的像素 bit 文件，包含 header + 像素数据，不需要解压缩和转码，可以直接读取，转换为 RGB 565 格式：</p><p class="Paragraph "></p><pre class="Code"><code class="language-cplusplus">// https://github.com/Makerfabs/Project_Touch-Screen-Camera/blob/master/example/SD2TFT/SD2TFT.ino#L205
+out.close()</code></pre><h2 id="heading-876d01f06c3982c1974c01cd33cdca13" class="Heading Heading--2 "><a class="Anchor" href="#heading-876d01f06c3982c1974c01cd33cdca13" aria-label="Anchor">#</a><span class="SemanticString">3 显示 bmp 图片 <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/rust-esp32-lcd-picture/#%E6%98%BE%E7%A4%BA-bmp-%E5%9B%BE%E7%89%87" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph " id="block-801d01f06c398215adeb8117da6bd525">bmp 图片是未经压缩的像素 bit 文件，包含 header + 像素数据，不需要解压缩和转码，可以直接读取，转换为 RGB 565 格式：</p><p class="Paragraph " id="block-370d01f06c398390a80881012920c8f3"></p><span id="block-0b6d01f06c398330b58b0176f78a4d24"></span><pre class="Code"><code class="language-cplusplus">// https://github.com/Makerfabs/Project_Touch-Screen-Camera/blob/master/example/SD2TFT/SD2TFT.ino#L205
 
 int print_img(fs::FS &amp;fs, String filename)
 {
@@ -792,7 +793,7 @@ int print_img(fs::FS &amp;fs, String filename)
     f.close();
     SPI_OFF_SD;
     return 0;
-}</code></pre><h2 id="heading-97ad01f06c3983e4b810817ed36d03d5" class="Heading Heading--2 "><a class="Anchor" href="#heading-97ad01f06c3983e4b810817ed36d03d5" aria-label="Anchor">#</a><span class="SemanticString">4 显示 jpeg 图片 <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/rust-esp32-lcd-picture/#%E6%98%BE%E7%A4%BA-jpeg-%E5%9B%BE%E7%89%87" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph ">JPEG 是压缩图片格式，在 LCD 显示前需要先对其进行解压缩和解码，转换为 LCD 上显示的 RGB 像素数据（raw picture），如 JPEG_RAW_TYPE_RGB565_BE：</p><p class="Paragraph "></p><pre class="Code"><code class="language-c">// https://github.com/espressif/esp-box/blob/master/examples/usb_camera_lcd_display/main/main.c#L56
+}</code></pre><h2 id="heading-97ad01f06c3983e4b810817ed36d03d5" class="Heading Heading--2 "><a class="Anchor" href="#heading-97ad01f06c3983e4b810817ed36d03d5" aria-label="Anchor">#</a><span class="SemanticString">4 显示 jpeg 图片 <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/rust-esp32-lcd-picture/#%E6%98%BE%E7%A4%BA-jpeg-%E5%9B%BE%E7%89%87" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph " id="block-34fd01f06c3983429f0d8109ace89265">JPEG 是压缩图片格式，在 LCD 显示前需要先对其进行解压缩和解码，转换为 LCD 上显示的 RGB 像素数据（raw picture），如 JPEG_RAW_TYPE_RGB565_BE：</p><p class="Paragraph " id="block-0dad01f06c39827a8c15818c61fd71f4"></p><span id="block-bfcd01f06c398351bb950115fc10b29b"></span><pre class="Code"><code class="language-c">// https://github.com/espressif/esp-box/blob/master/examples/usb_camera_lcd_display/main/main.c#L56
 
 // 将 JPEG 解码为 JPEG_RAW_TYPE_RGB565_BE 输出格式
 static jpeg_error_t esp_jpeg_decoder_one_picture(uint8_t *input_buf, int len, uint8_t *output_buf)
@@ -876,9 +877,9 @@ static void camera_frame_cb(uvc_frame_t *frame, void *ptr)
     esp_jpeg_decoder_one_picture((uint8_t *)frame-&gt;data, frame-&gt;data_bytes, jpg_frame_buf); // 解码 JPEG
     _camera_display(jpg_frame_buf); // 显示
     vTaskDelay(pdMS_TO_TICKS(1));
-}</code></pre><p class="Paragraph ">上面代码使用的 esp_jpeg <code>软件解码库</code> <a class="RichLink" href="https://github.com/espressif/idf-extra-components/tree/master/esp_jpeg" target="_blank" rel="noopener noreferrer">JPEG Decoder: TJpgDec -Tiny JPEG Decompressor</a></p><ul class="BulletedListWrapper">
-<li class="BulletedList ">Output Pixel Format: RGB888, RGB565</li><li class="BulletedList ">Scaling Ratio: 1/1, 1/2, 1/4 or 1/8 Selectable on Decompression</li></ul>
-<p class="Paragraph ">另一个 <a class="RichLink" href="https://github.com/espressif/esp-idf/tree/master/examples/peripherals/lcd/tjpgd" target="_blank" rel="noopener noreferrer">LCD tjpgd example</a>：This example shows how to decode a jpeg image and display it on an SPI-interfaced LCD, and rotates the image periodically.</p><p class="Paragraph "></p><pre class="Code"><code class="language-c">// https://github.com/espressif/esp-idf/blob/master/examples/peripherals/lcd/tjpgd/main/decode_image.c
+}</code></pre><p class="Paragraph " id="block-4d3d01f06c3982f29a0881e26b77fc21">上面代码使用的 esp_jpeg <code>软件解码库</code> <a class="RichLink" href="https://github.com/espressif/idf-extra-components/tree/master/esp_jpeg" target="_blank" rel="noopener noreferrer">JPEG Decoder: TJpgDec -Tiny JPEG Decompressor</a></p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-e1fd01f06c3983e686478163369d5b0d">Output Pixel Format: RGB888, RGB565</li><li class="BulletedList " id="block-017d01f06c3983b09e43013a7ae7489d">Scaling Ratio: 1/1, 1/2, 1/4 or 1/8 Selectable on Decompression</li></ul>
+<p class="Paragraph " id="block-958d01f06c39839aa5f701e47306fa03">另一个 <a class="RichLink" href="https://github.com/espressif/esp-idf/tree/master/examples/peripherals/lcd/tjpgd" target="_blank" rel="noopener noreferrer">LCD tjpgd example</a>：This example shows how to decode a jpeg image and display it on an SPI-interfaced LCD, and rotates the image periodically.</p><p class="Paragraph " id="block-62dd01f06c398268b14b019d0c40d06c"></p><span id="block-04ad01f06c3982d4a35881fa49761523"></span><pre class="Code"><code class="language-c">// https://github.com/espressif/esp-idf/blob/master/examples/peripherals/lcd/tjpgd/main/decode_image.c
 
 //Decode the embedded image into pixel lines that can be used with the rest of the logic.
 esp_err_t decode_image(uint16_t **pixels)
@@ -916,7 +917,7 @@ err:
         free(*pixels);
     }
     return ret;
-}</code></pre><p class="Paragraph ">对于 JPEG 解码生成的可以 LCD 显示的 RGB888, RGB565 等格式的 raw picture， 可以使用 OpenCV 库来显示：</p><p class="Paragraph "></p><pre class="Code"><code class="language-python"># https://github.com/espressif/esp-idf/blob/master/examples/peripherals/jpeg/jpeg_decode/open_raw_picture.py
+}</code></pre><p class="Paragraph " id="block-70dd01f06c3983288624817e6c1a67e1">对于 JPEG 解码生成的可以 LCD 显示的 RGB888, RGB565 等格式的 raw picture， 可以使用 OpenCV 库来显示：</p><p class="Paragraph " id="block-654d01f06c398318a69e811678c2a5a4"></p><span id="block-d68d01f06c398375877c013bb816f3f1"></span><pre class="Code"><code class="language-python"># https://github.com/espressif/esp-idf/blob/master/examples/peripherals/jpeg/jpeg_decode/open_raw_picture.py
 
 # SPDX-FileCopyrightText: 2024 Espressif Systems (Shanghai) CO LTD
 # SPDX-License-Identifier: Unlicense OR CC0-1.0
@@ -1106,14 +1107,14 @@ def main():  # type: () -&gt; None
 
 
 if __name__ == &#39;__main__&#39;:
-    main()</code></pre><p class="Paragraph ">除了软件解码外，esp32p4(目前只有该信号 MCU 支持) 也提供了 JPEG 的硬件编码和解码： <a class="RichLink" href="https://docs.espressif.com/projects/esp-idf/en/latest/esp32p4/api-reference/peripherals/jpeg.html" target="_blank" rel="noopener noreferrer">https://docs.espressif.com/projects/esp-idf/en/latest/esp32p4/api-reference/peripherals/jpeg.html</a></p><ol class="NumberedListWrapper">
-<li class="NumberedList "><a class="RichLink" href="https://github.com/espressif/esp-idf/blob/master/examples/peripherals/jpeg/jpeg_decode/README.md" target="_blank" rel="noopener noreferrer">硬件 jpeg decode</a> （*.jpg -&gt; *.rgb，如 RGB888, RGB565）</li><li class="NumberedList "><a class="RichLink" href="https://github.com/espressif/esp-idf/blob/master/examples/peripherals/jpeg/jpeg_encode/README.md" target="_blank" rel="noopener noreferrer">硬件 jpeg encode</a> (*.rgb -&gt; *.jpg)</li></ol>
-<p class="Paragraph ">对应的 ESP32 JPEG 硬件 codec engine driver： <a class="RichLink" href="https://github.com/espressif/esp-idf/tree/master/components/esp_driver_jpeg" target="_blank" rel="noopener noreferrer">https://github.com/espressif/esp-idf/tree/master/components/esp_driver_jpeg</a></p><p class="Paragraph ">其他 jpeg encode：</p><ol class="NumberedListWrapper">
-<li class="NumberedList "><a class="RichLink" href="https://github.com/bitbank2/JPEGENC" target="_blank" rel="noopener noreferrer">https://github.com/bitbank2/JPEGENC</a></li><li class="NumberedList "><a class="RichLink" href="https://github.com/tobozo/ESP32-Raytracer/tree/master" target="_blank" rel="noopener noreferrer">https://github.com/tobozo/ESP32-Raytracer/tree/master</a></li><li class="NumberedList "><a class="RichLink" href="https://github.com/espressif/esp-adf-libs/blob/master/esp_codec/include/codec/esp_jpeg_enc.h" target="_blank" rel="noopener noreferrer">https://github.com/espressif/esp-adf-libs/blob/master/esp_codec/include/codec/esp_jpeg_enc.h</a></li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
-<li class="BulletedList ">没有提供 C 源代码，只提供了头文件和 lib 库；</li></ul>
+    main()</code></pre><p class="Paragraph " id="block-807d01f06c3983978acf81800012eb8c">除了软件解码外，esp32p4(目前只有该信号 MCU 支持) 也提供了 JPEG 的硬件编码和解码： <a class="RichLink" href="https://docs.espressif.com/projects/esp-idf/en/latest/esp32p4/api-reference/peripherals/jpeg.html" target="_blank" rel="noopener noreferrer">https://docs.espressif.com/projects/esp-idf/en/latest/esp32p4/api-reference/peripherals/jpeg.html</a></p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-655d01f06c398245b9f6015e335a005f"><a class="RichLink" href="https://github.com/espressif/esp-idf/blob/master/examples/peripherals/jpeg/jpeg_decode/README.md" target="_blank" rel="noopener noreferrer">硬件 jpeg decode</a> （*.jpg -&gt; *.rgb，如 RGB888, RGB565）</li><li class="NumberedList " id="block-601d01f06c3983baaf2781e1c36b6726"><a class="RichLink" href="https://github.com/espressif/esp-idf/blob/master/examples/peripherals/jpeg/jpeg_encode/README.md" target="_blank" rel="noopener noreferrer">硬件 jpeg encode</a> (*.rgb -&gt; *.jpg)</li></ol>
+<p class="Paragraph " id="block-925d01f06c39833d8c7981dd88213e0f">对应的 ESP32 JPEG 硬件 codec engine driver： <a class="RichLink" href="https://github.com/espressif/esp-idf/tree/master/components/esp_driver_jpeg" target="_blank" rel="noopener noreferrer">https://github.com/espressif/esp-idf/tree/master/components/esp_driver_jpeg</a></p><p class="Paragraph " id="block-985d01f06c3983a186fb815a2aed6c51">其他 jpeg encode：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-157d01f06c39833bb5ff81fc64c23e9e"><a class="RichLink" href="https://github.com/bitbank2/JPEGENC" target="_blank" rel="noopener noreferrer">https://github.com/bitbank2/JPEGENC</a></li><li class="NumberedList " id="block-ceed01f06c3982f0939c01db68fe03a5"><a class="RichLink" href="https://github.com/tobozo/ESP32-Raytracer/tree/master" target="_blank" rel="noopener noreferrer">https://github.com/tobozo/ESP32-Raytracer/tree/master</a></li><li class="NumberedList " id="block-05ad01f06c398398b842811a5fea5b8d"><a class="RichLink" href="https://github.com/espressif/esp-adf-libs/blob/master/esp_codec/include/codec/esp_jpeg_enc.h" target="_blank" rel="noopener noreferrer">https://github.com/espressif/esp-adf-libs/blob/master/esp_codec/include/codec/esp_jpeg_enc.h</a></li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-647d01f06c3982049cbe0152ec2db81a">没有提供 C 源代码，只提供了头文件和 lib 库；</li></ul>
 </div>
 </ol>
-<h2 id="heading-70cd01f06c3983e68e7501ad5eca62a1" class="Heading Heading--2 "><a class="Anchor" href="#heading-70cd01f06c3983e68e7501ad5eca62a1" aria-label="Anchor">#</a><span class="SemanticString">5 显示 gif 图片 <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/rust-esp32-lcd-picture/#%E6%98%BE%E7%A4%BA-gif-%E5%9B%BE%E7%89%87" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph ">使用 Rust tinygif 库和系统定时器来显示 GIF 图片：</p><p class="Paragraph "></p><pre class="Code"><code class="language-rust">// https://github.com/MabezDev/mkey/blob/main/firmware/src/main.rs
+<h2 id="heading-70cd01f06c3983e68e7501ad5eca62a1" class="Heading Heading--2 "><a class="Anchor" href="#heading-70cd01f06c3983e68e7501ad5eca62a1" aria-label="Anchor">#</a><span class="SemanticString">5 显示 gif 图片 <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/rust-esp32-lcd-picture/#%E6%98%BE%E7%A4%BA-gif-%E5%9B%BE%E7%89%87" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph " id="block-82ed01f06c398307bb78016d1a9fbd2b">使用 Rust tinygif 库和系统定时器来显示 GIF 图片：</p><p class="Paragraph " id="block-8f8d01f06c39833881d5812425590d55"></p><span id="block-4e6d01f06c3982d89b9f01e0f4517f86"></span><pre class="Code"><code class="language-rust">// https://github.com/MabezDev/mkey/blob/main/firmware/src/main.rs
 let image =
         tinygif::Gif::&lt;Rgb565&gt;::from_slice(include_bytes!(&quot;../Ferris-240x240.gif&quot;)).unwrap();
     let mut start = SystemTimer::now();
@@ -1154,39 +1155,48 @@ let image =
                 frames = 0;
             }
         }
-    }</code></pre><h2 id="heading-a03d01f06c3983bcb0f981005173d3b3" class="Heading Heading--2 "><a class="Anchor" href="#heading-a03d01f06c3983bcb0f981005173d3b3" aria-label="Anchor">#</a><span class="SemanticString">6 使用 LVGL 显示图片 <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/rust-esp32-lcd-picture/#%E4%BD%BF%E7%94%A8-lvgl-%E6%98%BE%E7%A4%BA%E5%9B%BE%E7%89%87" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph "><a class="RichLink" href="https://docs.lvgl.io/8.2/widgets/core/img.html" target="_blank" rel="noopener noreferrer">https://docs.lvgl.io/8.2/widgets/core/img.html</a></p><p class="Paragraph ">Images are the basic object to display images from flash (as arrays) or from files. Images can display symbols (LV_SYMBOL_…) too.</p><p class="Paragraph ">Using the Image decoder interface custom image formats can be supported as well.</p><p class="Paragraph ">Image source：To provide maximum flexibility, the source of the image can be:</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">a variable in code (a C array with the pixels).</li><li class="NumberedList ">a file stored externally (e.g. on an SD card).</li><li class="NumberedList ">a text with Symbols.</li></ol>
-<p class="Paragraph ">To set the source of an image, use <code>lv_img_set_src(img, src).</code></p><p class="Paragraph ">To generate a pixel array from a PNG, JPG or BMP image, use the Online image converter tool and set the converted image with its pointer: <code>lv_img_set_src(img1, &amp;converted_img_var)</code>; To make the variable visible in the C file, you need to declare it with LV_IMG_DECLARE(converted_img_var).</p><p class="Paragraph ">To use external files, you also need to convert the image files using the online converter tool but now you should select the binary output format. You also need to use LVGL’s file system module and register a driver with some functions for the basic file operation. Go to the File system to learn more. To set an image sourced from a file, use lv_img_set_src(img, “S:folder1/my_img.bin”).</p><p class="Paragraph ">You can also set a symbol similarly to Labels. In this case, the image will be rendered as text according to the font specified in the style. It enables to use of light-weight monochrome “letters” instead of real images. You can set symbol like lv_img_set_src(img1, LV_SYMBOL_OK).</p><h2 id="heading-5dcd01f06c39835c80ae81ed3e026085" class="Heading Heading--2 "><a class="Anchor" href="#heading-5dcd01f06c39835c80ae81ed3e026085" aria-label="Anchor">#</a><span class="SemanticString">7 使用 embeded-graphics 显示图片 <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/rust-esp32-lcd-picture/#%E4%BD%BF%E7%94%A8-embeded-graphics-%E6%98%BE%E7%A4%BA%E5%9B%BE%E7%89%87" target="_blank" rel="noopener noreferrer">#</a></span></h2><h2 id="heading-f9fd01f06c39829d800a01b7d3481d51" class="Heading Heading--2 "><a class="Anchor" href="#heading-f9fd01f06c39829d800a01b7d3481d51" aria-label="Anchor">#</a><span class="SemanticString">8 使用 slint 显示图片 <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/rust-esp32-lcd-picture/#%E4%BD%BF%E7%94%A8-slint-%E6%98%BE%E7%A4%BA%E5%9B%BE%E7%89%87" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph ">使用 image crate 可以将各种照片转换称 RGBA8 格式:</p><p class="Paragraph "></p><pre class="Code"><code class="language-rust">let mut cat_image = image::open(&quot;cat.png&quot;).expect(&quot;Error loading cat image&quot;).into_rgba8();</code></pre><p class="Paragraph ">Integration with OpenCV #2480: <a class="RichLink" href="https://github.com/slint-ui/slint/discussions/2480" target="_blank" rel="noopener noreferrer">https://github.com/slint-ui/slint/discussions/2480</a></p><p class="Paragraph ">You would basically need to convert the pixel into <code>SharedPixelBuffer</code> and use the <code>slint::Image</code> constructor to convert it to an image. Then you can use <code>a property</code> to pass that image to the slint view.</p><p class="Paragraph "></p><pre class="Code"><code class="language-rust">export component View {
+    }</code></pre><h2 id="heading-a03d01f06c3983bcb0f981005173d3b3" class="Heading Heading--2 "><a class="Anchor" href="#heading-a03d01f06c3983bcb0f981005173d3b3" aria-label="Anchor">#</a><span class="SemanticString">6 使用 LVGL 显示图片 <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/rust-esp32-lcd-picture/#%E4%BD%BF%E7%94%A8-lvgl-%E6%98%BE%E7%A4%BA%E5%9B%BE%E7%89%87" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph " id="block-088d01f06c398375b554819ce2048695"><a class="RichLink" href="https://docs.lvgl.io/8.2/widgets/core/img.html" target="_blank" rel="noopener noreferrer">https://docs.lvgl.io/8.2/widgets/core/img.html</a></p><p class="Paragraph " id="block-4bbd01f06c39832692ac01064a58784d">Images are the basic object to display images from flash (as arrays) or from files. Images can display symbols (LV_SYMBOL_…) too.</p><p class="Paragraph " id="block-2ebd01f06c39829f883681f09d9fb033">Using the Image decoder interface custom image formats can be supported as well.</p><p class="Paragraph " id="block-9fcd01f06c3983a3acec81b7cd32fcd5">Image source：To provide maximum flexibility, the source of the image can be:</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-5ccd01f06c3983c080bf01def3c3e2f1">a variable in code (a C array with the pixels).</li><li class="NumberedList " id="block-4b3d01f06c3983929dde8106058e02d8">a file stored externally (e.g. on an SD card).</li><li class="NumberedList " id="block-bffd01f06c3982fea6a401a869691806">a text with Symbols.</li></ol>
+<p class="Paragraph " id="block-29ed01f06c398351a08081098d3c96e4">To set the source of an image, use <code>lv_img_set_src(img, src).</code></p><p class="Paragraph " id="block-074d01f06c3983ed9d5101a9f7937374">To generate a pixel array from a PNG, JPG or BMP image, use the Online image converter tool and set the converted image with its pointer: <code>lv_img_set_src(img1, &amp;converted_img_var)</code>; To make the variable visible in the C file, you need to declare it with LV_IMG_DECLARE(converted_img_var).</p><p class="Paragraph " id="block-103d01f06c398217b05c81f217e6562d">To use external files, you also need to convert the image files using the online converter tool but now you should select the binary output format. You also need to use LVGL’s file system module and register a driver with some functions for the basic file operation. Go to the File system to learn more. To set an image sourced from a file, use lv_img_set_src(img, “S:folder1/my_img.bin”).</p><p class="Paragraph " id="block-286d01f06c39823a90b701ee69dc8012">You can also set a symbol similarly to Labels. In this case, the image will be rendered as text according to the font specified in the style. It enables to use of light-weight monochrome “letters” instead of real images. You can set symbol like lv_img_set_src(img1, LV_SYMBOL_OK).</p><h2 id="heading-5dcd01f06c39835c80ae81ed3e026085" class="Heading Heading--2 "><a class="Anchor" href="#heading-5dcd01f06c39835c80ae81ed3e026085" aria-label="Anchor">#</a><span class="SemanticString">7 使用 embeded-graphics 显示图片 <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/rust-esp32-lcd-picture/#%E4%BD%BF%E7%94%A8-embeded-graphics-%E6%98%BE%E7%A4%BA%E5%9B%BE%E7%89%87" target="_blank" rel="noopener noreferrer">#</a></span></h2><h2 id="heading-f9fd01f06c39829d800a01b7d3481d51" class="Heading Heading--2 "><a class="Anchor" href="#heading-f9fd01f06c39829d800a01b7d3481d51" aria-label="Anchor">#</a><span class="SemanticString">8 使用 slint 显示图片 <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/rust-esp32-lcd-picture/#%E4%BD%BF%E7%94%A8-slint-%E6%98%BE%E7%A4%BA%E5%9B%BE%E7%89%87" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph " id="block-53ad01f06c39839eacb18150614b896a">使用 image crate 可以将各种照片转换称 RGBA8 格式:</p><p class="Paragraph " id="block-bf2d01f06c398212898a01b0bec37a03"></p><span id="block-6afd01f06c39837fad9f016202af1856"></span><pre class="Code"><code class="language-rust">let mut cat_image = image::open(&quot;cat.png&quot;).expect(&quot;Error loading cat image&quot;).into_rgba8();</code></pre><p class="Paragraph " id="block-fa7d01f06c3982cca1990139c7ba473c">Integration with OpenCV #2480: <a class="RichLink" href="https://github.com/slint-ui/slint/discussions/2480" target="_blank" rel="noopener noreferrer">https://github.com/slint-ui/slint/discussions/2480</a></p><p class="Paragraph " id="block-9bad01f06c398260a9f581919ec78563">You would basically need to convert the pixel into <code>SharedPixelBuffer</code> and use the <code>slint::Image</code> constructor to convert it to an image. Then you can use <code>a property</code> to pass that image to the slint view.</p><p class="Paragraph " id="block-221d01f06c39839595b3816b72e02007"></p><span id="block-29bd01f06c3982579ff00193ea66cd5c"></span><pre class="Code"><code class="language-rust">export component View {
    in property &lt;image&gt; img &lt;=&gt; i.source;
    i := Image { }
-}</code></pre><p class="Paragraph ">参考:</p><ol class="NumberedListWrapper">
-<li class="NumberedList "><a class="RichLink" href="https://github.com/opsnull/rust-slint-opencv" target="_blank" rel="noopener noreferrer">https://github.com/opsnull/rust-slint-opencv</a></li><li class="NumberedList "><a class="RichLink" href="https://releases.slint.dev/1.5.1/docs/rust/slint/struct.image" target="_blank" rel="noopener noreferrer">https://releases.slint.dev/1.5.1/docs/rust/slint/struct.image</a></li></ol>
-<p class="Paragraph ">LCD 播放视频是通过连续播放静态图片来实现的，每张图片为一个 frame，播放图片的速率为 FPS。</p><p class="Paragraph ">影响 LCD FPS 快慢的因素：</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">rendering：处理器生成一帧数据 image 数据的过程；</li><li class="NumberedList ">transmission：处理其通过物理接口发送给 LCD 的速率，称为 interface frame rate；</li><li class="NumberedList ">display：LCD 显示一帧图片的速率，称为 screen refresh rate；</li></ol>
-<p class="Paragraph ">interface 和 screen refresh rate 的关系：</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">For LCDs with SPI/I80 interfaces, the screen refresh rate is determined by the <code>LCD driver IC</code> and can typically be set by sending specific commands, such as the ST7789 command FRCTRL2 (C6h).</li><li class="NumberedList ">For LCDs with RGB interfaces, the screen refresh rate is determined by <code>the main controller</code> and is <code>equivalent to</code> the interface frame rate.</li></ol>
-<p class="Paragraph ">RGB 接口是微控制器 driver 控制的数据发送&amp;传输；</p><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="1"><a href="#heading-2e6d01f06c39839ba733811c8014eb2c">Rust 驱动 LCD - 显示图片</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-ccbd01f06c3983dbb8eb014569eb7801">1 显示 raw 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-2afd01f06c3982e29f4201ad18a9a362">2 显示 png 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-876d01f06c3982c1974c01cd33cdca13">3 显示 bmp 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-97ad01f06c3983e4b810817ed36d03d5">4 显示 jpeg 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-70cd01f06c3983e68e7501ad5eca62a1">5 显示 gif 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-a03d01f06c3983bcb0f981005173d3b3">6 使用 LVGL 显示图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-5dcd01f06c39835c80ae81ed3e026085">7 使用 embeded-graphics 显示图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-f9fd01f06c39829d800a01b7d3481d51">8 使用 slint 显示图片 #</a></div></details></aside>
+}</code></pre><p class="Paragraph " id="block-bb9d01f06c3982e7b54c01c76cdf902b">参考:</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-295d01f06c3982df8d8201e043daf6ad"><a class="RichLink" href="https://github.com/opsnull/rust-slint-opencv" target="_blank" rel="noopener noreferrer">https://github.com/opsnull/rust-slint-opencv</a></li><li class="NumberedList " id="block-cebd01f06c3983bfbd76810bf0ae6fc0"><a class="RichLink" href="https://releases.slint.dev/1.5.1/docs/rust/slint/struct.image" target="_blank" rel="noopener noreferrer">https://releases.slint.dev/1.5.1/docs/rust/slint/struct.image</a></li></ol>
+<p class="Paragraph " id="block-b95d01f06c3982b8840b811c691ded09">LCD 播放视频是通过连续播放静态图片来实现的，每张图片为一个 frame，播放图片的速率为 FPS。</p><p class="Paragraph " id="block-819d01f06c3983cea0ee8164f9167a22">影响 LCD FPS 快慢的因素：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-c78d01f06c39827ba3dd8120f1e1bb6a">rendering：处理器生成一帧数据 image 数据的过程；</li><li class="NumberedList " id="block-96ad01f06c398221859701af9fd95c4f">transmission：处理其通过物理接口发送给 LCD 的速率，称为 interface frame rate；</li><li class="NumberedList " id="block-c24d01f06c3983229350814f86f9ff44">display：LCD 显示一帧图片的速率，称为 screen refresh rate；</li></ol>
+<p class="Paragraph " id="block-986d01f06c3983cdad8801158e3589b9">interface 和 screen refresh rate 的关系：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-d2fd01f06c398378b29981f7d8f00e68">For LCDs with SPI/I80 interfaces, the screen refresh rate is determined by the <code>LCD driver IC</code> and can typically be set by sending specific commands, such as the ST7789 command FRCTRL2 (C6h).</li><li class="NumberedList " id="block-d29d01f06c39820f9add81fc701a6bd4">For LCDs with RGB interfaces, the screen refresh rate is determined by <code>the main controller</code> and is <code>equivalent to</code> the interface frame rate.</li></ol>
+<p class="Paragraph " id="block-868d01f06c39825dace601d6ae603c50">RGB 接口是微控制器 driver 控制的数据发送&amp;传输；</p><p class="Paragraph " id="block-1edd01f06c398365bff58115971eab5b"></p><span id="block-b3ad01f06c3982efbd96816333913750"></span><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="1"><a href="#heading-2e6d01f06c39839ba733811c8014eb2c">Rust 驱动 LCD - 显示图片</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-ccbd01f06c3983dbb8eb014569eb7801">1 显示 raw 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-2afd01f06c3982e29f4201ad18a9a362">2 显示 png 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-876d01f06c3982c1974c01cd33cdca13">3 显示 bmp 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-97ad01f06c3983e4b810817ed36d03d5">4 显示 jpeg 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-70cd01f06c3983e68e7501ad5eca62a1">5 显示 gif 图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-a03d01f06c3983bcb0f981005173d3b3">6 使用 LVGL 显示图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-5dcd01f06c39835c80ae81ed3e026085">7 使用 embeded-graphics 显示图片 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-f9fd01f06c39829d800a01b7d3481d51">8 使用 slint 显示图片 #</a></div></details></aside>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-    <strong>同标签文章</strong>
-    
-      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
-    
-  
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/rust.html">#Rust</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+        <strong>同标签文章</strong>
+        
+          <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
+        
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/rust.html">#Rust</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -1200,9 +1210,22 @@ let image =
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -1244,9 +1267,10 @@ let image =
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

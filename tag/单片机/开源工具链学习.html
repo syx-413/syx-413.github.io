@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -511,44 +508,48 @@
       <time datetime="2025-09-26T21:13:00+08:00">2025-09-26</time>
     
     
-      <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
+        <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
     
-      <a href="..&#x2F;../tag/vhdl.html" class="ArticleItem__Tag tag tag-blue">VHDL</a>
+      
+        <a href="..&#x2F;../tag/vhdl.html" class="ArticleItem__Tag tag tag-blue">VHDL</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <p class="Paragraph "></p><p class="Paragraph ">https://github.com/YosysHQ/oss-cad-suite-build?tab=readme-ov-file#installation</p><h1 id="heading-837d01f06c39837784020123da0ad744" class="Heading Heading--1 "><a class="Anchor" href="#heading-837d01f06c39837784020123da0ad744" aria-label="Anchor">#</a><span class="SemanticString">OSS CAD Suite</span></h1><h2 id="heading-d7dd01f06c398245978b81f381484353" class="Heading Heading--2 "><a class="Anchor" href="#heading-d7dd01f06c398245978b81f381484353" aria-label="Anchor">#</a><span class="SemanticString">Introduction</span></h2><p class="Paragraph ">OSS CAD Suite is a binary software distribution for a number of <a class="RichLink" href="https://en.wikipedia.org/wiki/Open-source_software" target="_blank" rel="noopener noreferrer">open source software</a> used in digital logic design.
-You will find tools for RTL synthesis, formal hardware verification, place &amp; route, FPGA programming, and testing with support for HDLs like Verilog, Migen, and Amaranth.</p><p class="Paragraph ">OSS CAD Suite is a component of YosysHQ&#39;s Tabby CAD Suite:</p><div class="Image Image--Normal"><figure><img src="https://user-images.githubusercontent.com/59544343/119006798-f8786100-b990-11eb-9535-cef67420ccfb.png" alt="" loading="lazy" /></figure></div><p class="Paragraph ">See <a class="RichLink" href="https://www.yosyshq.com/tabby-cad-datasheet" target="_blank" rel="noopener noreferrer">Tabby CAD Datasheet</a> for details on Tabby CAD Suite; see <a class="RichLink" href="https://github.com/YosysHQ/oss-cad-suite-build/" target="_blank" rel="noopener noreferrer">OSS CAD Suite GitHub</a> (this page) for details on OSS CAD Suite.</p><h3 id="heading-a73d01f06c39829e86bb81c295014e2c" class="Heading Heading--3 "><a class="Anchor" href="#heading-a73d01f06c39829e86bb81c295014e2c" aria-label="Anchor">#</a><span class="SemanticString">RTL Synthesis</span></h3><ul class="BulletedListWrapper">
-<li class="BulletedList "><a class="RichLink" href="https://github.com/YosysHQ/yosys" target="_blank" rel="noopener noreferrer">Yosys</a> RTL synthesis with extensive Verilog 2005 support</li><li class="BulletedList "><a class="RichLink" href="https://github.com/amaranth-lang/amaranth" target="_blank" rel="noopener noreferrer">Amaranth</a> refreshed Python toolbox for building complex digital hardware</li><li class="BulletedList "><a class="RichLink" href="https://github.com/m-labs/migen" target="_blank" rel="noopener noreferrer">Migen</a> Python toolbox for building complex digital hardware</li><li class="BulletedList "><a class="RichLink" href="https://people.eecs.berkeley.edu/~alanmi/abc/" target="_blank" rel="noopener noreferrer">ABC</a> A System for Sequential Synthesis and Verification</li><li class="BulletedList "><a class="RichLink" href="https://github.com/ghdl/ghdl" target="_blank" rel="noopener noreferrer">GHDL</a> VHDL 2008/93/87 simulator (linux-x64, darwin-x64 and darwin-arm64 platforms only)</li></ul>
-<p class="Paragraph ">Did you know that the Tabby CAD version of yosys supports industry standard SystemVerilog, VHDL and SVA?
+    <p class="Paragraph " id="block-615d01f06c398224a04901a6eeddf91d"></p><p class="Paragraph " id="block-103d01f06c3983b39f3981998a7c9e0b">https://github.com/YosysHQ/oss-cad-suite-build?tab=readme-ov-file#installation</p><h1 id="heading-837d01f06c39837784020123da0ad744" class="Heading Heading--1 "><a class="Anchor" href="#heading-837d01f06c39837784020123da0ad744" aria-label="Anchor">#</a><span class="SemanticString">OSS CAD Suite</span></h1><h2 id="heading-d7dd01f06c398245978b81f381484353" class="Heading Heading--2 "><a class="Anchor" href="#heading-d7dd01f06c398245978b81f381484353" aria-label="Anchor">#</a><span class="SemanticString">Introduction</span></h2><p class="Paragraph " id="block-ef5d01f06c39830e875b818113810ec3">OSS CAD Suite is a binary software distribution for a number of <a class="RichLink" href="https://en.wikipedia.org/wiki/Open-source_software" target="_blank" rel="noopener noreferrer">open source software</a> used in digital logic design.
+You will find tools for RTL synthesis, formal hardware verification, place &amp; route, FPGA programming, and testing with support for HDLs like Verilog, Migen, and Amaranth.</p><p class="Paragraph " id="block-33dd01f06c3983b280fe019f1a2fb88e">OSS CAD Suite is a component of YosysHQ&#39;s Tabby CAD Suite:</p><div class="Image Image--Normal" id="block-27bd01f06c3982319d9d8197fa0e469a"><figure><img src="https://user-images.githubusercontent.com/59544343/119006798-f8786100-b990-11eb-9535-cef67420ccfb.png" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-509d01f06c398380b647017267eac9c9">See <a class="RichLink" href="https://www.yosyshq.com/tabby-cad-datasheet" target="_blank" rel="noopener noreferrer">Tabby CAD Datasheet</a> for details on Tabby CAD Suite; see <a class="RichLink" href="https://github.com/YosysHQ/oss-cad-suite-build/" target="_blank" rel="noopener noreferrer">OSS CAD Suite GitHub</a> (this page) for details on OSS CAD Suite.</p><h3 id="heading-a73d01f06c39829e86bb81c295014e2c" class="Heading Heading--3 "><a class="Anchor" href="#heading-a73d01f06c39829e86bb81c295014e2c" aria-label="Anchor">#</a><span class="SemanticString">RTL Synthesis</span></h3><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-8c2d01f06c39832b918d81c341780fb0"><a class="RichLink" href="https://github.com/YosysHQ/yosys" target="_blank" rel="noopener noreferrer">Yosys</a> RTL synthesis with extensive Verilog 2005 support</li><li class="BulletedList " id="block-b14d01f06c398300bdc5819002379c11"><a class="RichLink" href="https://github.com/amaranth-lang/amaranth" target="_blank" rel="noopener noreferrer">Amaranth</a> refreshed Python toolbox for building complex digital hardware</li><li class="BulletedList " id="block-057d01f06c3983c4aac581db80667e44"><a class="RichLink" href="https://github.com/m-labs/migen" target="_blank" rel="noopener noreferrer">Migen</a> Python toolbox for building complex digital hardware</li><li class="BulletedList " id="block-89bd01f06c3983af86b9014ff32b6b8a"><a class="RichLink" href="https://people.eecs.berkeley.edu/~alanmi/abc/" target="_blank" rel="noopener noreferrer">ABC</a> A System for Sequential Synthesis and Verification</li><li class="BulletedList " id="block-fc5d01f06c39830a809a0147789a6137"><a class="RichLink" href="https://github.com/ghdl/ghdl" target="_blank" rel="noopener noreferrer">GHDL</a> VHDL 2008/93/87 simulator (linux-x64, darwin-x64 and darwin-arm64 platforms only)</li></ul>
+<p class="Paragraph " id="block-3d7d01f06c398233a34481758252e3dc">Did you know that the Tabby CAD version of yosys supports industry standard SystemVerilog, VHDL and SVA?
 Contact us at <a class="RichLink" href="mailto:contact@yosyshq.com">contact@yosyshq.com</a> to arrange a free evaluation license.</p><h3 id="heading-7bad01f06c398296af3c81becf6d1239" class="Heading Heading--3 "><a class="Anchor" href="#heading-7bad01f06c398296af3c81becf6d1239" aria-label="Anchor">#</a><span class="SemanticString">Plugins</span></h3><ul class="BulletedListWrapper">
-<li class="BulletedList "><a class="RichLink" href="https://github.com/ghdl/ghdl-yosys-plugin" target="_blank" rel="noopener noreferrer">GHDL plugin</a> VHDL synthesis based on GHDL (linux-x64, darwin-x64 and darwin-arm64 platforms only)</li><li class="BulletedList "><a class="RichLink" href="https://github.com/povik/yosys-slang" target="_blank" rel="noopener noreferrer">Slang plugin</a> SystemVerilog synthesis based on Slang</li></ul>
+<li class="BulletedList " id="block-865d01f06c39823a9c580179bc05dbc4"><a class="RichLink" href="https://github.com/ghdl/ghdl-yosys-plugin" target="_blank" rel="noopener noreferrer">GHDL plugin</a> VHDL synthesis based on GHDL (linux-x64, darwin-x64 and darwin-arm64 platforms only)</li><li class="BulletedList " id="block-c78d01f06c39827bb03a01c57e48f45b"><a class="RichLink" href="https://github.com/povik/yosys-slang" target="_blank" rel="noopener noreferrer">Slang plugin</a> SystemVerilog synthesis based on Slang</li></ul>
 <h3 id="heading-d9fd01f06c39837eb68581e9ef008d14" class="Heading Heading--3 "><a class="Anchor" href="#heading-d9fd01f06c39837eb68581e9ef008d14" aria-label="Anchor">#</a><span class="SemanticString">Formal Tools</span></h3><ul class="BulletedListWrapper">
-<li class="BulletedList "><a class="RichLink" href="https://github.com/YosysHQ/sby" target="_blank" rel="noopener noreferrer">sby (formerly SymbiYosys)</a> a front-end driver program for Yosys-based formal hardware verification flows.</li><li class="BulletedList "><a class="RichLink" href="https://github.com/YosysHQ/mcy" target="_blank" rel="noopener noreferrer">mcy</a> Mutation Cover with Yosys</li><li class="BulletedList "><a class="RichLink" href="https://github.com/YosysHQ/eqy" target="_blank" rel="noopener noreferrer">eqy</a> Equivalence Checking with Yosys</li><li class="BulletedList "><a class="RichLink" href="https://github.com/YosysHQ/sby-gui" target="_blank" rel="noopener noreferrer">sby-gui</a> GUI for sby (formerly SymbiYosys)</li><li class="BulletedList "><a class="RichLink" href="https://github.com/arminbiere/aiger" target="_blank" rel="noopener noreferrer">aiger</a> AIGER tools including bounded model checker</li><li class="BulletedList "><a class="RichLink" href="https://bitbucket.org/arieg/extavy" target="_blank" rel="noopener noreferrer">avy</a> Interpolating Property Directed Reachability tool</li><li class="BulletedList "><a class="RichLink" href="https://github.com/Boolector/boolector" target="_blank" rel="noopener noreferrer">Boolector</a> SMT solver and BTOR model checker</li><li class="BulletedList "><a class="RichLink" href="https://github.com/SRI-CSL/yices2" target="_blank" rel="noopener noreferrer">Yices 2</a> SMT solver</li><li class="BulletedList "><a class="RichLink" href="https://github.com/sterin/super-prove-build" target="_blank" rel="noopener noreferrer">Super prove</a> ABC-based AIGER hardware model checker (linux-x64 platform only)</li><li class="BulletedList "><a class="RichLink" href="https://github.com/upscale-project/pono" target="_blank" rel="noopener noreferrer">Pono</a> an SMT-based model checker built on <a class="RichLink" href="https://github.com/makaimann/smt-switch" target="_blank" rel="noopener noreferrer">smt-switch</a></li><li class="BulletedList "><a class="RichLink" href="https://github.com/Z3Prover/z3" target="_blank" rel="noopener noreferrer">Z3</a> SMT solver</li><li class="BulletedList "><a class="RichLink" href="https://github.com/bitwuzla/bitwuzla" target="_blank" rel="noopener noreferrer">Bitwuzla</a> SMT solver</li></ul>
+<li class="BulletedList " id="block-0dcd01f06c39825a831481c56264e73d"><a class="RichLink" href="https://github.com/YosysHQ/sby" target="_blank" rel="noopener noreferrer">sby (formerly SymbiYosys)</a> a front-end driver program for Yosys-based formal hardware verification flows.</li><li class="BulletedList " id="block-e21d01f06c3983d2b4948165c51d8c2e"><a class="RichLink" href="https://github.com/YosysHQ/mcy" target="_blank" rel="noopener noreferrer">mcy</a> Mutation Cover with Yosys</li><li class="BulletedList " id="block-1ced01f06c3982298bb701b01f822cce"><a class="RichLink" href="https://github.com/YosysHQ/eqy" target="_blank" rel="noopener noreferrer">eqy</a> Equivalence Checking with Yosys</li><li class="BulletedList " id="block-d9ad01f06c39838bb5be014d0a80408c"><a class="RichLink" href="https://github.com/YosysHQ/sby-gui" target="_blank" rel="noopener noreferrer">sby-gui</a> GUI for sby (formerly SymbiYosys)</li><li class="BulletedList " id="block-ea5d01f06c3983d281b6810092b35e2b"><a class="RichLink" href="https://github.com/arminbiere/aiger" target="_blank" rel="noopener noreferrer">aiger</a> AIGER tools including bounded model checker</li><li class="BulletedList " id="block-bf1d01f06c3983cfb2e9015d4dde44d2"><a class="RichLink" href="https://bitbucket.org/arieg/extavy" target="_blank" rel="noopener noreferrer">avy</a> Interpolating Property Directed Reachability tool</li><li class="BulletedList " id="block-a8dd01f06c39834a802481b5692dc86d"><a class="RichLink" href="https://github.com/Boolector/boolector" target="_blank" rel="noopener noreferrer">Boolector</a> SMT solver and BTOR model checker</li><li class="BulletedList " id="block-7bdd01f06c3983d2a4b00182728bd0cf"><a class="RichLink" href="https://github.com/SRI-CSL/yices2" target="_blank" rel="noopener noreferrer">Yices 2</a> SMT solver</li><li class="BulletedList " id="block-e5dd01f06c398266a6da019887dba548"><a class="RichLink" href="https://github.com/sterin/super-prove-build" target="_blank" rel="noopener noreferrer">Super prove</a> ABC-based AIGER hardware model checker (linux-x64 platform only)</li><li class="BulletedList " id="block-bd5d01f06c39824785ec016c85d85dda"><a class="RichLink" href="https://github.com/upscale-project/pono" target="_blank" rel="noopener noreferrer">Pono</a> an SMT-based model checker built on <a class="RichLink" href="https://github.com/makaimann/smt-switch" target="_blank" rel="noopener noreferrer">smt-switch</a></li><li class="BulletedList " id="block-62dd01f06c398295bb11813d5611a4e3"><a class="RichLink" href="https://github.com/Z3Prover/z3" target="_blank" rel="noopener noreferrer">Z3</a> SMT solver</li><li class="BulletedList " id="block-8acd01f06c39830e9b1281eadab42ab0"><a class="RichLink" href="https://github.com/bitwuzla/bitwuzla" target="_blank" rel="noopener noreferrer">Bitwuzla</a> SMT solver</li></ul>
 <h3 id="heading-600d01f06c3982329f02812782b34309" class="Heading Heading--3 "><a class="Anchor" href="#heading-600d01f06c3982329f02812782b34309" aria-label="Anchor">#</a><span class="SemanticString">PnR (Place and Route)</span></h3><ul class="BulletedListWrapper">
-<li class="BulletedList "><a class="RichLink" href="https://github.com/YosysHQ/nextpnr" target="_blank" rel="noopener noreferrer">nextpnr</a> a portable FPGA place and route tool (generic, ice40, ecp5, machxo2, nexus, gowin)</li><li class="BulletedList "><a class="RichLink" href="https://github.com/YosysHQ/icestorm" target="_blank" rel="noopener noreferrer">Project IceStorm</a> tools for working with Lattice ICE40 bitstreams</li><li class="BulletedList "><a class="RichLink" href="https://github.com/YosysHQ/prjtrellis" target="_blank" rel="noopener noreferrer">Project Trellis</a> tools for working with Lattice ECP5 bitstreams</li><li class="BulletedList "><a class="RichLink" href="https://github.com/gatecat/prjoxide" target="_blank" rel="noopener noreferrer">Project Oxide</a> tools for working with Lattice Nexus bitstreams</li><li class="BulletedList "><a class="RichLink" href="https://github.com/YosysHQ/apicula" target="_blank" rel="noopener noreferrer">Project Apicula</a> tools for working with Gowin bitstreams</li><li class="BulletedList "><a class="RichLink" href="https://github.com/YosysHQ/prjpeppercorn" target="_blank" rel="noopener noreferrer">Project Peppercorn</a> tools for working with Cologne Chip GateMate bitstreams</li></ul>
+<li class="BulletedList " id="block-6ebd01f06c39828ea26881b975c040fb"><a class="RichLink" href="https://github.com/YosysHQ/nextpnr" target="_blank" rel="noopener noreferrer">nextpnr</a> a portable FPGA place and route tool (generic, ice40, ecp5, machxo2, nexus, gowin)</li><li class="BulletedList " id="block-dd1d01f06c39826fb1db8178b97afb9a"><a class="RichLink" href="https://github.com/YosysHQ/icestorm" target="_blank" rel="noopener noreferrer">Project IceStorm</a> tools for working with Lattice ICE40 bitstreams</li><li class="BulletedList " id="block-512d01f06c398285bd7981379b7373ed"><a class="RichLink" href="https://github.com/YosysHQ/prjtrellis" target="_blank" rel="noopener noreferrer">Project Trellis</a> tools for working with Lattice ECP5 bitstreams</li><li class="BulletedList " id="block-e9bd01f06c3983b2a06081cc020c73ba"><a class="RichLink" href="https://github.com/gatecat/prjoxide" target="_blank" rel="noopener noreferrer">Project Oxide</a> tools for working with Lattice Nexus bitstreams</li><li class="BulletedList " id="block-549d01f06c398297942301c07c00c696"><a class="RichLink" href="https://github.com/YosysHQ/apicula" target="_blank" rel="noopener noreferrer">Project Apicula</a> tools for working with Gowin bitstreams</li><li class="BulletedList " id="block-766d01f06c39828eaaae0105a58ddcb6"><a class="RichLink" href="https://github.com/YosysHQ/prjpeppercorn" target="_blank" rel="noopener noreferrer">Project Peppercorn</a> tools for working with Cologne Chip GateMate bitstreams</li></ul>
 <h3 id="heading-a23d01f06c39832bbea60113bafe5229" class="Heading Heading--3 "><a class="Anchor" href="#heading-a23d01f06c39832bbea60113bafe5229" aria-label="Anchor">#</a><span class="SemanticString">FPGA board programming tools</span></h3><ul class="BulletedListWrapper">
-<li class="BulletedList "><a class="RichLink" href="https://github.com/trabucayre/openFPGALoader" target="_blank" rel="noopener noreferrer">openFPGALoader</a> universal utility for programming FPGA</li><li class="BulletedList "><a class="RichLink" href="http://dfu-util.sourceforge.net/" target="_blank" rel="noopener noreferrer">dfu-util</a> Device Firmware Upgrade Utilities</li><li class="BulletedList "><a class="RichLink" href="https://github.com/gregdavill/ecpprog" target="_blank" rel="noopener noreferrer">ecpprog</a> basic driver for FTDI based JTAG probes, to program ECP5 FPGAs</li><li class="BulletedList "><a class="RichLink" href="https://github.com/adamgreig/ecpdap" target="_blank" rel="noopener noreferrer">ecpdap</a> program ECP5 FPGAs and attached SPI flash using CMSIS-DAP probes in JTAG mode</li><li class="BulletedList "><a class="RichLink" href="https://github.com/kost/fujprog" target="_blank" rel="noopener noreferrer">fujprog</a> ULX2S / ULX3S JTAG programmer</li><li class="BulletedList "><a class="RichLink" href="http://openocd.org/" target="_blank" rel="noopener noreferrer">openocd</a> Open On-Chip Debugger</li><li class="BulletedList "><a class="RichLink" href="https://github.com/wuxx/icesugar/tree/master/tools/src" target="_blank" rel="noopener noreferrer">icesprog</a> iCESugar FPGA board programmer</li><li class="BulletedList "><a class="RichLink" href="https://github.com/OLIMEX/iCE40HX1K-EVB/tree/master/programmer/iceprogduino" target="_blank" rel="noopener noreferrer">iceprogduino</a> Olinuxino based programmer for iCE40HX1K-EVB</li><li class="BulletedList "><a class="RichLink" href="https://github.com/tinyfpga/TinyFPGA-Bootloader" target="_blank" rel="noopener noreferrer">TinyFPGA</a> USB Bootloader</li><li class="BulletedList "><a class="RichLink" href="https://github.com/tinyfpga/TinyFPGA-B-Series" target="_blank" rel="noopener noreferrer">TinyFPGA-B</a> TinyFPGA B2 Board programmer</li><li class="BulletedList "><a class="RichLink" href="https://github.com/pitrz/icefunprog" target="_blank" rel="noopener noreferrer">iceFUN</a> iceFUN Programmer</li></ul>
+<li class="BulletedList " id="block-ad7d01f06c398304bd3601658584457a"><a class="RichLink" href="https://github.com/trabucayre/openFPGALoader" target="_blank" rel="noopener noreferrer">openFPGALoader</a> universal utility for programming FPGA</li><li class="BulletedList " id="block-191d01f06c3982e7b5b90107331d1f62"><a class="RichLink" href="http://dfu-util.sourceforge.net/" target="_blank" rel="noopener noreferrer">dfu-util</a> Device Firmware Upgrade Utilities</li><li class="BulletedList " id="block-879d01f06c398369914801a1ffac2fcc"><a class="RichLink" href="https://github.com/gregdavill/ecpprog" target="_blank" rel="noopener noreferrer">ecpprog</a> basic driver for FTDI based JTAG probes, to program ECP5 FPGAs</li><li class="BulletedList " id="block-eded01f06c3982ada71d01c111b831e2"><a class="RichLink" href="https://github.com/adamgreig/ecpdap" target="_blank" rel="noopener noreferrer">ecpdap</a> program ECP5 FPGAs and attached SPI flash using CMSIS-DAP probes in JTAG mode</li><li class="BulletedList " id="block-5c6d01f06c398267a81d01b0cedf6426"><a class="RichLink" href="https://github.com/kost/fujprog" target="_blank" rel="noopener noreferrer">fujprog</a> ULX2S / ULX3S JTAG programmer</li><li class="BulletedList " id="block-08dd01f06c3982f98ee9819a51344861"><a class="RichLink" href="http://openocd.org/" target="_blank" rel="noopener noreferrer">openocd</a> Open On-Chip Debugger</li><li class="BulletedList " id="block-f91d01f06c39828b8fe5812042d66acd"><a class="RichLink" href="https://github.com/wuxx/icesugar/tree/master/tools/src" target="_blank" rel="noopener noreferrer">icesprog</a> iCESugar FPGA board programmer</li><li class="BulletedList " id="block-d03d01f06c39820bbb80818b9fe74bd0"><a class="RichLink" href="https://github.com/OLIMEX/iCE40HX1K-EVB/tree/master/programmer/iceprogduino" target="_blank" rel="noopener noreferrer">iceprogduino</a> Olinuxino based programmer for iCE40HX1K-EVB</li><li class="BulletedList " id="block-df5d01f06c3983a4a94601dee8a652ba"><a class="RichLink" href="https://github.com/tinyfpga/TinyFPGA-Bootloader" target="_blank" rel="noopener noreferrer">TinyFPGA</a> USB Bootloader</li><li class="BulletedList " id="block-fe8d01f06c39835397a1813760b89663"><a class="RichLink" href="https://github.com/tinyfpga/TinyFPGA-B-Series" target="_blank" rel="noopener noreferrer">TinyFPGA-B</a> TinyFPGA B2 Board programmer</li><li class="BulletedList " id="block-f9dd01f06c3983a3a65781b3bb3db48d"><a class="RichLink" href="https://github.com/pitrz/icefunprog" target="_blank" rel="noopener noreferrer">iceFUN</a> iceFUN Programmer</li></ul>
 <h3 id="heading-2e2d01f06c39824b87e98140e3c92c03" class="Heading Heading--3 "><a class="Anchor" href="#heading-2e2d01f06c39824b87e98140e3c92c03" aria-label="Anchor">#</a><span class="SemanticString">Simulation/Testing</span></h3><ul class="BulletedListWrapper">
-<li class="BulletedList "><a class="RichLink" href="https://github.com/gtkwave/gtkwave" target="_blank" rel="noopener noreferrer">GTK Wave</a> fully featured GTK+ based wave viewer</li><li class="BulletedList "><a class="RichLink" href="https://gitlab.com/surfer-project/surfer" target="_blank" rel="noopener noreferrer">Surfer</a> A waveform viewer with a focus on a snappy usable interface, and extensibility.</li><li class="BulletedList "><a class="RichLink" href="https://github.com/verilator/verilator" target="_blank" rel="noopener noreferrer">verilator</a> Verilog/SystemVerilog simulator</li><li class="BulletedList "><a class="RichLink" href="https://github.com/steveicarus/iverilog" target="_blank" rel="noopener noreferrer">iverilog</a> Verilog compilation system</li><li class="BulletedList "><a class="RichLink" href="https://github.com/cocotb/cocotb" target="_blank" rel="noopener noreferrer">cocotb</a> coroutine based cosimulation library for writing VHDL and Verilog testbenches in Python</li></ul>
+<li class="BulletedList " id="block-546d01f06c39827c94bf01261bc1b3ba"><a class="RichLink" href="https://github.com/gtkwave/gtkwave" target="_blank" rel="noopener noreferrer">GTK Wave</a> fully featured GTK+ based wave viewer</li><li class="BulletedList " id="block-4ccd01f06c398253a4a381d61c36ebb1"><a class="RichLink" href="https://gitlab.com/surfer-project/surfer" target="_blank" rel="noopener noreferrer">Surfer</a> A waveform viewer with a focus on a snappy usable interface, and extensibility.</li><li class="BulletedList " id="block-a10d01f06c39825091c001efbe8c2339"><a class="RichLink" href="https://github.com/verilator/verilator" target="_blank" rel="noopener noreferrer">verilator</a> Verilog/SystemVerilog simulator</li><li class="BulletedList " id="block-7c8d01f06c39837fabb28117297e1a80"><a class="RichLink" href="https://github.com/steveicarus/iverilog" target="_blank" rel="noopener noreferrer">iverilog</a> Verilog compilation system</li><li class="BulletedList " id="block-3d9d01f06c398277a9eb019e41f36848"><a class="RichLink" href="https://github.com/cocotb/cocotb" target="_blank" rel="noopener noreferrer">cocotb</a> coroutine based cosimulation library for writing VHDL and Verilog testbenches in Python</li></ul>
 <h3 id="heading-923d01f06c3983878cf3818cfe32bf99" class="Heading Heading--3 "><a class="Anchor" href="#heading-923d01f06c3983878cf3818cfe32bf99" aria-label="Anchor">#</a><span class="SemanticString">Support libraries</span></h3><ul class="BulletedListWrapper">
-<li class="BulletedList "><a class="RichLink" href="https://github.com/python/cpython" target="_blank" rel="noopener noreferrer">Python 3</a> language interpreter is provided in all supported platforms.</li><li class="BulletedList "><a class="RichLink" href="https://github.com/python/cpython" target="_blank" rel="noopener noreferrer">Python 2</a> language interpreter is provided in Linux platforms in form of library only.</li><li class="BulletedList "><a class="RichLink" href="https://ubuntu.com/" target="_blank" rel="noopener noreferrer">Ubuntu 22.04</a> distribution development packages are used and shared libraries used are provided in package.</li><li class="BulletedList "><a class="RichLink" href="https://www.macports.org/" target="_blank" rel="noopener noreferrer">macports</a> distribution system for macOS is used to obtain all libraries used, and they are provided in package.</li><li class="BulletedList "><a class="RichLink" href="https://sourceforge.net/projects/mingw" target="_blank" rel="noopener noreferrer">MinGW</a> Minimalist GNU for Windows library packages from Fedora 39 are used in compilation and provided in package.</li></ul>
+<li class="BulletedList " id="block-165d01f06c3982e98e9a0162b687d282"><a class="RichLink" href="https://github.com/python/cpython" target="_blank" rel="noopener noreferrer">Python 3</a> language interpreter is provided in all supported platforms.</li><li class="BulletedList " id="block-bd4d01f06c3982ef8fb601e6e4c8ae4d"><a class="RichLink" href="https://github.com/python/cpython" target="_blank" rel="noopener noreferrer">Python 2</a> language interpreter is provided in Linux platforms in form of library only.</li><li class="BulletedList " id="block-3f0d01f06c39823aa09f819d406d6803"><a class="RichLink" href="https://ubuntu.com/" target="_blank" rel="noopener noreferrer">Ubuntu 22.04</a> distribution development packages are used and shared libraries used are provided in package.</li><li class="BulletedList " id="block-edfd01f06c3983c7ab8f81ea0f910344"><a class="RichLink" href="https://www.macports.org/" target="_blank" rel="noopener noreferrer">macports</a> distribution system for macOS is used to obtain all libraries used, and they are provided in package.</li><li class="BulletedList " id="block-4f6d01f06c39825180d28178661f27c8"><a class="RichLink" href="https://sourceforge.net/projects/mingw" target="_blank" rel="noopener noreferrer">MinGW</a> Minimalist GNU for Windows library packages from Fedora 39 are used in compilation and provided in package.</li></ul>
 <h2 id="heading-1cfd01f06c3983b4b8be01ace6614ae5" class="Heading Heading--2 "><a class="Anchor" href="#heading-1cfd01f06c3983b4b8be01ace6614ae5" aria-label="Anchor">#</a><span class="SemanticString">Installation</span></h2><ol class="NumberedListWrapper">
-<li class="NumberedList ">Download an archive matching your OS from <a class="RichLink" href="https://github.com/YosysHQ/oss-cad-suite-build/releases/latest" target="_blank" rel="noopener noreferrer">the releases page</a>.</li><li class="NumberedList ">Extract the archive to a location of your choice (for Windows it is recommended that path does not contain spaces)</li><li class="NumberedList ">On macOS to allow execution of quarantined files <code>xattr -d com.apple.quarantine oss-cad-suite-darwin-x64-yyymmdd.tgz</code> on downloaded file, or run: <code>./activate</code> in extracted location once.</li><li class="NumberedList ">Set the environment as described below.</li></ol>
-<p class="Paragraph ">Linux and macOS</p><pre class="Code"><code class="language-bash">export PATH=&quot;&lt;extracted_location&gt;/oss-cad-suite/bin:$PATH&quot;
+<li class="NumberedList " id="block-8dad01f06c398273a1a9816490da84ff">Download an archive matching your OS from <a class="RichLink" href="https://github.com/YosysHQ/oss-cad-suite-build/releases/latest" target="_blank" rel="noopener noreferrer">the releases page</a>.</li><li class="NumberedList " id="block-162d01f06c3982a5a4e3011bbac2f593">Extract the archive to a location of your choice (for Windows it is recommended that path does not contain spaces)</li><li class="NumberedList " id="block-657d01f06c3982d5bdd20133356c5fe7">On macOS to allow execution of quarantined files <code>xattr -d com.apple.quarantine oss-cad-suite-darwin-x64-yyymmdd.tgz</code> on downloaded file, or run: <code>./activate</code> in extracted location once.</li><li class="NumberedList " id="block-ee0d01f06c3982d19c4e8120ffb65d7d">Set the environment as described below.</li></ol>
+<p class="Paragraph " id="block-7d3d01f06c3983bf83c481d3cb508dce">Linux and macOS</p><span id="block-e43d01f06c398333a95b0168b4c071a5"></span><pre class="Code"><code class="language-bash">export PATH=&quot;&lt;extracted_location&gt;/oss-cad-suite/bin:$PATH&quot;
 
 # or
 
 source &lt;extracted_location&gt;/oss-cad-suite/environment
-</code></pre><p class="Paragraph ">Linux and macOS (fish shell)</p><pre class="Code"><code class="language-bash">fish_add_path &quot;&lt;extracted_location&gt;/oss-cad-suite/bin&quot;
+</code></pre><p class="Paragraph " id="block-883d01f06c39828cb6f3011c62449145">Linux and macOS (fish shell)</p><span id="block-586d01f06c3982d3be4e8185ebe3c868"></span><pre class="Code"><code class="language-bash">fish_add_path &quot;&lt;extracted_location&gt;/oss-cad-suite/bin&quot;
 
 # or
 
 source &lt;extracted_location&gt;/oss-cad-suite/environment.fish
-</code></pre><p class="Paragraph ">Windows</p><pre class="Code"><code class="language-powershell">from existing CMD prompt:
+</code></pre><p class="Paragraph " id="block-c93d01f06c398213a80981f4b6fc38d9">Windows</p><span id="block-5f8d01f06c39820ab72e81eef175a9f3"></span><pre class="Code"><code class="language-powershell">from existing CMD prompt:
 &lt;extracted_location&gt;\\oss-cad-suite\\environment.bat
 
 from existing PowerShell prompt:
@@ -556,12 +557,12 @@ from existing PowerShell prompt:
 
 to create new CMD prompt:
 &lt;extracted_location&gt;\\oss-cad-suite\\start.bat
-</code></pre><p class="Paragraph "><strong>NOTE:</strong> when environment is set, <code>python3</code> from package becomes available as well, this enables usage of <em>Migen</em> and <em>Amaranth</em> HDL and <em>LiteX</em> libraries scripts as usual. When OSS CAD Suite is just added in PATH to use packaged python3 use <code>tabbypy3</code> to start python environment. For Windows, there are no wrappers and using environment.bat is only choice.</p><h2 id="heading-2bfd01f06c39834ab741818d5cac7b9e" class="Heading Heading--2 "><a class="Anchor" href="#heading-2bfd01f06c39834ab741818d5cac7b9e" aria-label="Anchor">#</a><span class="SemanticString">Using LiteX</span></h2><p class="Paragraph ">We provide you with Python 3.11 and all required software to be able to use LiteX. After activating <code>environment</code> it is possible to perform installation same as usual:</p><pre class="Code"><code class="language-bash">mkdir -p litex
+</code></pre><p class="Paragraph " id="block-7eed01f06c3982348ef1013114cf55eb"><strong>NOTE:</strong> when environment is set, <code>python3</code> from package becomes available as well, this enables usage of <em>Migen</em> and <em>Amaranth</em> HDL and <em>LiteX</em> libraries scripts as usual. When OSS CAD Suite is just added in PATH to use packaged python3 use <code>tabbypy3</code> to start python environment. For Windows, there are no wrappers and using environment.bat is only choice.</p><h2 id="heading-2bfd01f06c39834ab741818d5cac7b9e" class="Heading Heading--2 "><a class="Anchor" href="#heading-2bfd01f06c39834ab741818d5cac7b9e" aria-label="Anchor">#</a><span class="SemanticString">Using LiteX</span></h2><p class="Paragraph " id="block-3f2d01f06c398392836a81a17bf85202">We provide you with Python 3.11 and all required software to be able to use LiteX. After activating <code>environment</code> it is possible to perform installation same as usual:</p><span id="block-f6dd01f06c3983999aa88116e2e528c5"></span><pre class="Code"><code class="language-bash">mkdir -p litex
 cd litex
 wget &lt;https://raw.githubusercontent.com/enjoy-digital/litex/master/litex_setup.py&gt;
 python3 litex_setup.py init
 python3 litex_setup.py install
-</code></pre><p class="Paragraph "></p><h3 id="heading-173d01f06c398226b4aa81a0d01b17d8" class="Heading Heading--3 "><a class="Anchor" href="#heading-173d01f06c398226b4aa81a0d01b17d8" aria-label="Anchor">#</a><span class="SemanticString">嵌入式ARM RISV </span></h3><p class="Paragraph "></p><h3 id="heading-3aed01f06c3983b0818781919d3e9ca3" class="Heading Heading--3 "><a class="Anchor" href="#heading-3aed01f06c3983b0818781919d3e9ca3" aria-label="Anchor">#</a><span class="SemanticString">Openocd</span></h3><p class="Paragraph "></p><p class="Paragraph ">wezterm 配置文件</p><pre class="Code"><code class="language-lua">-- 引入 wezterm API
+</code></pre><p class="Paragraph " id="block-6aad01f06c3983f38dd681522014c09f"></p><h3 id="heading-173d01f06c398226b4aa81a0d01b17d8" class="Heading Heading--3 "><a class="Anchor" href="#heading-173d01f06c398226b4aa81a0d01b17d8" aria-label="Anchor">#</a><span class="SemanticString">嵌入式ARM RISV </span></h3><p class="Paragraph " id="block-5d2d01f06c39829db33d817925e0b14a"></p><h3 id="heading-3aed01f06c3983b0818781919d3e9ca3" class="Heading Heading--3 "><a class="Anchor" href="#heading-3aed01f06c3983b0818781919d3e9ca3" aria-label="Anchor">#</a><span class="SemanticString">Openocd</span></h3><p class="Paragraph " id="block-669d01f06c39827ab77a8113b16e7d5f"></p><p class="Paragraph " id="block-36ad01f06c3983478df981344af77e1c">wezterm 配置文件</p><span id="block-95fd01f06c3982579b90816da72642fc"></span><pre class="Code"><code class="language-lua">-- 引入 wezterm API
 local wezterm = require(&quot;wezterm&quot;)
 local act = wezterm.action
 -- 初始化 config
@@ -716,28 +717,37 @@ wezterm.on(&quot;gui-startup&quot;, function(cmd)
 end)
 
 -- 返回配置
-return config</code></pre><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="1"><a href="#heading-837d01f06c39837784020123da0ad744">OSS CAD Suite</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-d7dd01f06c398245978b81f381484353">Introduction</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-a73d01f06c39829e86bb81c295014e2c">RTL Synthesis</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-7bad01f06c398296af3c81becf6d1239">Plugins</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-d9fd01f06c39837eb68581e9ef008d14">Formal Tools</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-600d01f06c3982329f02812782b34309">PnR (Place and Route)</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-a23d01f06c39832bbea60113bafe5229">FPGA board programming tools</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-2e2d01f06c39824b87e98140e3c92c03">Simulation/Testing</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-923d01f06c3983878cf3818cfe32bf99">Support libraries</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-1cfd01f06c3983b4b8be01ace6614ae5">Installation</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-2bfd01f06c39834ab741818d5cac7b9e">Using LiteX</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-173d01f06c398226b4aa81a0d01b17d8">嵌入式ARM RISV </a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-3aed01f06c3983b0818781919d3e9ca3">Openocd</a></div></details></aside>
+return config</code></pre><p class="Paragraph " id="block-9c5d01f06c3983b29fec81d87dfaf13e"></p><span id="block-05ed01f06c3983f3a10a81eb3dcf544b"></span><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="1"><a href="#heading-837d01f06c39837784020123da0ad744">OSS CAD Suite</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-d7dd01f06c398245978b81f381484353">Introduction</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-a73d01f06c39829e86bb81c295014e2c">RTL Synthesis</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-7bad01f06c398296af3c81becf6d1239">Plugins</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-d9fd01f06c39837eb68581e9ef008d14">Formal Tools</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-600d01f06c3982329f02812782b34309">PnR (Place and Route)</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-a23d01f06c39832bbea60113bafe5229">FPGA board programming tools</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-2e2d01f06c39824b87e98140e3c92c03">Simulation/Testing</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-923d01f06c3983878cf3818cfe32bf99">Support libraries</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-1cfd01f06c3983b4b8be01ace6614ae5">Installation</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-2bfd01f06c39834ab741818d5cac7b9e">Using LiteX</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-173d01f06c398226b4aa81a0d01b17d8">嵌入式ARM RISV </a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-3aed01f06c3983b0818781919d3e9ca3">Openocd</a></div></details></aside>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-    <strong>同标签文章</strong>
-    
-      <a href="..&#x2F;../tag&#x2F;vhdl&#x2F;vhdl-learning.html">VHDL learning</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
-    
-  
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/单片机.html">#单片机</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+        <strong>同标签文章</strong>
+        
+          <a href="..&#x2F;../tag&#x2F;vhdl&#x2F;vhdl-learning.html">VHDL learning</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
+        
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/单片机.html">#单片机</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -751,9 +761,22 @@ return config</code></pre><p class="Paragraph "></p><aside class="TableOfContent
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -795,9 +818,10 @@ return config</code></pre><p class="Paragraph "></p><aside class="TableOfContent
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

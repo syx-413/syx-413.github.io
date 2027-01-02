@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -511,25 +508,26 @@
       <time datetime="2025-02-20T17:29:00+08:00">2025-02-20</time>
     
     
-      <a href="..&#x2F;../tag/wiki.html" class="ArticleItem__Tag tag tag-default">wiki</a>
+      
+        <span class="ArticleItem__Tag tag tag-default">wiki</span>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <h1 id="heading-1f5d01f06c39830db1d201d53b46ad25" class="Heading Heading--1 "><a class="Anchor" href="#heading-1f5d01f06c39830db1d201d53b46ad25" aria-label="Anchor">#</a><span class="SemanticString">缓存</span></h1><h2 id="heading-ee2d01f06c398273933c8196d7f3f174" class="Heading Heading--2 "><a class="Anchor" href="#heading-ee2d01f06c398273933c8196d7f3f174" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/cache#super-fast" target="_blank" rel="noopener noreferrer">Super fast?</a></span></h2><p class="Paragraph ">Yes! Folder listing, thumbnail, search, etc., are now cached with Vercel&#39;s edge function caching. You should experience extremely faster load speed for these routes, especially folder listings. <em>(Note: the thumbnails themselves are not cached to follow Vercel&#39;s fair use policy, only the URL pointing to the thumbnails are cached.)</em></p><p class="Paragraph "><strong>The cache is valid for 60 seconds on the edge</strong> - This means you won&#39;t see your newly added files for at least 60 seconds after your files are done uploading.</p><p class="Paragraph ">If you want to manually purge the cache of your site, you can do so by triggering a redeployment manually.</p><p class="Paragraph "></p><div style="margin-left: 20px;"><p class="Paragraph ">The cache is automatically purged upon a new deployment being created. If you ever need to invalidate the CDN cache, you can always re-deploy. Further reading: <a class="RichLink" href="https://vercel.com/docs/concepts/edge-network/caching" target="_blank" rel="noopener noreferrer">Caching - Vercel Docs</a>.</p></div>
-<h2 id="heading-64cd01f06c3983e9b351813fbea37cd6" class="Heading Heading--2 "><a class="Anchor" href="#heading-64cd01f06c3983e9b351813fbea37cd6" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/cache#technical-details" target="_blank" rel="noopener noreferrer">Technical details</a></span></h2><p class="Paragraph ">Relevant headers:</p><pre class="Code"><code class="language-plaintext">Cache-Control: max-age=0, s-maxage=60, stale-while-revalidate</code></pre><ul class="BulletedListWrapper">
-<li class="BulletedList "><code>max-age=0</code> - no cache for your browser</li><li class="BulletedList "><code>s-maxage=60</code> - cache remains fresh for 60 seconds on the edge</li><li class="BulletedList "><code>stale-while-revalidate</code> - allow serving stale cache after 60 seconds while the edge revalidates the cache</li></ul>
-<p class="Paragraph ">You can check for response headers <code>x-vercel-cache</code> to see whether your request is responsed by a cache hit (fast 🐰), or fresh revalidated data (slow 🐢).</p><h3 id="heading-b31d01f06c39838ea4de01b78bef8302" class="Heading Heading--3 "><a class="Anchor" href="#heading-b31d01f06c39838ea4de01b78bef8302" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/cache#cache-miss" target="_blank" rel="noopener noreferrer">Cache miss</a></span></h3><p class="Paragraph ">Most often, no cache is present at the edge when someone first visits a route. This is presented as <em>cache miss</em>, where the response header <code>x-vercel-cache</code> is set to <code>MISS</code>. In this scenario, fresh data is requested from the upstream API, and you will experience a slow load speed (compared to other scenarios).</p><div class="Image Image--Normal"><figure><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" loading="lazy" /></figure></div><h3 id="heading-007d01f06c3983f8851781e11a85c2b5" class="Heading Heading--3 "><a class="Anchor" href="#heading-007d01f06c3983f8851781e11a85c2b5" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/cache#cache-hit" target="_blank" rel="noopener noreferrer">Cache hit</a></span></h3><p class="Paragraph ">After the route is requested, Vercel will cache the function response at the edge. When a second request on the same route is triggered, Vercel will respond with the cache instead of requesting data from the upstream for a second time. This is presented as <em>cache hit</em>, where the response header <code>x-vercel-cache</code> is set to <code>HIT</code>. You will experience an instant response.</p><div class="Image Image--Normal"><figure><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" loading="lazy" /></figure></div><h3 id="heading-099d01f06c3982aaa2dd0141809f1bce" class="Heading Heading--3 "><a class="Anchor" href="#heading-099d01f06c3982aaa2dd0141809f1bce" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/cache#cache-stale" target="_blank" rel="noopener noreferrer">Cache stale</a></span></h3><p class="Paragraph ">If the cache is present for longer than 60 seconds, on the request triggered, Vercel will respond with the stale cache, setting <code>x-vercel-cache</code> to <code>STALE</code>, and perform a new request to the upstream API. In this case, the following response is most likely guaranteed to be fresh, and Vercel will update the cache on the edge accordingly. You will experience an instant response for both requests.</p><div class="Image Image--Normal"><figure><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" loading="lazy" /></figure></div><p class="Paragraph "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/custom-configs" target="_blank" rel="noopener noreferrer">自定义配置</a></p><p class="Paragraph "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced" target="_blank" rel="noopener noreferrer">高级</a></p>
+    <h1 id="heading-1f5d01f06c39830db1d201d53b46ad25" class="Heading Heading--1 "><a class="Anchor" href="#heading-1f5d01f06c39830db1d201d53b46ad25" aria-label="Anchor">#</a><span class="SemanticString">缓存</span></h1><h2 id="heading-ee2d01f06c398273933c8196d7f3f174" class="Heading Heading--2 "><a class="Anchor" href="#heading-ee2d01f06c398273933c8196d7f3f174" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/cache#super-fast" target="_blank" rel="noopener noreferrer">Super fast?</a></span></h2><p class="Paragraph " id="block-d16d01f06c39830fa0c101968140ab35">Yes! Folder listing, thumbnail, search, etc., are now cached with Vercel&#39;s edge function caching. You should experience extremely faster load speed for these routes, especially folder listings. <em>(Note: the thumbnails themselves are not cached to follow Vercel&#39;s fair use policy, only the URL pointing to the thumbnails are cached.)</em></p><p class="Paragraph " id="block-efcd01f06c39835693b1815707c8f3b4"><strong>The cache is valid for 60 seconds on the edge</strong> - This means you won&#39;t see your newly added files for at least 60 seconds after your files are done uploading.</p><p class="Paragraph " id="block-aead01f06c3983eea6cf0177ec8f79c1">If you want to manually purge the cache of your site, you can do so by triggering a redeployment manually.</p><p class="Paragraph " id="block-c0dd01f06c3982a191308124ebc5c6f4"></p><div style="margin-left: 20px;"><p class="Paragraph " id="block-0acd01f06c39839bbebd011e6a311858">The cache is automatically purged upon a new deployment being created. If you ever need to invalidate the CDN cache, you can always re-deploy. Further reading: <a class="RichLink" href="https://vercel.com/docs/concepts/edge-network/caching" target="_blank" rel="noopener noreferrer">Caching - Vercel Docs</a>.</p></div>
+<h2 id="heading-64cd01f06c3983e9b351813fbea37cd6" class="Heading Heading--2 "><a class="Anchor" href="#heading-64cd01f06c3983e9b351813fbea37cd6" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/cache#technical-details" target="_blank" rel="noopener noreferrer">Technical details</a></span></h2><p class="Paragraph " id="block-cefd01f06c39838aa3740100005df46e">Relevant headers:</p><span id="block-bc1d01f06c3982f3842a01a11c40afaa"></span><pre class="Code"><code class="language-plaintext">Cache-Control: max-age=0, s-maxage=60, stale-while-revalidate</code></pre><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-fecd01f06c39838e901f8186fa1291bc"><code>max-age=0</code> - no cache for your browser</li><li class="BulletedList " id="block-782d01f06c3982cab152011210419891"><code>s-maxage=60</code> - cache remains fresh for 60 seconds on the edge</li><li class="BulletedList " id="block-3ecd01f06c398202b263016cc9dab1b4"><code>stale-while-revalidate</code> - allow serving stale cache after 60 seconds while the edge revalidates the cache</li></ul>
+<p class="Paragraph " id="block-c6bd01f06c3982379f0281f752780e33">You can check for response headers <code>x-vercel-cache</code> to see whether your request is responsed by a cache hit (fast 🐰), or fresh revalidated data (slow 🐢).</p><h3 id="heading-b31d01f06c39838ea4de01b78bef8302" class="Heading Heading--3 "><a class="Anchor" href="#heading-b31d01f06c39838ea4de01b78bef8302" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/cache#cache-miss" target="_blank" rel="noopener noreferrer">Cache miss</a></span></h3><p class="Paragraph " id="block-6cad01f06c398213b6e781ccd07e09d5">Most often, no cache is present at the edge when someone first visits a route. This is presented as <em>cache miss</em>, where the response header <code>x-vercel-cache</code> is set to <code>MISS</code>. In this scenario, fresh data is requested from the upstream API, and you will experience a slow load speed (compared to other scenarios).</p><div class="Image Image--Normal" id="block-fc1d01f06c39826cb654014adc7691c2"><figure><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" loading="lazy" /></figure></div><h3 id="heading-007d01f06c3983f8851781e11a85c2b5" class="Heading Heading--3 "><a class="Anchor" href="#heading-007d01f06c3983f8851781e11a85c2b5" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/cache#cache-hit" target="_blank" rel="noopener noreferrer">Cache hit</a></span></h3><p class="Paragraph " id="block-e93d01f06c39826caf94813648be01bc">After the route is requested, Vercel will cache the function response at the edge. When a second request on the same route is triggered, Vercel will respond with the cache instead of requesting data from the upstream for a second time. This is presented as <em>cache hit</em>, where the response header <code>x-vercel-cache</code> is set to <code>HIT</code>. You will experience an instant response.</p><div class="Image Image--Normal" id="block-5ded01f06c3982209b8c81456d47fac7"><figure><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" loading="lazy" /></figure></div><h3 id="heading-099d01f06c3982aaa2dd0141809f1bce" class="Heading Heading--3 "><a class="Anchor" href="#heading-099d01f06c3982aaa2dd0141809f1bce" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/cache#cache-stale" target="_blank" rel="noopener noreferrer">Cache stale</a></span></h3><p class="Paragraph " id="block-18cd01f06c3983658fc10124474b8921">If the cache is present for longer than 60 seconds, on the request triggered, Vercel will respond with the stale cache, setting <code>x-vercel-cache</code> to <code>STALE</code>, and perform a new request to the upstream API. In this case, the following response is most likely guaranteed to be fresh, and Vercel will update the cache on the edge accordingly. You will experience an instant response for both requests.</p><div class="Image Image--Normal" id="block-47ad01f06c3983cf8a7581c5f349fa72"><figure><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-f51d01f06c39830bb73881c33f7840fa"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/custom-configs" target="_blank" rel="noopener noreferrer">自定义配置</a></p><p class="Paragraph " id="block-9c6d01f06c398269ac64013851ccbf77"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced" target="_blank" rel="noopener noreferrer">高级</a></p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
-  
   
 </nav>
 <script>
@@ -543,9 +541,22 @@
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -587,9 +598,10 @@
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

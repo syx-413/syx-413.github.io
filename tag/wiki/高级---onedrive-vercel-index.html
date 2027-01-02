@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -511,35 +508,36 @@
       <time datetime="2025-02-20T17:30:00+08:00">2025-02-20</time>
     
     
-      <a href="..&#x2F;../tag/wiki.html" class="ArticleItem__Tag tag tag-default">wiki</a>
+      
+        <span class="ArticleItem__Tag tag tag-default">wiki</span>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <div class="Image Image--Normal"><figure><img src="https://ovi.swo.moe/_next/image?url=%2Ficons%2F64.png&w=96&q=75" alt="" loading="lazy" /></figure></div><p class="Paragraph "><a class="RichLink" href="https://ovi.swo.moe/zh" target="_blank" rel="noopener noreferrer">onedrive-vercel-indexindexing your onedrive since 2020</a></p><p class="Paragraph "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/getting-started" target="_blank" rel="noopener noreferrer">文档</a><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new" target="_blank" rel="noopener noreferrer">博客</a><a class="RichLink" href="https://ovi.swo.moe/zh/sponsor/ways" target="_blank" rel="noopener noreferrer">赞助</a></p><p class="Paragraph ">/</p><p class="Paragraph "><a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index" target="_blank" rel="noopener noreferrer">GitHub</a></p><p class="Paragraph ">/</p><ul class="BulletedListWrapper">
-<li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/getting-started" target="_blank" rel="noopener noreferrer">立即上手</a></li><li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/custom-configs" target="_blank" rel="noopener noreferrer">自定义配置</a></li><li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/cache" target="_blank" rel="noopener noreferrer">缓存</a></li><li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced" target="_blank" rel="noopener noreferrer">高级</a></li><li class="BulletedList ">特性</li><li class="BulletedList ">展示区</li><li class="BulletedList ">迁移</li><li class="BulletedList ">FAQs</li><li class="BulletedList ">文档</li><li class="BulletedList ">博客</li><li class="BulletedList ">赞助</li></ul>
-<p class="Paragraph ">中文</p><h1 id="heading-7d1d01f06c39839693e3813616af7f87" class="Heading Heading--1 "><a class="Anchor" href="#heading-7d1d01f06c39839693e3813616af7f87" aria-label="Anchor">#</a><span class="SemanticString">高级</span></h1><p class="Paragraph ">♻️</p><p class="Paragraph ">此页持续更新中。</p><p class="Paragraph ">这里有些高级设置，你可能需要了解一下。</p><h2 id="heading-142d01f06c398301848001d19d9b9240" class="Heading Heading--2 "><a class="Anchor" href="#heading-142d01f06c398301848001d19d9b9240" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E4%BD%BF%E7%94%A8%E4%BD%A0%E8%87%AA%E5%B7%B1%E7%9A%84-client-id-%E4%B8%8E-secret" target="_blank" rel="noopener noreferrer">使用你自己的 client id 与 secret</a></span></h2><p class="Paragraph ">如果你的账户没有管理权限，那么你就无法使用项目提供的 <code>clientId</code> 与 <code>clientSecret</code>。这个情况下，你就要生成你自己的 client id 与 secret 了。</p><h3 id="heading-4b9d01f06c39832186e4815d552de560" class="Heading Heading--3 "><a class="Anchor" href="#heading-4b9d01f06c39832186e4815d552de560" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E6%B3%A8%E5%86%8C%E4%B8%80%E4%B8%AA%E5%BA%94%E7%94%A8%E7%A8%8B%E5%BA%8F" target="_blank" rel="noopener noreferrer">注册一个应用程序</a></span></h3><p class="Paragraph ">打开以下链接：</p><ul class="BulletedListWrapper">
-<li class="BulletedList "><a class="RichLink" href="https://portal.azure.com/#blade/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener noreferrer">Microsoft Azure App registrations</a>（ OneDrive 国际版、企业版与教育版，E5 订阅专用）</li><li class="BulletedList "><a class="RichLink" href="https://portal.azure.cn/#blade/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener noreferrer">Microsoft Azure.cn App registrations</a>（OneDrive 世纪互联专用）</li></ul>
-<p class="Paragraph ">创建一个应用程序：</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">登入你的微软账户，点击 <em>New registration</em>。</li><li class="NumberedList ">输入一个名字，例如 my-onedrive-vercel-index。</li><li class="NumberedList ">将 <em>Supported account types</em> 设置为：</li><div style="margin-left: 20px;"><pre class="Code"><code class="language-plaintext">Accounts in any organizational directory (Any Azure AD directory - Multitenant) and personal Microsoft accounts (e.g. Skype, Xbox)</code></pre><p class="Paragraph ">OneDrive 世纪互联用户设置为 - 任何组织目录（任何 Azure AD 目录 - 多租户）中的帐户。</p></div>
-<li class="NumberedList ">将 <em>Redirect URI (optional)</em> 设置为 <code>Web</code>（在下拉菜单里）以及 <code>http://localhost</code>。</li><li class="NumberedList ">点击注册。</li></ol>
-<div class="Image Image--Normal"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fregister-an-application.91b5cc67.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><h3 id="heading-d14d01f06c39832fb5b58158a83bbd27" class="Heading Heading--3 "><a class="Anchor" href="#heading-d14d01f06c39832fb5b58158a83bbd27" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E8%8E%B7%E5%8F%96%E4%BD%A0%E7%9A%84-client-id-%E4%B8%8E-secret" target="_blank" rel="noopener noreferrer">获取你的 client id 与 secret</a></span></h3><p class="Paragraph ">你的应用 (client) ID 就是 <code>api.config.js</code> 里的 <code>clientId</code> ，它应该出现在 <em>Overview</em> &gt; <em>Essentials</em>。</p><div class="Image Image--Normal"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fget-client-id.7f11595f.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><p class="Paragraph ">你的 client secret 需要手动获取</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">点击 <em>Certificates &amp; secrets</em>。</li><li class="NumberedList ">点击 <em>New client secret</em>。</li><li class="NumberedList ">创建一个新 secret ，描述为 <code>client_secret</code>。</li><li class="NumberedList ">将 <em>Expires</em> 设置为 <code>Custom</code>。</li><li class="NumberedList ">将 <em>Start</em> 与 <em>End</em> 设置为能设置的最长时间。</li></ol>
-<div class="Image Image--Normal"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fcreate-client-secret.3c3eb9c9.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><p class="Paragraph ">最后，点击 <em>Add</em> ，然后复制 client_secret 的值并妥善保管。（只有一次复制机会）</p><div class="Image Image--Normal"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fcopy-your-client-secret.8590835d.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><h3 id="heading-dafd01f06c398372bb0181650ac04d39" class="Heading Heading--3 "><a class="Anchor" href="#heading-dafd01f06c398372bb0181650ac04d39" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E4%BF%AE%E6%94%B9-api-%E6%9D%83%E9%99%90" target="_blank" rel="noopener noreferrer">修改 API 权限</a></span></h3><p class="Paragraph ">Microsoft Graph API 可以设置 API 范围，我们只需要以下三个（ <code>api.config.js</code> 里要求的）：</p><pre class="Code"><code class="language-plaintext">user.read files.read.all offline_access</code></pre><p class="Paragraph ">点击 <em>API permissions</em>，再点击 <em>Microsoft Graph</em>，再点击 <em>Delegated permissions</em>，然后搜索：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">User.Read（这应该一开始就勾上了）</li><li class="BulletedList ">Files.Read.All</li><li class="BulletedList ">offline_access</li></ul>
-<p class="Paragraph ">选择全部三个并点击 <em>Add permissions</em>。</p><div class="Image Image--Normal"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fadd-required-permissions.c28bba24.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><p class="Paragraph ">💡</p><p class="Paragraph ">现在，你就准备好你自己的 <code>clientId</code> 与 <code>clientSecret</code> 了。</p><h3 id="heading-c28d01f06c398315949a01f57fb1913a" class="Heading Heading--3 "><a class="Anchor" href="#heading-c28d01f06c398315949a01f57fb1913a" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E4%BF%AE%E6%94%B9-apiconfigjs" target="_blank" rel="noopener noreferrer">修改 </a><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E4%BF%AE%E6%94%B9-apiconfigjs" target="_blank" rel="noopener noreferrer"><code>api.config.js</code></a></span></h3><p class="Paragraph ">你可以直接将 <code>clientId</code> 修改为你自己的 <code>clientId</code>。</p><p class="Paragraph ">但是，client secret 需要保密，你需要在下面进行 AES 加密：</p><p class="Paragraph ">Obfuscate your client secret 👇</p><p class="Paragraph ">Your client secret:</p><p class="Paragraph ">Your obfuscated client secret:</p><p class="Paragraph ">填写 client secret 后，你应该得到一个长得像这样的字符串：</p><pre class="Code"><code class="language-plaintext">xxx</code></pre><p class="Paragraph ">将它替换到 <code>obfuscatedClientSecret</code> 里。</p><p class="Paragraph ">如果你修改了 <code>redirectUri</code> 为其他值，你也要在 <code>api.config.js</code> 里设置好。</p><p class="Paragraph ">🗣</p><p class="Paragraph ">详情请参考 <a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/234" target="_blank" rel="noopener noreferrer">关于使用自己的 secret 进行 AES 加密方式的小白解决办法</a>。</p><p class="Paragraph "></p><p class="Paragraph ">xxxx</p><h2 id="heading-a56d01f06c39837280830190303c4d21" class="Heading Heading--2 "><a class="Anchor" href="#heading-a56d01f06c39837280830190303c4d21" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E8%87%AA%E5%AE%9A%E4%B9%89%E5%9F%9F%E5%90%8D" target="_blank" rel="noopener noreferrer">自定义域名</a></span></h2><p class="Paragraph ">详情请参考 <a class="RichLink" href="https://vercel.com/docs/concepts/projects/custom-domains" target="_blank" rel="noopener noreferrer">Custom Domains - Vercel</a>。</p><p class="Paragraph "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/cache" target="_blank" rel="noopener noreferrer">缓存</a></p><p class="Paragraph "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/features/protected-folders" target="_blank" rel="noopener noreferrer">私密文件夹</a></p><p class="Paragraph ">On This Page</p><ul class="BulletedListWrapper">
-<li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E4%BD%BF%E7%94%A8%E4%BD%A0%E8%87%AA%E5%B7%B1%E7%9A%84-client-id-%E4%B8%8E-secret" target="_blank" rel="noopener noreferrer">使用你自己的 client id 与 secret</a></li><li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E6%B3%A8%E5%86%8C%E4%B8%80%E4%B8%AA%E5%BA%94%E7%94%A8%E7%A8%8B%E5%BA%8F" target="_blank" rel="noopener noreferrer">注册一个应用程序</a></li><li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E8%8E%B7%E5%8F%96%E4%BD%A0%E7%9A%84-client-id-%E4%B8%8E-secret" target="_blank" rel="noopener noreferrer">获取你的 client id 与 secret</a></li><li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E4%BF%AE%E6%94%B9-api-%E6%9D%83%E9%99%90" target="_blank" rel="noopener noreferrer">修改 API 权限</a></li><li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E4%BF%AE%E6%94%B9-apiconfigjs" target="_blank" rel="noopener noreferrer">修改 api.config.js</a></li><li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E8%87%AA%E5%AE%9A%E4%B9%89%E5%9F%9F%E5%90%8D" target="_blank" rel="noopener noreferrer">自定义域名</a></li></ul>
-<p class="Paragraph "><a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index-docs/blob/main/src/pages/docs/advanced.zh.mdx" target="_blank" rel="noopener noreferrer">前往 GitHub 编辑此页</a></p>
+    <div class="Image Image--Normal" id="block-ab9d01f06c3982019d7c8172cc6d2dce"><figure><img src="https://ovi.swo.moe/_next/image?url=%2Ficons%2F64.png&w=96&q=75" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-74ed01f06c3982768601015e44938d20"><a class="RichLink" href="https://ovi.swo.moe/zh" target="_blank" rel="noopener noreferrer">onedrive-vercel-indexindexing your onedrive since 2020</a></p><p class="Paragraph " id="block-3fad01f06c39828fb54a01a8ff5f1792"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/getting-started" target="_blank" rel="noopener noreferrer">文档</a><a class="RichLink" href="https://ovi.swo.moe/zh/blog/whats-new" target="_blank" rel="noopener noreferrer">博客</a><a class="RichLink" href="https://ovi.swo.moe/zh/sponsor/ways" target="_blank" rel="noopener noreferrer">赞助</a></p><p class="Paragraph " id="block-6f3d01f06c39835da05881896889fbd8">/</p><p class="Paragraph " id="block-7aed01f06c39822f9f5a81cd5d2bcdc9"><a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index" target="_blank" rel="noopener noreferrer">GitHub</a></p><p class="Paragraph " id="block-6ffd01f06c39827d988e81d996eab7f2">/</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-56dd01f06c3983248bac81131d90ef77"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/getting-started" target="_blank" rel="noopener noreferrer">立即上手</a></li><li class="BulletedList " id="block-a6ed01f06c39827eb0a7818738359a23"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/custom-configs" target="_blank" rel="noopener noreferrer">自定义配置</a></li><li class="BulletedList " id="block-ce5d01f06c3982d09cd1817d97d67a83"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/cache" target="_blank" rel="noopener noreferrer">缓存</a></li><li class="BulletedList " id="block-cb6d01f06c398317907181b6802c30a0"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced" target="_blank" rel="noopener noreferrer">高级</a></li><li class="BulletedList " id="block-2c4d01f06c3982958c2501f72c2f8816">特性</li><li class="BulletedList " id="block-b56d01f06c3983f6bc8101fe1b4572fb">展示区</li><li class="BulletedList " id="block-b72d01f06c3983d0b58a01a72e290da5">迁移</li><li class="BulletedList " id="block-ab8d01f06c39830cbc938144d7c50dea">FAQs</li><li class="BulletedList " id="block-c17d01f06c398363b8c901aab42849a7">文档</li><li class="BulletedList " id="block-087d01f06c398220a8300194bd5d5b7f">博客</li><li class="BulletedList " id="block-caed01f06c3982b38c7801d1f54bd5c6">赞助</li></ul>
+<p class="Paragraph " id="block-c06d01f06c398355b61081806fb55ed1">中文</p><h1 id="heading-7d1d01f06c39839693e3813616af7f87" class="Heading Heading--1 "><a class="Anchor" href="#heading-7d1d01f06c39839693e3813616af7f87" aria-label="Anchor">#</a><span class="SemanticString">高级</span></h1><p class="Paragraph " id="block-180d01f06c3982838af701ceec4d904d">♻️</p><p class="Paragraph " id="block-9e5d01f06c398250a94a01c2822e4ecb">此页持续更新中。</p><p class="Paragraph " id="block-d76d01f06c3982f19e5001cd59f381ef">这里有些高级设置，你可能需要了解一下。</p><h2 id="heading-142d01f06c398301848001d19d9b9240" class="Heading Heading--2 "><a class="Anchor" href="#heading-142d01f06c398301848001d19d9b9240" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E4%BD%BF%E7%94%A8%E4%BD%A0%E8%87%AA%E5%B7%B1%E7%9A%84-client-id-%E4%B8%8E-secret" target="_blank" rel="noopener noreferrer">使用你自己的 client id 与 secret</a></span></h2><p class="Paragraph " id="block-094d01f06c3982f79b1681dbfde3b2b6">如果你的账户没有管理权限，那么你就无法使用项目提供的 <code>clientId</code> 与 <code>clientSecret</code>。这个情况下，你就要生成你自己的 client id 与 secret 了。</p><h3 id="heading-4b9d01f06c39832186e4815d552de560" class="Heading Heading--3 "><a class="Anchor" href="#heading-4b9d01f06c39832186e4815d552de560" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E6%B3%A8%E5%86%8C%E4%B8%80%E4%B8%AA%E5%BA%94%E7%94%A8%E7%A8%8B%E5%BA%8F" target="_blank" rel="noopener noreferrer">注册一个应用程序</a></span></h3><p class="Paragraph " id="block-373d01f06c398355b3bc8137ce4042a6">打开以下链接：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-446d01f06c3982f58d3801fdaab99d82"><a class="RichLink" href="https://portal.azure.com/#blade/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener noreferrer">Microsoft Azure App registrations</a>（ OneDrive 国际版、企业版与教育版，E5 订阅专用）</li><li class="BulletedList " id="block-360d01f06c3983ea8e8f814152d1d1df"><a class="RichLink" href="https://portal.azure.cn/#blade/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener noreferrer">Microsoft Azure.cn App registrations</a>（OneDrive 世纪互联专用）</li></ul>
+<p class="Paragraph " id="block-35ad01f06c3982c3b2cc81a90269c7cb">创建一个应用程序：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-bdfd01f06c3983ec91b50161e5ed3298">登入你的微软账户，点击 <em>New registration</em>。</li><li class="NumberedList " id="block-0d8d01f06c398235b81f01e976d48157">输入一个名字，例如 my-onedrive-vercel-index。</li><li class="NumberedList " id="block-1b9d01f06c3982cc85a381cbe3f38ba3">将 <em>Supported account types</em> 设置为：</li><div style="margin-left: 20px;"><span id="block-3c2d01f06c3983ce892081852377b619"></span><pre class="Code"><code class="language-plaintext">Accounts in any organizational directory (Any Azure AD directory - Multitenant) and personal Microsoft accounts (e.g. Skype, Xbox)</code></pre><p class="Paragraph " id="block-08bd01f06c398228b18601b6dfbdf34b">OneDrive 世纪互联用户设置为 - 任何组织目录（任何 Azure AD 目录 - 多租户）中的帐户。</p></div>
+<li class="NumberedList " id="block-783d01f06c398370b003016ebae426da">将 <em>Redirect URI (optional)</em> 设置为 <code>Web</code>（在下拉菜单里）以及 <code>http://localhost</code>。</li><li class="NumberedList " id="block-7efd01f06c3983ddb15c016ef976a345">点击注册。</li></ol>
+<div class="Image Image--Normal" id="block-893d01f06c39835c940b81b8f5d7cc80"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fregister-an-application.91b5cc67.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><h3 id="heading-d14d01f06c39832fb5b58158a83bbd27" class="Heading Heading--3 "><a class="Anchor" href="#heading-d14d01f06c39832fb5b58158a83bbd27" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E8%8E%B7%E5%8F%96%E4%BD%A0%E7%9A%84-client-id-%E4%B8%8E-secret" target="_blank" rel="noopener noreferrer">获取你的 client id 与 secret</a></span></h3><p class="Paragraph " id="block-115d01f06c398336a68b81837884ce12">你的应用 (client) ID 就是 <code>api.config.js</code> 里的 <code>clientId</code> ，它应该出现在 <em>Overview</em> &gt; <em>Essentials</em>。</p><div class="Image Image--Normal" id="block-f0ed01f06c398303949c813a32009f96"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fget-client-id.7f11595f.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-c50d01f06c39835bac69016964182728">你的 client secret 需要手动获取</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-243d01f06c3983558f66014eff112828">点击 <em>Certificates &amp; secrets</em>。</li><li class="NumberedList " id="block-ed9d01f06c39838ea93101c6bf423ed7">点击 <em>New client secret</em>。</li><li class="NumberedList " id="block-93ed01f06c398344b88481f2a05a85b1">创建一个新 secret ，描述为 <code>client_secret</code>。</li><li class="NumberedList " id="block-095d01f06c39834382dd01d46ad66160">将 <em>Expires</em> 设置为 <code>Custom</code>。</li><li class="NumberedList " id="block-9d3d01f06c398287991c012f86927262">将 <em>Start</em> 与 <em>End</em> 设置为能设置的最长时间。</li></ol>
+<div class="Image Image--Normal" id="block-0fad01f06c39837e995201a8d9272fbe"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fcreate-client-secret.3c3eb9c9.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-3efd01f06c398289ae6b01e3f4d2593d">最后，点击 <em>Add</em> ，然后复制 client_secret 的值并妥善保管。（只有一次复制机会）</p><div class="Image Image--Normal" id="block-6bcd01f06c3983f6a266015d94e9f1c8"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fcopy-your-client-secret.8590835d.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><h3 id="heading-dafd01f06c398372bb0181650ac04d39" class="Heading Heading--3 "><a class="Anchor" href="#heading-dafd01f06c398372bb0181650ac04d39" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E4%BF%AE%E6%94%B9-api-%E6%9D%83%E9%99%90" target="_blank" rel="noopener noreferrer">修改 API 权限</a></span></h3><p class="Paragraph " id="block-55ed01f06c39820490b7018a00e01f00">Microsoft Graph API 可以设置 API 范围，我们只需要以下三个（ <code>api.config.js</code> 里要求的）：</p><span id="block-2efd01f06c3983acab8c81a976dfaa13"></span><pre class="Code"><code class="language-plaintext">user.read files.read.all offline_access</code></pre><p class="Paragraph " id="block-4c6d01f06c3983768ffd01c250a0695d">点击 <em>API permissions</em>，再点击 <em>Microsoft Graph</em>，再点击 <em>Delegated permissions</em>，然后搜索：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-7e8d01f06c3983b8b33181483317ad22">User.Read（这应该一开始就勾上了）</li><li class="BulletedList " id="block-2d3d01f06c398369a858814e7e7929d3">Files.Read.All</li><li class="BulletedList " id="block-ac3d01f06c3982c5bc31814681e10515">offline_access</li></ul>
+<p class="Paragraph " id="block-e34d01f06c3983568cd58143ef2a31b2">选择全部三个并点击 <em>Add permissions</em>。</p><div class="Image Image--Normal" id="block-8b0d01f06c3982648db4817738037258"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fadd-required-permissions.c28bba24.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-d80d01f06c398352bdf081926ae8078e">💡</p><p class="Paragraph " id="block-054d01f06c3982d29a0c81323193cb33">现在，你就准备好你自己的 <code>clientId</code> 与 <code>clientSecret</code> 了。</p><h3 id="heading-c28d01f06c398315949a01f57fb1913a" class="Heading Heading--3 "><a class="Anchor" href="#heading-c28d01f06c398315949a01f57fb1913a" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E4%BF%AE%E6%94%B9-apiconfigjs" target="_blank" rel="noopener noreferrer">修改 </a><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E4%BF%AE%E6%94%B9-apiconfigjs" target="_blank" rel="noopener noreferrer"><code>api.config.js</code></a></span></h3><p class="Paragraph " id="block-5a4d01f06c3983b1bf86811a9736386a">你可以直接将 <code>clientId</code> 修改为你自己的 <code>clientId</code>。</p><p class="Paragraph " id="block-e1fd01f06c39830fa47d0167af2eef5b">但是，client secret 需要保密，你需要在下面进行 AES 加密：</p><p class="Paragraph " id="block-e80d01f06c3983af931901cea133a3b2">Obfuscate your client secret 👇</p><p class="Paragraph " id="block-75cd01f06c3983229a17012585f7f4a9">Your client secret:</p><p class="Paragraph " id="block-8f7d01f06c39838eac328152d8ab9a3f">Your obfuscated client secret:</p><p class="Paragraph " id="block-c51d01f06c39832b824301fc4c3f4aaf">填写 client secret 后，你应该得到一个长得像这样的字符串：</p><span id="block-906d01f06c39834e96de812d81f2568f"></span><pre class="Code"><code class="language-plaintext">xxx</code></pre><p class="Paragraph " id="block-e1ad01f06c39825ca4b5818e47a80917">将它替换到 <code>obfuscatedClientSecret</code> 里。</p><p class="Paragraph " id="block-0aed01f06c39832b82b781351d3ce063">如果你修改了 <code>redirectUri</code> 为其他值，你也要在 <code>api.config.js</code> 里设置好。</p><p class="Paragraph " id="block-662d01f06c3983c9a3ec0196fde73cd9">🗣</p><p class="Paragraph " id="block-c4ad01f06c398319a9840150310e4683">详情请参考 <a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/234" target="_blank" rel="noopener noreferrer">关于使用自己的 secret 进行 AES 加密方式的小白解决办法</a>。</p><p class="Paragraph " id="block-37fd01f06c39825e823f81b3aeb4c586"></p><p class="Paragraph " id="block-af6d01f06c3982a4950001420653b841">xxxx</p><h2 id="heading-a56d01f06c39837280830190303c4d21" class="Heading Heading--2 "><a class="Anchor" href="#heading-a56d01f06c39837280830190303c4d21" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E8%87%AA%E5%AE%9A%E4%B9%89%E5%9F%9F%E5%90%8D" target="_blank" rel="noopener noreferrer">自定义域名</a></span></h2><p class="Paragraph " id="block-6e1d01f06c3983449f29819ea5c6bd78">详情请参考 <a class="RichLink" href="https://vercel.com/docs/concepts/projects/custom-domains" target="_blank" rel="noopener noreferrer">Custom Domains - Vercel</a>。</p><p class="Paragraph " id="block-089d01f06c398327bd9a8149ba6ca0c0"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/cache" target="_blank" rel="noopener noreferrer">缓存</a></p><p class="Paragraph " id="block-bc6d01f06c39825392ff81e9d053199d"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/features/protected-folders" target="_blank" rel="noopener noreferrer">私密文件夹</a></p><p class="Paragraph " id="block-457d01f06c3982a5aa088129dd8f03e0">On This Page</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-ddbd01f06c398366835901c09b9d1c88"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E4%BD%BF%E7%94%A8%E4%BD%A0%E8%87%AA%E5%B7%B1%E7%9A%84-client-id-%E4%B8%8E-secret" target="_blank" rel="noopener noreferrer">使用你自己的 client id 与 secret</a></li><li class="BulletedList " id="block-321d01f06c3983a4a57801196031a228"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E6%B3%A8%E5%86%8C%E4%B8%80%E4%B8%AA%E5%BA%94%E7%94%A8%E7%A8%8B%E5%BA%8F" target="_blank" rel="noopener noreferrer">注册一个应用程序</a></li><li class="BulletedList " id="block-804d01f06c3983edbca381737fcc85e2"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E8%8E%B7%E5%8F%96%E4%BD%A0%E7%9A%84-client-id-%E4%B8%8E-secret" target="_blank" rel="noopener noreferrer">获取你的 client id 与 secret</a></li><li class="BulletedList " id="block-03ad01f06c39837bbe9581e0f43f2d0f"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E4%BF%AE%E6%94%B9-api-%E6%9D%83%E9%99%90" target="_blank" rel="noopener noreferrer">修改 API 权限</a></li><li class="BulletedList " id="block-15ad01f06c39829b8d5581a1be4a4b2c"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E4%BF%AE%E6%94%B9-apiconfigjs" target="_blank" rel="noopener noreferrer">修改 api.config.js</a></li><li class="BulletedList " id="block-6f8d01f06c3982618cff8144d86b7586"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/advanced#%E8%87%AA%E5%AE%9A%E4%B9%89%E5%9F%9F%E5%90%8D" target="_blank" rel="noopener noreferrer">自定义域名</a></li></ul>
+<p class="Paragraph " id="block-929d01f06c3982eba9be81e10ded8607"><a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index-docs/blob/main/src/pages/docs/advanced.zh.mdx" target="_blank" rel="noopener noreferrer">前往 GitHub 编辑此页</a></p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
-  
   
 </nav>
 <script>
@@ -553,9 +551,22 @@
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -597,9 +608,10 @@
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

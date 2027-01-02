@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -505,20 +502,22 @@
   <div class="PostHead__Meta ArticleItem__Tags">
     
     
-      <a href="..&#x2F;../tag/电力电子拓扑.html" class="ArticleItem__Tag tag tag-red">电力电子拓扑</a>
+      
+        <a href="..&#x2F;../tag/电力电子拓扑.html" class="ArticleItem__Tag tag tag-red">电力电子拓扑</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c39817291c7c9d7bd092218">1　从一条闭合的路开始</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981e794afee954fb22171">2　看到分支，电流怎么走？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c39810eb822e34e6f3adf10">3　功率与能量，为什么一个用 W，一个用 J？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c39814dab5bf23c0b081910">4　图纸里的字母代表什么？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981ad9372f7bea831c2e7">5　先学会看横轴，再算占空比</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981f7a85af3f044be3599">6　为什么 Buck 里既有电感又有电容？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c39816c8430da8f622125ce">7　读下一页之前，试着回答三个问题</a></div></details></aside><p class="Paragraph ">先看一个最小的电路。电源标着 6 V，开关还没合上。此时电路里有没有电压？有没有电流？读完第一节，你就可以分别回答这两个问题。</p><h2 id="heading-448d01f06c39817291c7c9d7bd092218" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c39817291c7c9d7bd092218" aria-label="Anchor">#</a><span class="SemanticString">1　从一条闭合的路开始</span></h2><p class="Paragraph ">把一个理想的 6 V 电源、开关 S、电阻 R 和导线接成一圈。这里用电阻代表消耗电能的负载。图中的箭头表示开关闭合后的约定电流方向。</p><div class="Image Image--Normal Circuit"><figure><img src="../../assets/circuits/897d5c33f5f08e2cb0e290e6ddae689871736eaf291009c8bf2ff6b1dba6f488.svg" alt="电路图" loading="lazy"></figure></div><details class="WaveSource"><summary>绘图源码</summary><pre class="Code CircuitSource"><code class="language-latex">\begin{circuitikz}[american]
+    <aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c39817291c7c9d7bd092218">1　从一条闭合的路开始</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981e794afee954fb22171">2　看到分支，电流怎么走？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c39810eb822e34e6f3adf10">3　功率与能量，为什么一个用 W，一个用 J？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c39814dab5bf23c0b081910">4　图纸里的字母代表什么？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981ad9372f7bea831c2e7">5　先学会看横轴，再算占空比</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981f7a85af3f044be3599">6　为什么 Buck 里既有电感又有电容？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c39816c8430da8f622125ce">7　读下一页之前，试着回答三个问题</a></div></details></aside><p class="Paragraph " id="block-448d01f06c3981cd83aaf3cdec5a51f0">先看一个最小的电路。电源标着 6 V，开关还没合上。此时电路里有没有电压？有没有电流？读完第一节，你就可以分别回答这两个问题。</p><h2 id="heading-448d01f06c39817291c7c9d7bd092218" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c39817291c7c9d7bd092218" aria-label="Anchor">#</a><span class="SemanticString">1　从一条闭合的路开始</span></h2><p class="Paragraph " id="block-448d01f06c3981e79351cca8e29333ba">把一个理想的 6 V 电源、开关 S、电阻 R 和导线接成一圈。这里用电阻代表消耗电能的负载。图中的箭头表示开关闭合后的约定电流方向。</p><span id="block-448d01f06c398148abc9f47cc5d41265"></span><div class="Image Image--Normal Circuit"><figure><img src="../../assets/circuits/897d5c33f5f08e2cb0e290e6ddae689871736eaf291009c8bf2ff6b1dba6f488.svg" alt="电路图" loading="lazy"></figure></div><details class="WaveSource"><summary>绘图源码</summary><pre class="Code CircuitSource"><code class="language-latex">\begin{circuitikz}[american]
   \draw (0,0) to[V,invert,l=$6\,V$] (0,3) to[nos,l=$S$] (3,3)
     -- (5,3) node[above] {$A$} to[R,l=$3\,\Omega$] (5,0) node[below] {$B$} -- (0,0);
   \draw[-&gt;] (3.2,3.35) -- (4.4,3.35) node[midway,above] {$I$};
-\end{circuitikz}</code></pre></details><p class="Paragraph ">图中 S 处于断开位置。B 点接电源负极，取作 0 V。</p><p class="Paragraph ">从电源正极出发，经过开关、电阻，再回到负极，这就是一条回路。开关断开时中间有缺口，稳态电流为零，电源两端仍有 6 V。</p><ul class="BulletedListWrapper">
-<li class="BulletedList "><strong>电压 U</strong> 描述两点间的电势差，单位是伏特（V）。说“A 点是 6 V”时，要知道拿哪个点作比较。图中选 B 点为 0 V，这个参考点通常叫电路地（GND）。</li><li class="BulletedList "><strong>电流 I</strong> 描述每秒有多少净电荷通过某个截面，单位是安培（A）。箭头是事先约定的正方向，算出负值就表示实际方向相反。</li><li class="BulletedList "><strong>电阻 R</strong> 描述电阻元件对电流的阻碍程度，单位是欧姆（Ω）。对理想电阻，电流等于两端电压除以电阻。</li></ul>
-<div class="Equation"><div class="equation-block">I=\frac{U}{R}=\frac{6\,\mathrm V}{3\,\Omega}=2\,\mathrm A</div></div><p class="Paragraph ">这是开关闭合后的结果。开关断开时，A 通过电阻接到 B，电阻中没有电流，因而两端电压为零。此时 6 V 全部落在断开的开关两端。</p><pre class="Code"><code class="language-json">{
+\end{circuitikz}</code></pre></details><p class="Paragraph " id="block-448d01f06c39819ca8ddf710558bb3e2">图中 S 处于断开位置。B 点接电源负极，取作 0 V。</p><p class="Paragraph " id="block-448d01f06c398155b365e12d02f2ea47">从电源正极出发，经过开关、电阻，再回到负极，这就是一条回路。开关断开时中间有缺口，稳态电流为零，电源两端仍有 6 V。</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-448d01f06c3981c0aba6dcb4a811768d"><strong>电压 U</strong> 描述两点间的电势差，单位是伏特（V）。说“A 点是 6 V”时，要知道拿哪个点作比较。图中选 B 点为 0 V，这个参考点通常叫电路地（GND）。</li><li class="BulletedList " id="block-448d01f06c398104a309c3da8bd42298"><strong>电流 I</strong> 描述每秒有多少净电荷通过某个截面，单位是安培（A）。箭头是事先约定的正方向，算出负值就表示实际方向相反。</li><li class="BulletedList " id="block-448d01f06c39816bb6aceec0a85677d5"><strong>电阻 R</strong> 描述电阻元件对电流的阻碍程度，单位是欧姆（Ω）。对理想电阻，电流等于两端电压除以电阻。</li></ul>
+<div class="Equation" id="block-448d01f06c3981289425c37001f6e7fa"><div class="equation-block">I=\frac{U}{R}=\frac{6\,\mathrm V}{3\,\Omega}=2\,\mathrm A</div></div><p class="Paragraph " id="block-448d01f06c398114b52ae4457855eb3e">这是开关闭合后的结果。开关断开时，A 通过电阻接到 B，电阻中没有电流，因而两端电压为零。此时 6 V 全部落在断开的开关两端。</p><span id="block-448d01f06c3981ae9d29c8554d1cce70"></span><pre class="Code"><code class="language-json">{
   &quot;plot&quot;: &quot;waveform&quot;,
   &quot;title&quot;: &quot;开关断开后，电源仍有电压&quot;,
   &quot;xlabel&quot;: &quot;时间 (ms)&quot;,
@@ -559,19 +558,19 @@
       ]
     }
   ]
-}</code></pre><p class="Paragraph ">图中 1 ms 时闭合，2 ms 时断开。两条线重合的那段时间，电阻两端也有 6 V。把电阻电压的每个读数除以 3，就能得到电流依次为 0、2、0 A。</p><h2 id="heading-448d01f06c3981e794afee954fb22171" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981e794afee954fb22171" aria-label="Anchor">#</a><span class="SemanticString">2　看到分支，电流怎么走？</span></h2><p class="Paragraph ">先找节点。理想导线直接连在一起的各点电位相同，画得再长也属于同一个节点。沿途遇到电阻、开关等元件时，再看元件两端分别接到了哪里。</p><p class="Paragraph ">在上面的例子里再加一只 3 Ω 电阻，开关保持闭合。接法一变，电源提供的电流就变了。</p><div class="Image Image--Normal Circuit"><figure><img src="../../assets/circuits/4cf46703741e0bce4682cd4c7939cb4d3148f01d8a4efcbf253baf34712dad34.svg" alt="电路图" loading="lazy"></figure></div><details class="WaveSource"><summary>绘图源码</summary><pre class="Code CircuitSource"><code class="language-latex">\begin{circuitikz}[american]
+}</code></pre><p class="Paragraph " id="block-448d01f06c398195ac0bc5404372b571">图中 1 ms 时闭合，2 ms 时断开。两条线重合的那段时间，电阻两端也有 6 V。把电阻电压的每个读数除以 3，就能得到电流依次为 0、2、0 A。</p><h2 id="heading-448d01f06c3981e794afee954fb22171" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981e794afee954fb22171" aria-label="Anchor">#</a><span class="SemanticString">2　看到分支，电流怎么走？</span></h2><p class="Paragraph " id="block-448d01f06c39812cb2a3fe8a14638cca">先找节点。理想导线直接连在一起的各点电位相同，画得再长也属于同一个节点。沿途遇到电阻、开关等元件时，再看元件两端分别接到了哪里。</p><p class="Paragraph " id="block-448d01f06c3981dda415c6b8ea3ae45e">在上面的例子里再加一只 3 Ω 电阻，开关保持闭合。接法一变，电源提供的电流就变了。</p><span id="block-448d01f06c398128a216f8335b9b1907"></span><div class="Image Image--Normal Circuit"><figure><img src="../../assets/circuits/4cf46703741e0bce4682cd4c7939cb4d3148f01d8a4efcbf253baf34712dad34.svg" alt="电路图" loading="lazy"></figure></div><details class="WaveSource"><summary>绘图源码</summary><pre class="Code CircuitSource"><code class="language-latex">\begin{circuitikz}[american]
   \draw (0,0) to[V,invert,l=$6\,V$] (0,3) to[R,l=$R_1$] (3,3)
     to[R,l=$R_2$] (3,0) -- (0,0);
   \draw (5.5,0) to[V,invert,l=$6\,V$] (5.5,3) -- (10,3)
     to[R,l=$R_2$] (10,0) -- (5.5,0);
   \draw (7.6,3) to[R,l=$R_1$, *-*] (7.6,0);
-\end{circuitikz}</code></pre></details><p class="Paragraph ">左图是串联，右图是并联。两图中每只电阻都是 3 Ω。先沿导线走一遍，看看哪里可以分流。</p><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">接法</td><td class="Table__Cell">怎样认出来</td><td class="Table__Cell">每只电阻的电压</td><td class="Table__Cell">电源总电流</td></tr><tr><td class="Table__Cell">串联</td><td class="Table__Cell">两只首尾相接，中间没有分支</td><td class="Table__Cell">各 3 V</td><td class="Table__Cell">1 A</td></tr><tr><td class="Table__Cell">并联</td><td class="Table__Cell">两只的两端都分别接到 A、B</td><td class="Table__Cell">各 6 V</td><td class="Table__Cell">4 A</td></tr></table></div>
-<p class="Paragraph ">串联时，沿回路走一圈，电源升高 6 V，两只电阻各降低 3 V，回到出发点时电位变化总和为零。这就是基尔霍夫电压定律（KVL）。</p><p class="Paragraph ">并联时，电流在 A 点分成两路，每路 2 A，在 B 点汇合。流入节点的电流总和等于流出的电流总和。这就是基尔霍夫电流定律（KCL）。</p><h2 id="heading-448d01f06c39810eb822e34e6f3adf10" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c39810eb822e34e6f3adf10" aria-label="Anchor">#</a><span class="SemanticString">3　功率与能量，为什么一个用 W，一个用 J？</span></h2><p class="Paragraph ">回到一只 3 Ω 电阻。开关闭合时，电阻每秒把 12 J 电能转成热，功率就是 12 W。若持续 5 秒，消耗的能量是 60 J。</p><div class="Equation"><div class="equation-block">P=UI=6\times2=12\,\mathrm W,\qquad E=Pt=12\times5=60\,\mathrm J</div></div><p class="Paragraph ">画功率曲线时，纵轴表示能量传递的快慢，曲线与时间轴之间的面积表示能量。若规定电源向外送电为正，零线下方的面积就对应送回电源的能量。主文第 11 节的回流三角形用的正是这个思路。</p><p class="Paragraph "><strong>降压后，电流为什么能变大？</strong> 假设理想变换器从 12 V 电源取 1 A，输入功率为 12 W。输出稳定在 6 V 时，若负载吸收全部 12 W，就能得到 2 A。若效率为 90%，同样输入下只有 10.8 W 到达负载，6 V 输出对应 1.8 A。</p><p class="Paragraph ">这 12 W 去了哪里？沿两条分支相加，输出功率和损耗应当等于输入功率。</p><pre class="Code"><code class="language-mermaid">flowchart TD
+\end{circuitikz}</code></pre></details><p class="Paragraph " id="block-448d01f06c39819c8474d793bce34f89">左图是串联，右图是并联。两图中每只电阻都是 3 Ω。先沿导线走一遍，看看哪里可以分流。</p><div class="Table" id="block-448d01f06c39816f8228c0bd5a99f680"><table class="Table__Simple" style="width: 100%"><tr id="block-448d01f06c3981958e70f27aba6b306b"><td class="Table__Cell">接法</td><td class="Table__Cell">怎样认出来</td><td class="Table__Cell">每只电阻的电压</td><td class="Table__Cell">电源总电流</td></tr><tr id="block-448d01f06c3981b99c50d995ae4b2605"><td class="Table__Cell">串联</td><td class="Table__Cell">两只首尾相接，中间没有分支</td><td class="Table__Cell">各 3 V</td><td class="Table__Cell">1 A</td></tr><tr id="block-448d01f06c3981718f8cee0d541a98aa"><td class="Table__Cell">并联</td><td class="Table__Cell">两只的两端都分别接到 A、B</td><td class="Table__Cell">各 6 V</td><td class="Table__Cell">4 A</td></tr></table></div>
+<p class="Paragraph " id="block-448d01f06c39818d9740e2c7fcb78398">串联时，沿回路走一圈，电源升高 6 V，两只电阻各降低 3 V，回到出发点时电位变化总和为零。这就是基尔霍夫电压定律（KVL）。</p><p class="Paragraph " id="block-448d01f06c3981249e31f669524be5ba">并联时，电流在 A 点分成两路，每路 2 A，在 B 点汇合。流入节点的电流总和等于流出的电流总和。这就是基尔霍夫电流定律（KCL）。</p><h2 id="heading-448d01f06c39810eb822e34e6f3adf10" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c39810eb822e34e6f3adf10" aria-label="Anchor">#</a><span class="SemanticString">3　功率与能量，为什么一个用 W，一个用 J？</span></h2><p class="Paragraph " id="block-448d01f06c39814f8872d6037aa2ebe7">回到一只 3 Ω 电阻。开关闭合时，电阻每秒把 12 J 电能转成热，功率就是 12 W。若持续 5 秒，消耗的能量是 60 J。</p><div class="Equation" id="block-448d01f06c39814b84e3f844fd8fdb49"><div class="equation-block">P=UI=6\times2=12\,\mathrm W,\qquad E=Pt=12\times5=60\,\mathrm J</div></div><p class="Paragraph " id="block-448d01f06c3981548d6ad54aba37e84b">画功率曲线时，纵轴表示能量传递的快慢，曲线与时间轴之间的面积表示能量。若规定电源向外送电为正，零线下方的面积就对应送回电源的能量。主文第 11 节的回流三角形用的正是这个思路。</p><p class="Paragraph " id="block-448d01f06c39816fa37dc1e0dba21a2d"><strong>降压后，电流为什么能变大？</strong> 假设理想变换器从 12 V 电源取 1 A，输入功率为 12 W。输出稳定在 6 V 时，若负载吸收全部 12 W，就能得到 2 A。若效率为 90%，同样输入下只有 10.8 W 到达负载，6 V 输出对应 1.8 A。</p><p class="Paragraph " id="block-448d01f06c398176af9af168d7894190">这 12 W 去了哪里？沿两条分支相加，输出功率和损耗应当等于输入功率。</p><span id="block-448d01f06c39812b8961ef3a5226773a"></span><pre class="Code"><code class="language-mermaid">flowchart TD
   A[&quot;电源 · 12 V × 1 A&quot;] --&gt; B[&quot;变换器输入 12 W&quot;]
   B --&gt;|90%| C[&quot;负载得到 10.8 W&quot;]
   B --&gt;|10%| D[&quot;器件发热等损耗 1.2 W&quot;]
-  C --&gt; E[&quot;输出 6 V 时电流为 1.8 A&quot;]</code></pre><h2 id="heading-448d01f06c39814dab5bf23c0b081910" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c39814dab5bf23c0b081910" aria-label="Anchor">#</a><span class="SemanticString">4　图纸里的字母代表什么？</span></h2><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">符号</td><td class="Table__Cell">名称</td><td class="Table__Cell">读图时先问自己</td></tr><tr><td class="Table__Cell">S 或 Q</td><td class="Table__Cell">开关或晶体管</td><td class="Table__Cell">现在允许哪条路径导通？</td></tr><tr><td class="Table__Cell">D</td><td class="Table__Cell">二极管</td><td class="Table__Cell">电流能否沿阳极到阴极流动？符号中横杠一侧是阴极</td></tr><tr><td class="Table__Cell">R</td><td class="Table__Cell">电阻</td><td class="Table__Cell">两端电压是多少？</td></tr><tr><td class="Table__Cell">C</td><td class="Table__Cell">电容，单位 F</td><td class="Table__Cell">电流正在给它充电还是放电？</td></tr><tr><td class="Table__Cell">L</td><td class="Table__Cell">电感，单位 H</td><td class="Table__Cell">两端电压让电流上升还是下降？</td></tr></table></div>
-<p class="Paragraph ">普通二极管可以先按单向开关理解。MOSFET 是可以用电压控制的开关，G、D、S 分别是栅极、漏极和源极。控制量是栅极相对源极的电压。功率 MOSFET 关断后，内部的体二极管仍可能提供一条电流通路。</p><p class="Paragraph ">同一个字母在不同位置有不同含义。电路图里的 D1 往往是第一只二极管，公式里的 D 常表示占空比。小写 <span class="equation-inline">i_L(t)</span> 表示某个时刻的电感电流，大写 <span class="equation-inline">I_L</span> 在本文中表示周期平均值。</p><h2 id="heading-448d01f06c3981ad9372f7bea831c2e7" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981ad9372f7bea831c2e7" aria-label="Anchor">#</a><span class="SemanticString">5　先学会看横轴，再算占空比</span></h2><p class="Paragraph ">直流（DC）的极性固定，幅值可以有纹波。交流（AC）会交替改变方向。0 V 和 12 V 之间切换得到的是单极性脉冲，+12 V 和 −12 V 之间对称交替则得到正负方波。</p><p class="Paragraph ">时间轴上，1 ms 是千分之一秒，1 µs 是百万分之一秒，1 ns 是十亿分之一秒。元件上也用同样的前缀，例如 100 µH 就是 0.0001 H。</p><pre class="Code"><code class="language-json">{
+  C --&gt; E[&quot;输出 6 V 时电流为 1.8 A&quot;]</code></pre><h2 id="heading-448d01f06c39814dab5bf23c0b081910" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c39814dab5bf23c0b081910" aria-label="Anchor">#</a><span class="SemanticString">4　图纸里的字母代表什么？</span></h2><div class="Table" id="block-448d01f06c39816f87a2c8cd1b347cef"><table class="Table__Simple" style="width: 100%"><tr id="block-448d01f06c39813d9ccfc61b4b3ae8b7"><td class="Table__Cell">符号</td><td class="Table__Cell">名称</td><td class="Table__Cell">读图时先问自己</td></tr><tr id="block-448d01f06c398166a3cae776d76d5cea"><td class="Table__Cell">S 或 Q</td><td class="Table__Cell">开关或晶体管</td><td class="Table__Cell">现在允许哪条路径导通？</td></tr><tr id="block-448d01f06c3981ca82daefca44c92e3f"><td class="Table__Cell">D</td><td class="Table__Cell">二极管</td><td class="Table__Cell">电流能否沿阳极到阴极流动？符号中横杠一侧是阴极</td></tr><tr id="block-448d01f06c39810a84e0fc46f549904b"><td class="Table__Cell">R</td><td class="Table__Cell">电阻</td><td class="Table__Cell">两端电压是多少？</td></tr><tr id="block-448d01f06c3981d28c06e72d4446d35e"><td class="Table__Cell">C</td><td class="Table__Cell">电容，单位 F</td><td class="Table__Cell">电流正在给它充电还是放电？</td></tr><tr id="block-448d01f06c39818e8977c08178358d67"><td class="Table__Cell">L</td><td class="Table__Cell">电感，单位 H</td><td class="Table__Cell">两端电压让电流上升还是下降？</td></tr></table></div>
+<p class="Paragraph " id="block-448d01f06c39812f86bbd076a499ed4e">普通二极管可以先按单向开关理解。MOSFET 是可以用电压控制的开关，G、D、S 分别是栅极、漏极和源极。控制量是栅极相对源极的电压。功率 MOSFET 关断后，内部的体二极管仍可能提供一条电流通路。</p><p class="Paragraph " id="block-448d01f06c3981538e2fc2640fd323cd">同一个字母在不同位置有不同含义。电路图里的 D1 往往是第一只二极管，公式里的 D 常表示占空比。小写 <span class="equation-inline">i_L(t)</span> 表示某个时刻的电感电流，大写 <span class="equation-inline">I_L</span> 在本文中表示周期平均值。</p><h2 id="heading-448d01f06c3981ad9372f7bea831c2e7" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981ad9372f7bea831c2e7" aria-label="Anchor">#</a><span class="SemanticString">5　先学会看横轴，再算占空比</span></h2><p class="Paragraph " id="block-448d01f06c3981b3aa5aefa2cf49d793">直流（DC）的极性固定，幅值可以有纹波。交流（AC）会交替改变方向。0 V 和 12 V 之间切换得到的是单极性脉冲，+12 V 和 −12 V 之间对称交替则得到正负方波。</p><p class="Paragraph " id="block-448d01f06c3981b9b026d173f859e376">时间轴上，1 ms 是千分之一秒，1 µs 是百万分之一秒，1 ns 是十亿分之一秒。元件上也用同样的前缀，例如 100 µH 就是 0.0001 H。</p><span id="block-448d01f06c3981abbc90c09a2470a91c"></span><pre class="Code"><code class="language-json">{
   &quot;plot&quot;: &quot;waveform&quot;,
   &quot;title&quot;: &quot;同一串脉冲，两个周期&quot;,
   &quot;xlabel&quot;: &quot;时间 (µs)&quot;,
@@ -612,34 +611,43 @@
       ]
     }
   ]
-}</code></pre><p class="Paragraph ">先找两次相邻的高电平起点，分别是 0 和 10 µs。两者相隔一个周期。再看第一段高电平，它只持续 2.5 µs。</p><ul class="BulletedListWrapper">
-<li class="BulletedList "><strong>周期</strong> <span class="equation-inline">T=10\,\mu\mathrm s</span>，表示重复一次需要多久。</li><li class="BulletedList "><strong>频率</strong> <span class="equation-inline">f=1/T=100\,\mathrm{kHz}</span>，表示每秒重复 10 万次。</li><li class="BulletedList "><strong>占空比</strong> <span class="equation-inline">D=2.5/10=25\%</span>，表示每周期有四分之一时间处于高电平。</li></ul>
-<p class="Paragraph ">改变脉冲宽度来调节占空比，叫脉宽调制（PWM）。图中的平均电压为 <span class="equation-inline">12\times0.25+0\times0.75=3\,\mathrm V</span>。实际开关节点一直在 0 V 和 12 V 之间切换。要让负载看到接近平稳的 3 V，还需要滤波。</p><h2 id="heading-448d01f06c3981f7a85af3f044be3599" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981f7a85af3f044be3599" aria-label="Anchor">#</a><span class="SemanticString">6　为什么 Buck 里既有电感又有电容？</span></h2><p class="Paragraph ">想象开关刚关断的瞬间。负载还在用电，电感里原来有电流，输出电容上原来有电压。只要电压和电流有限，电感电流和电容电压都不能瞬间跳变。</p><p class="Paragraph "><strong>电感看电压。</strong> 规定电流流入的一端为电压正端。100 µH 电感两端保持 +10 V，持续 1 µs，电流就增加 0.1 A。若原来已有 2 A，结束时就是 2.1 A。</p><div class="Equation"><div class="equation-block">\Delta i_L=\frac{v_L}{L}\Delta t</div></div><p class="Paragraph "><strong>电容看电流。</strong> 规定流入正端为正。10 µF 电容向外提供 1 A，持续 1 µs，电压就下降 0.1 V。若原来是 3 V，结束时就是 2.9 V。</p><div class="Equation"><div class="equation-block">\Delta v_C=\frac{i_C}{C}\Delta t</div></div><p class="Paragraph ">上面两式分别假设这一小段时间里电感电压、电容电流恒定。读公式时，<span class="equation-inline">\Delta</span> 表示末值减初值。</p><p class="Paragraph ">在二极管续流的 Buck 中，开关关断后，电感电流沿二极管、电感、输出端形成回路。电感电流大于负载需要时，多出的电流给电容充电。小于负载需要时，电容补上差额。输出电压这样小幅起伏，就形成了纹波。</p><p class="Paragraph ">判断输出电压是升是降，先比较流入输出节点的电感电流和负载取走的电流。</p><pre class="Code"><code class="language-mermaid">flowchart TD
+}</code></pre><p class="Paragraph " id="block-448d01f06c3981b09bb3dfbc5d2b4f00">先找两次相邻的高电平起点，分别是 0 和 10 µs。两者相隔一个周期。再看第一段高电平，它只持续 2.5 µs。</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-448d01f06c39810faeb4e14aac01e1b9"><strong>周期</strong> <span class="equation-inline">T=10\,\mu\mathrm s</span>，表示重复一次需要多久。</li><li class="BulletedList " id="block-448d01f06c398196be12c2b32cf2d7b3"><strong>频率</strong> <span class="equation-inline">f=1/T=100\,\mathrm{kHz}</span>，表示每秒重复 10 万次。</li><li class="BulletedList " id="block-448d01f06c39812d98e5df6e1e072110"><strong>占空比</strong> <span class="equation-inline">D=2.5/10=25\%</span>，表示每周期有四分之一时间处于高电平。</li></ul>
+<p class="Paragraph " id="block-448d01f06c398115b904d349daf23f7b">改变脉冲宽度来调节占空比，叫脉宽调制（PWM）。图中的平均电压为 <span class="equation-inline">12\times0.25+0\times0.75=3\,\mathrm V</span>。实际开关节点一直在 0 V 和 12 V 之间切换。要让负载看到接近平稳的 3 V，还需要滤波。</p><h2 id="heading-448d01f06c3981f7a85af3f044be3599" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981f7a85af3f044be3599" aria-label="Anchor">#</a><span class="SemanticString">6　为什么 Buck 里既有电感又有电容？</span></h2><p class="Paragraph " id="block-448d01f06c398148856bceaf1186f29d">想象开关刚关断的瞬间。负载还在用电，电感里原来有电流，输出电容上原来有电压。只要电压和电流有限，电感电流和电容电压都不能瞬间跳变。</p><p class="Paragraph " id="block-448d01f06c398196b224ca6dc35ee915"><strong>电感看电压。</strong> 规定电流流入的一端为电压正端。100 µH 电感两端保持 +10 V，持续 1 µs，电流就增加 0.1 A。若原来已有 2 A，结束时就是 2.1 A。</p><div class="Equation" id="block-448d01f06c3981cfb40fcd9c8a3081fa"><div class="equation-block">\Delta i_L=\frac{v_L}{L}\Delta t</div></div><p class="Paragraph " id="block-448d01f06c3981d69cf8d4d4ac21c920"><strong>电容看电流。</strong> 规定流入正端为正。10 µF 电容向外提供 1 A，持续 1 µs，电压就下降 0.1 V。若原来是 3 V，结束时就是 2.9 V。</p><div class="Equation" id="block-448d01f06c3981f3b7e8c0145ffb8e1b"><div class="equation-block">\Delta v_C=\frac{i_C}{C}\Delta t</div></div><p class="Paragraph " id="block-448d01f06c39816cae3bc181bf50a9b6">上面两式分别假设这一小段时间里电感电压、电容电流恒定。读公式时，<span class="equation-inline">\Delta</span> 表示末值减初值。</p><p class="Paragraph " id="block-448d01f06c3981deae76faa5dae4b8d6">在二极管续流的 Buck 中，开关关断后，电感电流沿二极管、电感、输出端形成回路。电感电流大于负载需要时，多出的电流给电容充电。小于负载需要时，电容补上差额。输出电压这样小幅起伏，就形成了纹波。</p><p class="Paragraph " id="block-448d01f06c3981dfa4f0f7b784d91f76">判断输出电压是升是降，先比较流入输出节点的电感电流和负载取走的电流。</p><span id="block-448d01f06c3981b98773eb5dc6fd3eb2"></span><pre class="Code"><code class="language-mermaid">flowchart TD
   A{&quot;电感电流与负载电流相比&quot;} --&gt;|大于| B[&quot;多出的电流给电容充电&quot;]
   A --&gt;|等于| C[&quot;电容电流为零&quot;]
   A --&gt;|小于| D[&quot;电容放电补足差额&quot;]
   B --&gt; E[&quot;电容电压上升&quot;]
   C --&gt; F[&quot;这一刻电压斜率为零&quot;]
   D --&gt; G[&quot;电容电压下降&quot;]</code></pre><h2 id="heading-448d01f06c39816c8430da8f622125ce" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c39816c8430da8f622125ce" aria-label="Anchor">#</a><span class="SemanticString">7　读下一页之前，试着回答三个问题</span></h2><ol class="NumberedListWrapper">
-<li class="NumberedList ">A 点对地 48 V，B 点对地也为 48 V，A、B 之间有多少电压？</li><li class="NumberedList ">电感中已有 2 A 电流，两端电压突然变成零，理想电感的电流会怎样？</li><li class="NumberedList ">一个周期为 10 µs 的方波整体延后 0.5 µs，高电平宽度没变。频率、占空比、相位中哪一个变了？</li></ol>
-<p class="Paragraph "><strong>核对答案</strong>　第一题是 0 V，因为两点电位相同。第二题保持 2 A，因为电压为零时电流变化率为零。第三题只有相位改变，延后了一个周期的 5%，即 18°。</p>
+<li class="NumberedList " id="block-448d01f06c39815cb78ad376bedfe16d">A 点对地 48 V，B 点对地也为 48 V，A、B 之间有多少电压？</li><li class="NumberedList " id="block-448d01f06c3981b8a60fc9a881a761f4">电感中已有 2 A 电流，两端电压突然变成零，理想电感的电流会怎样？</li><li class="NumberedList " id="block-448d01f06c3981748000cc1d14321a38">一个周期为 10 µs 的方波整体延后 0.5 µs，高电平宽度没变。频率、占空比、相位中哪一个变了？</li></ol>
+<p class="Paragraph " id="block-448d01f06c3981bf9057d8f423b28cb8"><strong>核对答案</strong>　第一题是 0 V，因为两点电位相同。第二题保持 2 A，因为电压为零时电流变化率为零。第三题只有相位改变，延后了一个周期的 5%，即 18°。</p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-    <strong>同标签文章</strong>
-    
-      <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;直流变换器.html">直流变换器</a>
-    
-      <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;逆变器.html">逆变器</a>
-    
-  
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/电力电子拓扑.html">#电力电子拓扑</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+        <strong>同标签文章</strong>
+        
+          <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;直流变换器.html">直流变换器</a>
+        
+          <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;逆变器.html">逆变器</a>
+        
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/电力电子拓扑.html">#电力电子拓扑</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -653,9 +661,22 @@
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -697,7 +718,7 @@
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
 
@@ -707,11 +728,14 @@
 
 
 
+<script defer src="..&#x2F;../assets/diagram-theme.js"></script>
+
+
 <script defer src="..&#x2F;../assets/wavedrom/json5.min.js"></script>
 
 
 <script defer src="..&#x2F;../assets/plotly/plotly-basic.min.js"></script>
-<script defer src="..&#x2F;../assets/plotly/signals.js"></script>
+<script defer src="..&#x2F;../assets/plotly/signals.js?v=theme2"></script>
 
 
 
@@ -721,7 +745,7 @@
 
 
 
-<script defer src="..&#x2F;../assets/mermaid.js"></script>
+<script defer src="..&#x2F;../assets/mermaid.js?v=theme2"></script>
 
 
     <script defer src="..&#x2F;../assets/code-copy.js"></script>

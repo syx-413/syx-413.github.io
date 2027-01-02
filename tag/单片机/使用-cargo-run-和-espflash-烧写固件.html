@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -511,24 +508,28 @@
       <time datetime="2024-09-02T15:02:00+08:00">2024-09-02</time>
     
     
-      <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
+        <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
     
-      <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+      
+        <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <h2 id="heading-d11d01f06c3983de8c2901173ea3e7c6" class="Heading Heading--2 "><a class="Anchor" href="#heading-d11d01f06c3983de8c2901173ea3e7c6" aria-label="Anchor">#</a><span class="SemanticString">espflash 是固件烧录和终端监视工具，基于 esptool.py.</span></h2><p class="Paragraph ">参考：<a class="RichLink" href="https://github.com/esp-rs/espflash/tree/main/espflash#installation" target="_blank" rel="noopener noreferrer">https://github.com/esp-rs/espflash/tree/main/espflash#installation</a></p><p class="Paragraph ">cargo-espflash vs espflash: cargo-espflash 是作为 cargo 的一个子命令来运行的，如 cargo espflash, 它支持 cargo 的 –bin/–expample 参数来快速指定 bin 和 example binary 名称。而 espflash 是一个单独工具，需要指定 bin 文件的具体路径：</p><p class="Paragraph "></p><pre class="Code"><code class="language-bash">MCU=esp32c3 cargo espflash flash --target riscv32imc-esp-espidf --example ledc_simple --monitor
+    <h2 id="heading-d11d01f06c3983de8c2901173ea3e7c6" class="Heading Heading--2 "><a class="Anchor" href="#heading-d11d01f06c3983de8c2901173ea3e7c6" aria-label="Anchor">#</a><span class="SemanticString">espflash 是固件烧录和终端监视工具，基于 esptool.py.</span></h2><p class="Paragraph " id="block-630d01f06c39821785ed015b51520b9f">参考：<a class="RichLink" href="https://github.com/esp-rs/espflash/tree/main/espflash#installation" target="_blank" rel="noopener noreferrer">https://github.com/esp-rs/espflash/tree/main/espflash#installation</a></p><p class="Paragraph " id="block-e2cd01f06c3982478efd0118e405330b">cargo-espflash vs espflash: cargo-espflash 是作为 cargo 的一个子命令来运行的，如 cargo espflash, 它支持 cargo 的 –bin/–expample 参数来快速指定 bin 和 example binary 名称。而 espflash 是一个单独工具，需要指定 bin 文件的具体路径：</p><p class="Paragraph " id="block-183d01f06c39826884ed813bc7d86187"></p><span id="block-a31d01f06c39820e867f013995dc4910"></span><pre class="Code"><code class="language-bash">MCU=esp32c3 cargo espflash flash --target riscv32imc-esp-espidf --example ledc_simple --monitor
 cargo espflash flash --example=blinky --monitor
 
-espflash flash target/debug/myapp --monitor </code></pre><p class="Paragraph ">espflash 使用 USB 串口(linux: /dev/ttyUSB0, macOS: /dev/cu.*) 来烧录芯片的 Flash，它会检查项目的依赖是否包含 esp-idf-sys 来判断是那种类型的应用，然后 <code>自动烧写不同的文件</code> ：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">对于 std 应用，会烧写三个文件：应用 binary，bootloader.bin，partition-table.bin；</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
-<li class="BulletedList ">bootloader.bin，partition-table.bin 是 esp-idf-sys build script 生成的。</li></ul>
+espflash flash target/debug/myapp --monitor </code></pre><p class="Paragraph " id="block-bfcd01f06c3983d6b6378114897c8bdd">espflash 使用 USB 串口(linux: /dev/ttyUSB0, macOS: /dev/cu.*) 来烧录芯片的 Flash，它会检查项目的依赖是否包含 esp-idf-sys 来判断是那种类型的应用，然后 <code>自动烧写不同的文件</code> ：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-ff4d01f06c3983f5be11016dc61260d3">对于 std 应用，会烧写三个文件：应用 binary，bootloader.bin，partition-table.bin；</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-5b2d01f06c39836eafe101fc24386452">bootloader.bin，partition-table.bin 是 esp-idf-sys build script 生成的。</li></ul>
 </div>
-<li class="BulletedList ">对于 no_std 应用，只烧写一个 elf 格式的应用 binary；</li></ul>
-<p class="Paragraph "></p><pre class="Code"><code class="language-bash">zj@a:~/codes/esp32$ espflash --help
+<li class="BulletedList " id="block-350d01f06c39830a9e1e01f7e8c9ba18">对于 no_std 应用，只烧写一个 elf 格式的应用 binary；</li></ul>
+<p class="Paragraph " id="block-c35d01f06c398303b06d817bf60a4475"></p><span id="block-a34d01f06c3983beac1881cae2a34e12"></span><pre class="Code"><code class="language-bash">zj@a:~/codes/esp32$ espflash --help
 A command-line tool for flashing Espressif devices
 
 Usage: espflash &lt;COMMAND&gt; 
@@ -549,10 +550,10 @@ Commands:
 Options:
   -h, --help     Print help
   -V, --version  Print version
-zj@a:~/codes/esp32$</code></pre><h3 id="heading-776d01f06c3983a4ba6001b98acdd872" class="Heading Heading--3 "><a class="Anchor" href="#heading-776d01f06c3983a4ba6001b98acdd872" aria-label="Anchor">#</a><span class="SemanticString">cargo run: 在项目的 .cargo/config.toml 中添加如下内容, 然后就可以执行 cargo run 来 flash 和 monitor 应用:</span></h3><p class="Paragraph "></p><pre class="Code"><code class="language-toml">[target.&#39;cfg(any(target_arch = &quot;riscv32&quot;, target_arch = &quot;xtensa&quot;))&#39;]
+zj@a:~/codes/esp32$</code></pre><h3 id="heading-776d01f06c3983a4ba6001b98acdd872" class="Heading Heading--3 "><a class="Anchor" href="#heading-776d01f06c3983a4ba6001b98acdd872" aria-label="Anchor">#</a><span class="SemanticString">cargo run: 在项目的 .cargo/config.toml 中添加如下内容, 然后就可以执行 cargo run 来 flash 和 monitor 应用:</span></h3><p class="Paragraph " id="block-5fcd01f06c3983fdbe48014bff829bfa"></p><span id="block-4a4d01f06c39836aba83811f00921d7c"></span><pre class="Code"><code class="language-toml">[target.&#39;cfg(any(target_arch = &quot;riscv32&quot;, target_arch = &quot;xtensa&quot;))&#39;]
 runner = &quot;espflash flash --baud=921600 --monitor&quot; </code></pre><h3 id="heading-164d01f06c398315b7480140744dae01" class="Heading Heading--3 "><a class="Anchor" href="#heading-164d01f06c398315b7480140744dae01" aria-label="Anchor">#</a><span class="SemanticString">espflash 配置文件 espflash.toml:</span></h3><ul class="BulletedListWrapper">
-<li class="BulletedList ">具体配置参数：<a class="RichLink" href="https://github.com/esp-rs/espflash/blob/main/espflash/src/cli/config.rs#L77" target="_blank" rel="noopener noreferrer">https://github.com/esp-rs/espflash/blob/main/espflash/src/cli/config.rs#L77</a></li></ul>
-<p class="Paragraph "></p><pre class="Code"><code class="language-toml">[connection] 
+<li class="BulletedList " id="block-645d01f06c398365acac8152d78a3cfb">具体配置参数：<a class="RichLink" href="https://github.com/esp-rs/espflash/blob/main/espflash/src/cli/config.rs#L77" target="_blank" rel="noopener noreferrer">https://github.com/esp-rs/espflash/blob/main/espflash/src/cli/config.rs#L77</a></li></ul>
+<p class="Paragraph " id="block-ac1d01f06c3982ad9c4501a298bd0478"></p><span id="block-648d01f06c3982bb84148140858e2f11"></span><pre class="Code"><code class="language-toml">[connection] 
 serial = &quot;/dev/ttyUSB0&quot;
 baudrate = 460800
 bootloader = &quot;path/to/custom/bootloader.bin&quot;
@@ -561,39 +562,48 @@ partition_table = &quot;path/to/custom/partition-table.bin&quot;
 [flash]
 mode = &quot;qio&quot;
 size = &quot;8MB&quot;
-frequency = &quot;80MHz&quot;</code></pre><p class="Paragraph ">espflash.toml 文件位置:</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">项目目录（Cargo.toml 所在目录）；</li><li class="NumberedList ">workspace 根目录；</li><li class="NumberedList ">$HOME/Library/Application Support/rs.esp.espflash/espflash.toml</li></ol>
-<p class="Paragraph ">monitor 日志格式：espflash 的 flash 和 monitor 子命令支持 -L/–log-format 参数指定日志格式：</p><ol class="NumberedListWrapper">
-<li class="NumberedList "><code>serial</code>: Default logging format</li><li class="NumberedList "><code>defmt</code> : Uses [defmt] logging framework. With logging format, logging strings have framing bytes to indicate that they are defmt messages.</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
-<li class="BulletedList ">一般是在 no_std 应用中使用，需要和 esp-println crate 联合使用。</li></ul>
+frequency = &quot;80MHz&quot;</code></pre><p class="Paragraph " id="block-d14d01f06c3983e3999d819344990081">espflash.toml 文件位置:</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-f24d01f06c398251950f814416203331">项目目录（Cargo.toml 所在目录）；</li><li class="NumberedList " id="block-144d01f06c398316965c0131f6c209c3">workspace 根目录；</li><li class="NumberedList " id="block-af9d01f06c39835bb5860116bd2fc317">$HOME/Library/Application Support/rs.esp.espflash/espflash.toml</li></ol>
+<p class="Paragraph " id="block-611d01f06c39832fa7a8019211a93986">monitor 日志格式：espflash 的 flash 和 monitor 子命令支持 -L/–log-format 参数指定日志格式：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-8f6d01f06c3983adb87881992f6fe1a6"><code>serial</code>: Default logging format</li><li class="NumberedList " id="block-142d01f06c398275955f01fe6c95eeb1"><code>defmt</code> : Uses [defmt] logging framework. With logging format, logging strings have framing bytes to indicate that they are defmt messages.</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-9ebd01f06c398230aaaa81168e3e1cbb">一般是在 no_std 应用中使用，需要和 esp-println crate 联合使用。</li></ul>
 </div>
 </ol>
-<p class="Paragraph ">Establishing a serial connection with the ESP32-S3 target device could be done using <code>USB-to-UART bridge</code> or <code>USB peripheral</code> supported in ESP32-S3. For the ESP32-S3, <code>the USB peripheral</code> is available, allowing you to flash the binaries <code>without the need for an external USB-to-UART bridge</code>.</p><p class="Paragraph ">If you are flashing for the first time, you need to get the ESP32-S3 into <code>the download mode</code> manually. To do so, press and <code>hold the BOOT button and then press the RESET button once</code>. After that release the BOOT button.</p><p class="Paragraph ">在线下载固件和烧写：esp-launchpad，它使用 USB-Serial-JTAG 接口， 例如在线下载和<a class="RichLink" href="https://espressif.github.io/esp-launchpad/?flashConfigURL=https%3A%2F%2Fespressif.github.io%2Fesp-box%2Flaunchpad.toml" target="_blank" rel="noopener noreferrer">烧写 esp-box 固件</a></p><ul class="BulletedListWrapper">
-<li class="BulletedList ">如果烧写了 USB-OTG 应用（如摄像头），则可能不能找到设备，这时可以按住 BOOT 按钮的同时按 RST 按钮将芯片至于 download 模式，这时芯片内 USB PHY 会连接 USB-Serial-JTAG Controller。</li></ul>
-<p class="Paragraph ">probe-rs：embassy 使用 probe-rs 来烧写和调试：</p><ol class="NumberedListWrapper">
-<li class="NumberedList "><a class="RichLink" href="https://embassy.dev/book/dev/getting_started.html" target="_blank" rel="noopener noreferrer">https://embassy.dev/book/dev/getting_started.html</a></li><li class="NumberedList "><a class="RichLink" href="https://embassy.dev/book/dev/project_structure.html" target="_blank" rel="noopener noreferrer">https://embassy.dev/book/dev/project_structure.html</a></li></ol>
-<p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-d11d01f06c3983de8c2901173ea3e7c6">espflash 是固件烧录和终端监视工具，基于 esptool.py.</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-776d01f06c3983a4ba6001b98acdd872">cargo run: 在项目的 .cargo/config.toml 中添加如下内容, 然后就可以执行 cargo run 来 flash 和 monitor 应用:</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-164d01f06c398315b7480140744dae01">espflash 配置文件 espflash.toml:</a></div></details></aside>
+<p class="Paragraph " id="block-2e4d01f06c3983fca38901518ecb57b0">Establishing a serial connection with the ESP32-S3 target device could be done using <code>USB-to-UART bridge</code> or <code>USB peripheral</code> supported in ESP32-S3. For the ESP32-S3, <code>the USB peripheral</code> is available, allowing you to flash the binaries <code>without the need for an external USB-to-UART bridge</code>.</p><p class="Paragraph " id="block-c17d01f06c398262adf781d26e4e61a3">If you are flashing for the first time, you need to get the ESP32-S3 into <code>the download mode</code> manually. To do so, press and <code>hold the BOOT button and then press the RESET button once</code>. After that release the BOOT button.</p><p class="Paragraph " id="block-075d01f06c3983ccb4ef01cf031d3411">在线下载固件和烧写：esp-launchpad，它使用 USB-Serial-JTAG 接口， 例如在线下载和<a class="RichLink" href="https://espressif.github.io/esp-launchpad/?flashConfigURL=https%3A%2F%2Fespressif.github.io%2Fesp-box%2Flaunchpad.toml" target="_blank" rel="noopener noreferrer">烧写 esp-box 固件</a></p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-82dd01f06c398300b4e6019290b550b3">如果烧写了 USB-OTG 应用（如摄像头），则可能不能找到设备，这时可以按住 BOOT 按钮的同时按 RST 按钮将芯片至于 download 模式，这时芯片内 USB PHY 会连接 USB-Serial-JTAG Controller。</li></ul>
+<p class="Paragraph " id="block-1d7d01f06c39828d9a1c8175a6e84764">probe-rs：embassy 使用 probe-rs 来烧写和调试：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-d9bd01f06c3982d4ad1e818d420b7366"><a class="RichLink" href="https://embassy.dev/book/dev/getting_started.html" target="_blank" rel="noopener noreferrer">https://embassy.dev/book/dev/getting_started.html</a></li><li class="NumberedList " id="block-c69d01f06c39833393c501f159bdc19b"><a class="RichLink" href="https://embassy.dev/book/dev/project_structure.html" target="_blank" rel="noopener noreferrer">https://embassy.dev/book/dev/project_structure.html</a></li></ol>
+<p class="Paragraph " id="block-19bd01f06c39828a802b01cd9ddc0601"></p><span id="block-068d01f06c398249a2e7818cc5e087d8"></span><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-d11d01f06c3983de8c2901173ea3e7c6">espflash 是固件烧录和终端监视工具，基于 esptool.py.</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-776d01f06c3983a4ba6001b98acdd872">cargo run: 在项目的 .cargo/config.toml 中添加如下内容, 然后就可以执行 cargo run 来 flash 和 monitor 应用:</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-164d01f06c398315b7480140744dae01">espflash 配置文件 espflash.toml:</a></div></details></aside>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-    <strong>同标签文章</strong>
-    
-      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
-    
-  
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/单片机.html">#单片机</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+        <strong>同标签文章</strong>
+        
+          <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
+        
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/单片机.html">#单片机</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -607,9 +617,22 @@ frequency = &quot;80MHz&quot;</code></pre><p class="Paragraph ">espflash.toml �
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -651,9 +674,10 @@ frequency = &quot;80MHz&quot;</code></pre><p class="Paragraph ">espflash.toml �
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

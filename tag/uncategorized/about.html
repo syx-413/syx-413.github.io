@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -524,20 +521,19 @@ the413reply@gmail.com Github https:&#x2F;&#x2F;github.com&#x2F;syx-413 Q&amp;A  
 </header>
 
   <main class="PageRoot">
-    <div class="Divider"></div><h3 id="heading-448d01f06c3980ed90caebf68a5de781" class="Heading Heading--3 "><a class="Anchor" href="#heading-448d01f06c3980ed90caebf68a5de781" aria-label="Anchor">#</a><span class="SemanticString"><strong>基本情况</strong></span></h3><p class="Paragraph ">你好，我是一名从事大功率电力电子工程师，平时主要做<strong>变换器主功率电路</strong>，接触比较多的是变流器（PCS）和高频 SiC 电源模块。</p><p class="Paragraph "></p><p class="Paragraph ">
-</p><div class="ColumnList"><div class="Column" style="flex: 0.49999999999999994; width: 49.99999999999999%; min-width: 0;"><p class="Paragraph ">电子邮件
+    <div class="Divider" id="block-cf2d01f06c3982cfaf2801dd83e7ea5f"></div><h3 id="heading-448d01f06c3980ed90caebf68a5de781" class="Heading Heading--3 "><a class="Anchor" href="#heading-448d01f06c3980ed90caebf68a5de781" aria-label="Anchor">#</a><span class="SemanticString"><strong>基本情况</strong></span></h3><p class="Paragraph " id="block-448d01f06c3980cc8b18dcf060f7b60c">你好，我是一名从事大功率电力电子工程师，平时主要做<strong>变换器主功率电路</strong>，接触比较多的是变流器（PCS）和高频 SiC 电源模块。</p><p class="Paragraph " id="block-448d01f06c3980798b92cbc730b8bdd1"></p><p class="Paragraph " id="block-448d01f06c3980fca407c10d06b18361">
+</p><div class="ColumnList" id="block-448d01f06c3980a3802bcf7cd65736fa"><div class="Column" style="flex: 0.49999999999999994; width: 49.99999999999999%; min-width: 0;" id="block-448d01f06c3980bdb153d1643ae32cab"><p class="Paragraph " id="block-448d01f06c3980be9fc0e5afb827eb07">电子邮件
 the413reply@gmail.com</p></div>
-<div class="Column" style="flex: 0.49999999999999994; width: 49.99999999999999%; min-width: 0;"><p class="Paragraph ">Github</p><p class="Paragraph "><a class="Mention" href="https://github.com/syx-413">https://github.com/syx-413</a></p></div>
+<div class="Column" style="flex: 0.49999999999999994; width: 49.99999999999999%; min-width: 0;" id="block-448d01f06c3980c9b439fdc41e365c51"><p class="Paragraph " id="block-448d01f06c39804199b4c3c4babfc24d">Github</p><p class="Paragraph " id="block-448d01f06c398033b090e871243eaa40"><a class="Mention" href="https://github.com/syx-413" target="_blank" rel="noopener noreferrer">https://github.com/syx-413</a></p></div>
 </div>
-<h2 id="heading-af5d01f06c398253a88401d131955b88" class="Heading Heading--2 "><a class="Anchor" href="#heading-af5d01f06c398253a88401d131955b88" aria-label="Anchor">#</a><span class="SemanticString">Q&amp;A</span></h2><p class="Paragraph "></p>
+<h2 id="heading-af5d01f06c398253a88401d131955b88" class="Heading Heading--2 "><a class="Anchor" href="#heading-af5d01f06c398253a88401d131955b88" aria-label="Anchor">#</a><span class="SemanticString">Q&amp;A</span></h2><p class="Paragraph " id="block-448d01f06c39805ca1e4d0cce2908502"></p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
-  
   
 </nav>
 <script>
@@ -551,9 +547,22 @@ the413reply@gmail.com</p></div>
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -595,9 +604,10 @@ the413reply@gmail.com</p></div>
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

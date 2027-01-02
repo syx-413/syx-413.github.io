@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -511,18 +508,22 @@
       <time datetime="2024-09-02T15:03:00+08:00">2024-09-02</time>
     
     
-      <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+      
+        <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+      
     
-      <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
+        <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <p class="Paragraph ">embedded-graphics 支持 BDF 和 MonoFont 字体:</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">优先选择 BDF 字体, 特别是是中英文混合显示场景, MonoFont 由于中英文等宽, 会导致英文字体显示间距过大.</li><li class="BulletedList ">优先选择 embedded-graphics/bdf 方案.</li></ul>
-<p class="Paragraph ">The draw method for text drawables returns <code>the position of the next character</code>. This can be used to combine text with different character styles on a single line of text.</p><p class="Paragraph "></p><pre class="Code"><code class="language-rust">// https://docs.rs/embedded-graphics/latest/embedded_graphics/text/index.html#examples
+    <p class="Paragraph " id="block-b2dd01f06c39824581c6813ed868730d">embedded-graphics 支持 BDF 和 MonoFont 字体:</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-d7cd01f06c3983d3ab23815ba6e7546c">优先选择 BDF 字体, 特别是是中英文混合显示场景, MonoFont 由于中英文等宽, 会导致英文字体显示间距过大.</li><li class="BulletedList " id="block-2d5d01f06c3983528a3581349cd27466">优先选择 embedded-graphics/bdf 方案.</li></ul>
+<p class="Paragraph " id="block-cb2d01f06c3982c09de7015c5cbd2801">The draw method for text drawables returns <code>the position of the next character</code>. This can be used to combine text with different character styles on a single line of text.</p><p class="Paragraph " id="block-150d01f06c39834b8dc8811bf789dcdb"></p><span id="block-e68d01f06c39821a8c2a81047cd1bc86"></span><pre class="Code"><code class="language-rust">// https://docs.rs/embedded-graphics/latest/embedded_graphics/text/index.html#examples
 // Create a small and a large character style.
 let small_style = MonoTextStyle::new(&amp;FONT_6X10, Rgb565::WHITE);
 let large_style = MonoTextStyle::new(&amp;FONT_10X20, Rgb565::WHITE);
@@ -531,14 +532,14 @@ let large_style = MonoTextStyle::new(&amp;FONT_10X20, Rgb565::WHITE);
 let next = Text::new(&quot;small &quot;, Point::new(20, 30), small_style).draw(&amp;mut display)?;
 
 // Draw the second text after the first text using the large character style.
-let next = Text::new(&quot;large&quot;, next, large_style).draw(&amp;mut display)?;</code></pre><p class="Paragraph ">字体参考：<a class="RichLink" href="https://github.com/olikraus/u8g2" target="_blank" rel="noopener noreferrer">https://github.com/olikraus/u8g2</a></p><h2 id="heading-71ad01f06c3982a8b05c01ab326ba4b7" class="Heading Heading--2 "><a class="Anchor" href="#heading-71ad01f06c3982a8b05c01ab326ba4b7" aria-label="Anchor">#</a><span class="SemanticString">1 embedded-graphics/bdf <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/rust-lcd-cjk-font/#embedded-graphics-bdf" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph "><a class="RichLink" href="https://github.com/embedded-graphics/bdf/tree/master" target="_blank" rel="noopener noreferrer">https://github.com/embedded-graphics/bdf/tree/master</a></p><p class="Paragraph ">该库可以从 bdf 字体文件中生成 embedded-graphics 能使用的：</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">BDF Font：需要配合使用<a class="RichLink" href="https://github.com/embedded-graphics/bdf/blob/master/eg-bdf/src/text.rs" target="_blank" rel="noopener noreferrer">embedded-graphics/bdf/eg-bdf</a> 库中提供的 BdfFont/BdfGlyph/BdfTextStyle 类型；</li><li class="NumberedList ">MonoFont：embedded-graphics 可以直接导入使用；</li></ol>
-<p class="Paragraph ">先使用 otf2bdf 工具将 TTF（truetype font） 字体转换为 BDF（Bitmap Distribution Format） 类型：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">对于 X11 使用的 pcf 字体格式，使用 pcf2bdf 工具将它转换为 bdf 格式；</li><li class="BulletedList ">转换时 -p 参数指定生成的 BDF 字体大小;</li></ul>
-<p class="Paragraph ">Copy</p><pre class="Code"><code class="language-bash">brew install otf2bdf 
-otf2bdf  -p 12 -r 75 -o LXGWWenKai_Regular.bdf  ~/Library/Fonts/LXGWWenKai-Regular.ttf</code></pre><p class="Paragraph ">然后使用 eg-font-converter lib 来生成 BDF 或 MonoFont 字体:</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">两者都至少包含 2 个文件: bitmap data 文件(.data) 和需要 include!() 到引用的 rs 文件;</li><li class="BulletedList ">MonoFont 的 bitmap 文件是从 png 图片生成的, 故 MonoFont 还会生成 png 文件;</li></ul>
-<p class="Paragraph ">生成 BDF 字体示例:</p><p class="Paragraph "></p><pre class="Code"><code class="language-rust">// /Users/zhangjun/codes/rust/bdf/eg-font-converter/src/bin/my-bdf-font.rs
+let next = Text::new(&quot;large&quot;, next, large_style).draw(&amp;mut display)?;</code></pre><p class="Paragraph " id="block-df1d01f06c39838f8e3b01aee251cff5">字体参考：<a class="RichLink" href="https://github.com/olikraus/u8g2" target="_blank" rel="noopener noreferrer">https://github.com/olikraus/u8g2</a></p><h2 id="heading-71ad01f06c3982a8b05c01ab326ba4b7" class="Heading Heading--2 "><a class="Anchor" href="#heading-71ad01f06c3982a8b05c01ab326ba4b7" aria-label="Anchor">#</a><span class="SemanticString">1 embedded-graphics/bdf <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/rust-lcd-cjk-font/#embedded-graphics-bdf" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph " id="block-934d01f06c3982f4965601b315a6ad51"><a class="RichLink" href="https://github.com/embedded-graphics/bdf/tree/master" target="_blank" rel="noopener noreferrer">https://github.com/embedded-graphics/bdf/tree/master</a></p><p class="Paragraph " id="block-fa7d01f06c39823fac6e01a4c0b160a6">该库可以从 bdf 字体文件中生成 embedded-graphics 能使用的：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-917d01f06c3983d2bdc0815dce0d2240">BDF Font：需要配合使用<a class="RichLink" href="https://github.com/embedded-graphics/bdf/blob/master/eg-bdf/src/text.rs" target="_blank" rel="noopener noreferrer">embedded-graphics/bdf/eg-bdf</a> 库中提供的 BdfFont/BdfGlyph/BdfTextStyle 类型；</li><li class="NumberedList " id="block-4e6d01f06c3982299b75811c8b4c8936">MonoFont：embedded-graphics 可以直接导入使用；</li></ol>
+<p class="Paragraph " id="block-41ad01f06c398252972301e6394f4f88">先使用 otf2bdf 工具将 TTF（truetype font） 字体转换为 BDF（Bitmap Distribution Format） 类型：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-fe7d01f06c3983f795f781c94f9f309f">对于 X11 使用的 pcf 字体格式，使用 pcf2bdf 工具将它转换为 bdf 格式；</li><li class="BulletedList " id="block-f54d01f06c39829ba694017bf109fc7e">转换时 -p 参数指定生成的 BDF 字体大小;</li></ul>
+<p class="Paragraph " id="block-a85d01f06c398363801a0149f121a7d4">Copy</p><span id="block-410d01f06c3983e6aa03010ce4159d93"></span><pre class="Code"><code class="language-bash">brew install otf2bdf 
+otf2bdf  -p 12 -r 75 -o LXGWWenKai_Regular.bdf  ~/Library/Fonts/LXGWWenKai-Regular.ttf</code></pre><p class="Paragraph " id="block-296d01f06c3982f0851c81100c55265f">然后使用 eg-font-converter lib 来生成 BDF 或 MonoFont 字体:</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-b66d01f06c39825594f48149c98feea4">两者都至少包含 2 个文件: bitmap data 文件(.data) 和需要 include!() 到引用的 rs 文件;</li><li class="BulletedList " id="block-2bdd01f06c3982dc94be016a177ea120">MonoFont 的 bitmap 文件是从 png 图片生成的, 故 MonoFont 还会生成 png 文件;</li></ul>
+<p class="Paragraph " id="block-51ed01f06c39827bade001f5aa13c011">生成 BDF 字体示例:</p><p class="Paragraph " id="block-1bcd01f06c39830f8cc681ac7684edb1"></p><span id="block-becd01f06c39827da8508102efcbfdb8"></span><pre class="Code"><code class="language-rust">// /Users/zhangjun/codes/rust/bdf/eg-font-converter/src/bin/my-bdf-font.rs
 zj@a:~/codes/rust/bdf/eg-font-converter$ mkdir output
 zj@a:~/codes/rust/bdf/eg-font-converter$ ls
 Cargo.lock  Cargo.toml  output/  src/  tests/
@@ -591,11 +592,11 @@ const BDF_LXGWWenKai_Regular_FONT: ::eg_bdf::BdfFont = {
         glyphs: &amp;[
             BdfGlyph {
                 character: &#39;\0&#39;,
-zj@a:~/codes/rust/bdf/eg-font-converter$</code></pre><p class="Paragraph ">使用：</p><p class="Paragraph "></p><pre class="Code"><code class="language-bash">zj@a:~/codes/rust/bdf/eg-font-converter$ cp output/bdf_lxgwwenkai_regular_font.* ~/codes/esp32/st7735-lcd-examples/esp32c3-examples/src/
+zj@a:~/codes/rust/bdf/eg-font-converter$</code></pre><p class="Paragraph " id="block-008d01f06c39829f93e281a77eae3d18">使用：</p><p class="Paragraph " id="block-013d01f06c39824ea1ba810e6a551489"></p><span id="block-4a9d01f06c3983dca0220166e0ffe435"></span><pre class="Code"><code class="language-bash">zj@a:~/codes/rust/bdf/eg-font-converter$ cp output/bdf_lxgwwenkai_regular_font.* ~/codes/esp32/st7735-lcd-examples/esp32c3-examples/src/
  
 # 添加本地依赖
 gzj@a:~/codes/esp32/st7735-lcd-examples/esp32c3-examples$ grep eg Cargo.toml
-eg-bdf = { path = &quot;../../../rust/bdf/eg-bdf/&quot; } // clone https://github.com/embedded-graphics/bdf 的本地目录</code></pre><p class="Paragraph ">代码举例:</p><p class="Paragraph "></p><pre class="Code"><code class="language-rust">use eg_bdf::{BdfGlyph, BdfTextStyle};
+eg-bdf = { path = &quot;../../../rust/bdf/eg-bdf/&quot; } // clone https://github.com/embedded-graphics/bdf 的本地目录</code></pre><p class="Paragraph " id="block-b85d01f06c398289ba4c0155357d2e87">代码举例:</p><p class="Paragraph " id="block-f31d01f06c3982f091eb81984b4c70a8"></p><span id="block-673d01f06c3983838179811977348c52"></span><pre class="Code"><code class="language-rust">use eg_bdf::{BdfGlyph, BdfTextStyle};
  
 include!(&quot;./bdf_lxgwwenkai_regular_font.rs&quot;);
 
@@ -612,28 +613,37 @@ fn main() {
     let mut bounds = Rectangle::new(Point::new(0, 0), Size::new(128, 160));
     let mut text_box = TextBox::with_textbox_style(text, bounds, bdf_style, textbox_style);
     let next = text_box.draw(&amp;mut display).unwrap();
-}</code></pre><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-71ad01f06c3982a8b05c01ab326ba4b7">1 embedded-graphics/bdf #</a></div></details></aside>
+}</code></pre><p class="Paragraph " id="block-5aed01f06c39825c848a819ec535774b"></p><span id="block-f27d01f06c398250a4688113b8ccf54b"></span><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-71ad01f06c3982a8b05c01ab326ba4b7">1 embedded-graphics/bdf #</a></div></details></aside>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-    <strong>同标签文章</strong>
-    
-      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
-    
-  
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/rust.html">#Rust</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+        <strong>同标签文章</strong>
+        
+          <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
+        
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/rust.html">#Rust</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -647,9 +657,22 @@ fn main() {
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -691,9 +714,10 @@ fn main() {
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

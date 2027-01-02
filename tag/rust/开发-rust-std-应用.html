@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -511,22 +508,26 @@
       <time datetime="2024-09-02T14:59:00+08:00">2024-09-02</time>
     
     
-      <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+      
+        <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+      
     
-      <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
+        <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <h2 id="heading-447d01f06c398215871c81488f799520" class="Heading Heading--2 "><a class="Anchor" href="#heading-447d01f06c398215871c81488f799520" aria-label="Anchor">#</a><span class="SemanticString">对于 std 应用</span></h2><p class="Paragraph "></p><p class="Paragraph ">对于 std 应用, 核心是使用 esp-idf-sys 和它绑定链接到的 C/C++ 库 esp-idf。</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">构建的 target 是 <code>xtensa-esp32s3-espidf</code>, 而 non_std 应用的 target 是 <code>xtensa-esp32s3-none-elf</code></li></ul>
-<p class="Paragraph ">esp-idf 是 C/C++ 开发的，运行 FreeRTOS 操作系统，为 Rust std 提供了 newlib enviroment 实现（~/.rustup/toolchains/esp 目录），</p><p class="Paragraph ">这样 std 应用可以使用 Rust 标准库的各种类型和特性，如 Vec/HashMap/Box，net，heap 内存分配、thread/Mutex 等；</p><p class="Paragraph "></p><p class="Paragraph ">Rust std 应用与 esp-idf 之间的 3 种互操作方式（这些 std 库惯例是 esp-idf- 开头）：</p><ol class="NumberedListWrapper">
-<li class="NumberedList "><code>esp-idf-sys</code> crate：esp-idf 的 unsafe binding，Gives <code>raw (unsafe) access</code> to drivers, Wi-Fi and more.</li><li class="NumberedList "><code>esp-idf-svc</code> crate：esp-idf 的 safe binding，抽象层次更高，实现了 embedded-svc trait。</li><li class="NumberedList "><code>esp-idf-hal</code> crate：实现了 <code>embedded-hal</code> trait，支持 async，底层也是基于 esp-idf；</li></ol>
-<p class="Paragraph ">它们之间的层次关系: <code>esp-idf-svc -&gt; esp-idf-hal -&gt; esp-idf-sys(esp-idf 的 Rust binding).</code></p><p class="Paragraph "></p><p class="Paragraph ">embedded-hal 和 embedded-svc 是 Rust embedded workgroup 定义的厂商中立的嵌入式规范.</p><p class="Paragraph "></p><p class="Paragraph ">编译 esp-idf-sys 时, build.rs 会会自动下载/安装/配置/编译和链接 esp-idf 库，</p><p class="Paragraph ">安装到 $ESP_IDF_TOOLS_INSTALL_DIR 位置，默认为 by 项目的 .embuild/espressif 目录。</p><p class="Paragraph "></p><p class="Paragraph ">esp-idf-sys 默认启用 <code>esp-idf</code> 所有的 <code>Component</code>（静态库的形式） ，这样可以后续直接链接他们(后续也可以通过 <code>esp_idf_components</code>, $ESP_IDF_COMPONENTS 来配置）。</p><p class="Paragraph "></p><p class="Paragraph ">esp-idf-sys 也支持添加本地和远程的 C/C++ Component，在构建 esp-idf-sys 时自动使用 bindgen 将它封装为Rust 接口，后续自动链接到可执行程序中。（参考后文）。</p><div class="Image Image--Normal"><figure><img src="../../assets/images/e0c92f2a3abc87a3afc0f19e724ec046485b67a4339970232554d208bd3eda35.png" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><p class="Paragraph ">如果 esp-idf-hal 不满足需求（如缺少一些 esp32 的寄存器的操作），可以使用 <code>esp-rs/esp-pacs</code> 下的<a class="RichLink" href="https://github.com/esp-rs/esp-pacs/tree/main/esp32s3" target="_blank" rel="noopener noreferrer">esp32s3 create</a>, 它是使用 svd2rust 工具来基于芯片的 svd 自动生成的库。</p><p class="Paragraph "></p><p class="Paragraph "><a class="RichLink" href="https://apollolabsblog.hashnode.dev/the-embedded-rust-esp-development-ecosystem" target="_blank" rel="noopener noreferrer">https://apollolabsblog.hashnode.dev/the-embedded-rust-esp-development-ecosystem</a></p><div class="Image Image--Normal"><figure><img src="../../assets/images/5e1888005d0860abb43b96e16e1bc5a5b11c7d310c83496743c30adbcdbfac38.png" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p><h2 id="heading-5a8d01f06c39828385cf81590f2962c1" class="Heading Heading--2 "><a class="Anchor" href="#heading-5a8d01f06c39828385cf81590f2962c1" aria-label="Anchor">#</a><span class="SemanticString">使用 <a class="RichLink" href="https://github.com/esp-rs/esp-idf-template/blob/master/README.md" target="_blank" rel="noopener noreferrer">esp-rs/esp-idf-template</a> 模板</span></h2><p class="Paragraph "></p><p class="Paragraph ">使用 <a class="RichLink" href="https://github.com/esp-rs/esp-idf-template/blob/master/README.md" target="_blank" rel="noopener noreferrer">esp-rs/esp-idf-template</a> 模板来创建 std 应用:</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">在编译 esp-idf-sys 时自动下载和安装 esp-idf 框架到项目的 .embuild/espressif/esp-idf 目录下;</li><li class="BulletedList ">可以配置项目的 .cargo/config.toml 文件, 添加 env ESP_IDF_TOOLS_INSTALL_DIR = “global” 来使用全局 <code>~/.espressif/</code> 下的 esp-idf 工具链(建议).</li><li class="BulletedList ">sdkconfig.defaults 文件为 esp-idf 的缺省参数提供 override 参数如 stack size, log level；</li></ul>
-<p class="Paragraph "></p><pre class="Code"><code class="language-bash">zj@a:~/codes/esp32/$ cargo generate esp-rs/esp-idf-template cargo
+    <h2 id="heading-447d01f06c398215871c81488f799520" class="Heading Heading--2 "><a class="Anchor" href="#heading-447d01f06c398215871c81488f799520" aria-label="Anchor">#</a><span class="SemanticString">对于 std 应用</span></h2><p class="Paragraph " id="block-22fd01f06c3983aaaa3a01e4cfd5dfeb"></p><p class="Paragraph " id="block-f6dd01f06c3983ae84a2814e9dd07398">对于 std 应用, 核心是使用 esp-idf-sys 和它绑定链接到的 C/C++ 库 esp-idf。</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-233d01f06c398234817881139f10dfd4">构建的 target 是 <code>xtensa-esp32s3-espidf</code>, 而 non_std 应用的 target 是 <code>xtensa-esp32s3-none-elf</code></li></ul>
+<p class="Paragraph " id="block-ee3d01f06c398210b382018b928d788c">esp-idf 是 C/C++ 开发的，运行 FreeRTOS 操作系统，为 Rust std 提供了 newlib enviroment 实现（~/.rustup/toolchains/esp 目录），</p><p class="Paragraph " id="block-c8fd01f06c3982af9ea8811699d7491b">这样 std 应用可以使用 Rust 标准库的各种类型和特性，如 Vec/HashMap/Box，net，heap 内存分配、thread/Mutex 等；</p><p class="Paragraph " id="block-cb5d01f06c39827fa9fe81bd1c8a65ea"></p><p class="Paragraph " id="block-a79d01f06c398302ae2f01a872ee2bb0">Rust std 应用与 esp-idf 之间的 3 种互操作方式（这些 std 库惯例是 esp-idf- 开头）：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-b84d01f06c398347b1d5016e5427b114"><code>esp-idf-sys</code> crate：esp-idf 的 unsafe binding，Gives <code>raw (unsafe) access</code> to drivers, Wi-Fi and more.</li><li class="NumberedList " id="block-3d4d01f06c39831ea19381c12ab16a68"><code>esp-idf-svc</code> crate：esp-idf 的 safe binding，抽象层次更高，实现了 embedded-svc trait。</li><li class="NumberedList " id="block-046d01f06c3983ba85c9012bb59d2717"><code>esp-idf-hal</code> crate：实现了 <code>embedded-hal</code> trait，支持 async，底层也是基于 esp-idf；</li></ol>
+<p class="Paragraph " id="block-5b2d01f06c3982d5b047814c370b041a">它们之间的层次关系: <code>esp-idf-svc -&gt; esp-idf-hal -&gt; esp-idf-sys(esp-idf 的 Rust binding).</code></p><p class="Paragraph " id="block-170d01f06c39838f95e101d608babc8a"></p><p class="Paragraph " id="block-55dd01f06c39839ba9d801ee56fc3f08">embedded-hal 和 embedded-svc 是 Rust embedded workgroup 定义的厂商中立的嵌入式规范.</p><p class="Paragraph " id="block-546d01f06c39839f850d01d65b475a05"></p><p class="Paragraph " id="block-c80d01f06c39825cb37801f7da55248a">编译 esp-idf-sys 时, build.rs 会会自动下载/安装/配置/编译和链接 esp-idf 库，</p><p class="Paragraph " id="block-674d01f06c39821283d801de436f4cfe">安装到 $ESP_IDF_TOOLS_INSTALL_DIR 位置，默认为 by 项目的 .embuild/espressif 目录。</p><p class="Paragraph " id="block-13dd01f06c39830a817b81cacf471830"></p><p class="Paragraph " id="block-15cd01f06c3983a982c781e6900d3dda">esp-idf-sys 默认启用 <code>esp-idf</code> 所有的 <code>Component</code>（静态库的形式） ，这样可以后续直接链接他们(后续也可以通过 <code>esp_idf_components</code>, $ESP_IDF_COMPONENTS 来配置）。</p><p class="Paragraph " id="block-e6ed01f06c39839995b501bd412085df"></p><p class="Paragraph " id="block-1b8d01f06c39839088fc8121d8a3b929">esp-idf-sys 也支持添加本地和远程的 C/C++ Component，在构建 esp-idf-sys 时自动使用 bindgen 将它封装为Rust 接口，后续自动链接到可执行程序中。（参考后文）。</p><div class="Image Image--Normal" id="block-f08d01f06c39839f9e9b81cd724321a5"><figure><img src="../../assets/images/e0c92f2a3abc87a3afc0f19e724ec046485b67a4339970232554d208bd3eda35.png" width="572" height="490" decoding="async" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-f3ad01f06c398362a63a810b50c590e7"></p><p class="Paragraph " id="block-aa8d01f06c3983328114818ad8ddd179">如果 esp-idf-hal 不满足需求（如缺少一些 esp32 的寄存器的操作），可以使用 <code>esp-rs/esp-pacs</code> 下的<a class="RichLink" href="https://github.com/esp-rs/esp-pacs/tree/main/esp32s3" target="_blank" rel="noopener noreferrer">esp32s3 create</a>, 它是使用 svd2rust 工具来基于芯片的 svd 自动生成的库。</p><p class="Paragraph " id="block-0c1d01f06c39825ab25001e754382bba"></p><p class="Paragraph " id="block-a2ed01f06c39838f8999811fa844c79d"><a class="RichLink" href="https://apollolabsblog.hashnode.dev/the-embedded-rust-esp-development-ecosystem" target="_blank" rel="noopener noreferrer">https://apollolabsblog.hashnode.dev/the-embedded-rust-esp-development-ecosystem</a></p><div class="Image Image--Normal" id="block-227d01f06c3982459d3001dffef486d3"><figure><img src="../../assets/images/5e1888005d0860abb43b96e16e1bc5a5b11c7d310c83496743c30adbcdbfac38.png" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-6bdd01f06c398262886e81cdaebf3046"></p><h2 id="heading-5a8d01f06c39828385cf81590f2962c1" class="Heading Heading--2 "><a class="Anchor" href="#heading-5a8d01f06c39828385cf81590f2962c1" aria-label="Anchor">#</a><span class="SemanticString">使用 <a class="RichLink" href="https://github.com/esp-rs/esp-idf-template/blob/master/README.md" target="_blank" rel="noopener noreferrer">esp-rs/esp-idf-template</a> 模板</span></h2><p class="Paragraph " id="block-dded01f06c3982a58691017c9f8ccee8"></p><p class="Paragraph " id="block-b64d01f06c398381824e818b46e813aa">使用 <a class="RichLink" href="https://github.com/esp-rs/esp-idf-template/blob/master/README.md" target="_blank" rel="noopener noreferrer">esp-rs/esp-idf-template</a> 模板来创建 std 应用:</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-049d01f06c398212ba96013c7e80a171">在编译 esp-idf-sys 时自动下载和安装 esp-idf 框架到项目的 .embuild/espressif/esp-idf 目录下;</li><li class="BulletedList " id="block-1c4d01f06c3983419a6781d29e12b99c">可以配置项目的 .cargo/config.toml 文件, 添加 env ESP_IDF_TOOLS_INSTALL_DIR = “global” 来使用全局 <code>~/.espressif/</code> 下的 esp-idf 工具链(建议).</li><li class="BulletedList " id="block-057d01f06c39833f811b0136dd88c148">sdkconfig.defaults 文件为 esp-idf 的缺省参数提供 override 参数如 stack size, log level；</li></ul>
+<p class="Paragraph " id="block-8e0d01f06c398377b49081e66202a956"></p><span id="block-79ad01f06c3982ed82c181acd4bb49e2"></span><pre class="Code"><code class="language-bash">zj@a:~/codes/esp32/$ cargo generate esp-rs/esp-idf-template cargo
 ⚠️   Favorite `esp-rs/esp-idf-template` not found in config, using it as a git repository: https://github.com/esp-rs/esp-idf-template.git
 🔧   project-name: myesp ...
 🔧   Generating template ...
@@ -553,7 +554,7 @@ fn main() {
     esp_idf_svc::log::EspLogger::initialize_default();
 
     log::info!(&quot;Hello, world!&quot;);
-}</code></pre><h3 id="heading-edfd01f06c398235b00c0109846444ae" class="Heading Heading--3 "><a class="Anchor" href="#heading-edfd01f06c398235b00c0109846444ae" aria-label="Anchor">#</a><span class="SemanticString">按需修改 <code>Cargo.toml</code>：</span></h3><p class="Paragraph "></p><pre class="Code"><code class="language-toml">zj@a:~/code/esp32/std/myesp$ cat Cargo.toml
+}</code></pre><h3 id="heading-edfd01f06c398235b00c0109846444ae" class="Heading Heading--3 "><a class="Anchor" href="#heading-edfd01f06c398235b00c0109846444ae" aria-label="Anchor">#</a><span class="SemanticString">按需修改 <code>Cargo.toml</code>：</span></h3><p class="Paragraph " id="block-b3bd01f06c39835cbf6f015966c503fb"></p><span id="block-b87d01f06c398349be2b811237ea720d"></span><pre class="Code"><code class="language-toml">zj@a:~/code/esp32/std/myesp$ cat Cargo.toml
 [package]
 name = &quot;myesp&quot;
 version = &quot;0.1.0&quot;
@@ -592,7 +593,7 @@ log = { version = &quot;0.4&quot;, default-features = false }
 esp-idf-svc = { version = &quot;0.48&quot;, default-features = false }
 
 [build-dependencies] # build.rs 编译脚本的依赖
-embuild = &quot;0.31.3&quot;   # build.rs 依赖 embuild</code></pre><h3 id="heading-986d01f06c398305bbf801f6bc7294e5" class="Heading Heading--3 "><a class="Anchor" href="#heading-986d01f06c398305bbf801f6bc7294e5" aria-label="Anchor">#</a><span class="SemanticString">修改 <code>.cargo/config.toml</code> </span></h3><p class="Paragraph "></p><p class="Paragraph ">修改 <code>.cargo/config.toml</code>文件中的 <code>ESP_IDF_VERSION</code> 为最新版本，内容如下：</p><p class="Paragraph "></p><pre class="Code"><code class="language-toml">zj@a:~/codes/esp32/myesp$ cat .cargo/config.toml
+embuild = &quot;0.31.3&quot;   # build.rs 依赖 embuild</code></pre><h3 id="heading-986d01f06c398305bbf801f6bc7294e5" class="Heading Heading--3 "><a class="Anchor" href="#heading-986d01f06c398305bbf801f6bc7294e5" aria-label="Anchor">#</a><span class="SemanticString">修改 <code>.cargo/config.toml</code> </span></h3><p class="Paragraph " id="block-2bbd01f06c398244a9590198db88ce04"></p><p class="Paragraph " id="block-ec1d01f06c3982f1b01c81bc769712a2">修改 <code>.cargo/config.toml</code>文件中的 <code>ESP_IDF_VERSION</code> 为最新版本，内容如下：</p><p class="Paragraph " id="block-2a2d01f06c39826e916301b93217aa92"></p><span id="block-0c8d01f06c398377bb9781df49c0f3b7"></span><pre class="Code"><code class="language-toml">zj@a:~/codes/esp32/myesp$ cat .cargo/config.toml
 [build]
 target = &quot;xtensa-esp32s3-espidf&quot;  # 要构建的 target，这里使用链接 esp-idf 的 target
  
@@ -610,7 +611,7 @@ MCU=&quot;esp32s3&quot;
 # Note: this variable is not used by the pio builder (`cargo build --features pio`)
 ESP_IDF_VERSION = &quot;v5.2.1&quot;
 # 使用全局 ~/.espressif/ 工具链，默认是 by 项目 workspace 的。
-ESP_IDF_TOOLS_INSTALL_DIR = &quot;global&quot;</code></pre><p class="Paragraph "></p><h3 id="heading-931d01f06c3983cbbcd00106dd16b387" class="Heading Heading--3 "><a class="Anchor" href="#heading-931d01f06c3983cbbcd00106dd16b387" aria-label="Anchor">#</a><span class="SemanticString">按需修改 esp-idf 的配置参数文件</span></h3><p class="Paragraph "></p><p class="Paragraph ">按需修改 esp-idf 的配置参数文件：<code>sdkconfig.defaults</code></p><pre class="Code"><code class="language-bash">zj@a:~/docs$ cat ~/code/esp32/std/myespv2/sdkconfig.defaults
+ESP_IDF_TOOLS_INSTALL_DIR = &quot;global&quot;</code></pre><p class="Paragraph " id="block-9ded01f06c398258946c012252139399"></p><h3 id="heading-931d01f06c3983cbbcd00106dd16b387" class="Heading Heading--3 "><a class="Anchor" href="#heading-931d01f06c3983cbbcd00106dd16b387" aria-label="Anchor">#</a><span class="SemanticString">按需修改 esp-idf 的配置参数文件</span></h3><p class="Paragraph " id="block-ab8d01f06c3982d69bc801bc99da4423"></p><p class="Paragraph " id="block-0b0d01f06c398247ac2c81736fec6e1d">按需修改 esp-idf 的配置参数文件：<code>sdkconfig.defaults</code></p><span id="block-312d01f06c3982f8ac458125048741d7"></span><pre class="Code"><code class="language-bash">zj@a:~/docs$ cat ~/code/esp32/std/myespv2/sdkconfig.defaults
 # Rust often needs a bit of an extra main task stack size compared to C (the default is 3K)
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=8000 
 
@@ -620,7 +621,7 @@ CONFIG_ESP_MAIN_TASK_STACK_SIZE=8000
 
 # Workaround for https://github.com/espressif/esp-idf/issues/7631
 #CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=n
-#CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=n</code></pre><h3 id="heading-d0bd01f06c398286afc18160610b6375" class="Heading Heading--3 "><a class="Anchor" href="#heading-d0bd01f06c398286afc18160610b6375" aria-label="Anchor">#</a><span class="SemanticString">按需修改 <code>rust-toolchain.toml</code> </span></h3><p class="Paragraph "></p><pre class="Code"><code class="language-toml"># esp32 rust 项目通过 rust-toolchain.toml 来选择 channel 和 target
+#CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=n</code></pre><h3 id="heading-d0bd01f06c398286afc18160610b6375" class="Heading Heading--3 "><a class="Anchor" href="#heading-d0bd01f06c398286afc18160610b6375" aria-label="Anchor">#</a><span class="SemanticString">按需修改 <code>rust-toolchain.toml</code> </span></h3><p class="Paragraph " id="block-2e4d01f06c3982658b53019f4cdf10a4"></p><span id="block-99bd01f06c39839e8915813b13bc63ab"></span><pre class="Code"><code class="language-toml"># esp32 rust 项目通过 rust-toolchain.toml 来选择 channel 和 target
 zj@a:~/code/esp32/myespv2$ cat rust-toolchain.toml
 [toolchain] 
 channel = &quot;esp&quot;  # ~/.rustup/toolchains/ 下的目录名称，这里使用 esp toolchain
@@ -631,8 +632,8 @@ zj@a:~/code/esp32/myespv2$ cat build.rs
 fn main() {
     embuild::espidf::sysenv::output();
 }</code></pre><h2 id="heading-172d01f06c3983a5bea301bb85e15136" class="Heading Heading--2 "><a class="Anchor" href="#heading-172d01f06c3983a5bea301bb85e15136" aria-label="Anchor">#</a><span class="SemanticString">构建项目：</span></h2><ol class="NumberedListWrapper">
-<li class="NumberedList ">每次构建前都需要先 <span class="SemanticString__Fragment--ColorRed"><code><strong>source ~/esp/export-esp.sh</strong></code></span><strong> </strong>脚本。</li><li class="NumberedList ">不能启用 python env，不能使用 socks 代理，需要设置环境变量；</li><li class="NumberedList ">构建过程中默认下载和安装 <code>esp-idf </code>到 <code>workspace </code>的 <code>.embuild/espressif/ </code>目录；</li></ol>
-<p class="Paragraph "> </p><pre class="Code"><code class="language-bash"># 构建 std 应用时，不能 source source ~/esp/esp-idf/v5.2.1/export.sh 文件，否则会构建失败。
+<li class="NumberedList " id="block-cecd01f06c39830e83db814e1b4d458a">每次构建前都需要先 <span class="SemanticString__Fragment--ColorRed"><code><strong>source ~/esp/export-esp.sh</strong></code></span><strong> </strong>脚本。</li><li class="NumberedList " id="block-a3dd01f06c39827f8a780129da594333">不能启用 python env，不能使用 socks 代理，需要设置环境变量；</li><li class="NumberedList " id="block-02ed01f06c3983cdb8bd81f55059bfeb">构建过程中默认下载和安装 <code>esp-idf </code>到 <code>workspace </code>的 <code>.embuild/espressif/ </code>目录；</li></ol>
+<p class="Paragraph " id="block-2f5d01f06c398314ae2901b023be93e5"> </p><span id="block-5a6d01f06c39824981f70113ed1bd5a7"></span><pre class="Code"><code class="language-bash"># 构建 std 应用时，不能 source source ~/esp/esp-idf/v5.2.1/export.sh 文件，否则会构建失败。
 zj@a:~/code/esp32/myesp$ source ~/esp/export-esp.sh
 zj@a:~/code/esp32/myesp$ cargo build 
 
@@ -693,7 +694,7 @@ drwxr-xr-x 22 alizj  704  5  5 14:49 examples/
 drwxr-xr-x 47 alizj 1.5K  5  5 14:51 tools/
 
 zj@a:~/code/esp32/myesp$ ls target/
-CACHEDIR.TAG  debug/  xtensa-esp32s3-espidf/</code></pre><p class="Paragraph ">构建结果位于 <code>target/xtensa-esp32s3-espidf </code>目录下：</p><p class="Paragraph "></p><pre class="Code"><code class="language-bash">zj@a:~/code/esp32/myesp$ ls -l target/xtensa-esp32s3-espidf/debug/
+CACHEDIR.TAG  debug/  xtensa-esp32s3-espidf/</code></pre><p class="Paragraph " id="block-99bd01f06c398261a39f01c197001e04">构建结果位于 <code>target/xtensa-esp32s3-espidf </code>目录下：</p><p class="Paragraph " id="block-2e7d01f06c3982e8a84f015f4622daf3"></p><span id="block-bd6d01f06c3983088a888162688c13ea"></span><pre class="Code"><code class="language-bash">zj@a:~/code/esp32/myesp$ ls -l target/xtensa-esp32s3-espidf/debug/
 total 11M 
 -rw-r--r--   1 alizj  21K  5  5 14:45 bootloader.bin # bootloader
 drwxr-xr-x  18 alizj  576  5  5 14:39 build/
@@ -705,9 +706,9 @@ drwxr-xr-x   3 alizj   96  5  5 14:45 incremental/
 -rw-r--r--   1 alizj 3.0K  5  5 14:45 partition-table.bin # 分区表
 
 zj@a:~/code/esp32/myesp$ file target/xtensa-esp32s3-espidf/debug/myesp
-target/xtensa-esp32s3-espidf/debug/myesp: ELF 32-bit LSB executable, Tensilica Xtensa, version 1 (SYSV), statically linked, with debug_info, not stripped</code></pre><p class="Paragraph "><span class="SemanticString__Fragment--ColorRed">构建失败的解决办法：</span></p><ol class="NumberedListWrapper">
-<li class="NumberedList ">cargo clen 清理 target 目录；</li><li class="NumberedList ">手动清理 .embuild 目录；</li><li class="NumberedList ">不能启用 socks 代理；</li><li class="NumberedList ">不能开启 python venv；</li></ol>
-<p class="Paragraph "> </p><pre class="Code"><code class="language-bash">zj@a:~/code/esp32/myesp$ cargo clean
+target/xtensa-esp32s3-espidf/debug/myesp: ELF 32-bit LSB executable, Tensilica Xtensa, version 1 (SYSV), statically linked, with debug_info, not stripped</code></pre><p class="Paragraph " id="block-e03d01f06c3983cf91f88190034e082b"><span class="SemanticString__Fragment--ColorRed">构建失败的解决办法：</span></p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-6e6d01f06c3983ee946c814c81f61e43">cargo clen 清理 target 目录；</li><li class="NumberedList " id="block-e28d01f06c398362880d012063552291">手动清理 .embuild 目录；</li><li class="NumberedList " id="block-ab1d01f06c39833baf8001d88ba266b6">不能启用 socks 代理；</li><li class="NumberedList " id="block-a90d01f06c3982e79b8081f507105b7c">不能开启 python venv；</li></ol>
+<p class="Paragraph " id="block-69ed01f06c398258a45a81d5df783202"> </p><span id="block-690d01f06c39838cae3f819797a830a3"></span><pre class="Code"><code class="language-bash">zj@a:~/code/esp32/myesp$ cargo clean
 zj@a:~/code/esp32/myesp$ rm -rf .embuild/
 zj@a:~/code/esp32/myesp$ ls
 Cargo.lock  Cargo.toml  build.rs  rust-toolchain.toml  sdkconfig.defaults  src/
@@ -722,13 +723,13 @@ zj@a:~/code/esp32/$ export PATH=$(echo $PATH | sed -e &quot;s;:$DIR_TO_REMOVE;;&
 # 如果是 Mac M1 笔记本，需要给 cargo build 添加环境变量 CRATE_CC_NO_DEFAULTS=1，否则会构建失败，报错：
 # xtensa-esp-elf-gcc: error: unrecognized command-line option &#39;--target=xtensa-esp32s3-espidf&#39;
 # 参考：https://github.com/rust-lang/cc-rs/issues/1005
-zj@a:~/code/esp32/$ export CRATE_CC_NO_DEFAULTS=1</code></pre><p class="Paragraph ">参考：</p><ol class="NumberedListWrapper">
-<li class="NumberedList "><a class="RichLink" href="https://docs.esp-rs.org/std-training/01_intro.html" target="_blank" rel="noopener noreferrer">https://docs.esp-rs.org/std-training/01_intro.html</a></li><li class="NumberedList "><a class="RichLink" href="https://github.com/esp-rs/std-training" target="_blank" rel="noopener noreferrer">https://github.com/esp-rs/std-training</a></li><li class="NumberedList "><a class="RichLink" href="https://github.com/danclive/esp-examples/tree/main" target="_blank" rel="noopener noreferrer">https://github.com/danclive/esp-examples/tree/main</a></li></ol>
-<p class="Paragraph "></p><h2 id="heading-cf8d01f06c398306a2048174eb322a55" class="Heading Heading--2 "><a class="Anchor" href="#heading-cf8d01f06c398306a2048174eb322a55" aria-label="Anchor">#</a><span class="SemanticString">1 为 Rust std 应用添加组件 component <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/esp-rs-std-app/#%E4%B8%BA-rust-std-%E5%BA%94%E7%94%A8%E6%B7%BB%E5%8A%A0%E7%BB%84%E4%BB%B6-component" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph ">使用 <code>cargo build</code> 构建基于 <code>eps-idf-sys</code> 的 <code>std</code> 应用时, <code>build.rs</code> 构建脚本执行的 <code>embuild crate</code> 会下载 <code>esp-idf</code> 库，使用 <code>bindgen</code> 来生成<code> Rust</code> 接口，将编译后的 <code>component</code> 静态库链接到 Rust 可执行程序。</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">Rust 习惯使用<code> xx-sys</code> 来命名其他语言<code> xx </code>项目的 <code>Rust wrapper</code>，所以 <code>esp-idf-sys</code> 是 C 项目<code> esp-idf</code> 的 <code>Rust wrapper</code>。</li><div style="margin-left: 20px;"><p class="Paragraph "><code>esp-idf</code> 内置了大量 <code>component</code>，同时社区和 <code>component registry </code>上还有大量其他 <code>component </code>可供使用。</p></div>
+zj@a:~/code/esp32/$ export CRATE_CC_NO_DEFAULTS=1</code></pre><p class="Paragraph " id="block-a52d01f06c3982a694938119008ac6a7">参考：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-31cd01f06c398381a2ad010770c350a5"><a class="RichLink" href="https://docs.esp-rs.org/std-training/01_intro.html" target="_blank" rel="noopener noreferrer">https://docs.esp-rs.org/std-training/01_intro.html</a></li><li class="NumberedList " id="block-c08d01f06c398274929b81aff9aad3e5"><a class="RichLink" href="https://github.com/esp-rs/std-training" target="_blank" rel="noopener noreferrer">https://github.com/esp-rs/std-training</a></li><li class="NumberedList " id="block-3ead01f06c39827cbcae01a7cc67e6c4"><a class="RichLink" href="https://github.com/danclive/esp-examples/tree/main" target="_blank" rel="noopener noreferrer">https://github.com/danclive/esp-examples/tree/main</a></li></ol>
+<p class="Paragraph " id="block-91ed01f06c39822ea9fb81362e5b01aa"></p><h2 id="heading-cf8d01f06c398306a2048174eb322a55" class="Heading Heading--2 "><a class="Anchor" href="#heading-cf8d01f06c398306a2048174eb322a55" aria-label="Anchor">#</a><span class="SemanticString">1 为 Rust std 应用添加组件 component <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/esp-rs-std-app/#%E4%B8%BA-rust-std-%E5%BA%94%E7%94%A8%E6%B7%BB%E5%8A%A0%E7%BB%84%E4%BB%B6-component" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph " id="block-8a1d01f06c39828d8a65819c500f5145">使用 <code>cargo build</code> 构建基于 <code>eps-idf-sys</code> 的 <code>std</code> 应用时, <code>build.rs</code> 构建脚本执行的 <code>embuild crate</code> 会下载 <code>esp-idf</code> 库，使用 <code>bindgen</code> 来生成<code> Rust</code> 接口，将编译后的 <code>component</code> 静态库链接到 Rust 可执行程序。</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-088d01f06c39838b87ec81436be9818d">Rust 习惯使用<code> xx-sys</code> 来命名其他语言<code> xx </code>项目的 <code>Rust wrapper</code>，所以 <code>esp-idf-sys</code> 是 C 项目<code> esp-idf</code> 的 <code>Rust wrapper</code>。</li><div style="margin-left: 20px;"><p class="Paragraph " id="block-669d01f06c39823e8a7901464b787bfd"><code>esp-idf</code> 内置了大量 <code>component</code>，同时社区和 <code>component registry </code>上还有大量其他 <code>component </code>可供使用。</p></div>
 </ul>
-<p class="Paragraph ">内置<code> component</code> 的 <code>bindgen</code> 由 <code>esp-idf-sys</code> 的 <a class="RichLink" href="https://github.com/esp-rs/esp-idf-sys/blob/master/src/include/esp-idf/bindings.h" target="_blank" rel="noopener noreferrer"><code>bindings.h</code></a><code> </code>头文件定义。</p><div style="margin-left: 20px;"><p class="Paragraph "><code>esp-idf-sys</code> 默认启用了 所有内置<code> component</code> ，并链接到 <code>Rust</code> 可执行程序。可以通过配置 <code>esp_idf_components</code>, <code>$ESP_IDF_COMPONENTS </code>来指定要</p></div>
-<p class="Paragraph ">接的 <code>esp-id</code>f 内置 <code>component </code>列表。</p><p class="Paragraph "> </p><pre class="Code"><code class="language-bash">[esp32-camera-binding 0.1.0] cargo:rustc-link-arg=esp-idf/esp_common/libesp_common.a
+<p class="Paragraph " id="block-019d01f06c39821c90fb0194c62849bd">内置<code> component</code> 的 <code>bindgen</code> 由 <code>esp-idf-sys</code> 的 <a class="RichLink" href="https://github.com/esp-rs/esp-idf-sys/blob/master/src/include/esp-idf/bindings.h" target="_blank" rel="noopener noreferrer"><code>bindings.h</code></a><code> </code>头文件定义。</p><div style="margin-left: 20px;"><p class="Paragraph " id="block-e60d01f06c3982a88d8c0140b531878a"><code>esp-idf-sys</code> 默认启用了 所有内置<code> component</code> ，并链接到 <code>Rust</code> 可执行程序。可以通过配置 <code>esp_idf_components</code>, <code>$ESP_IDF_COMPONENTS </code>来指定要</p></div>
+<p class="Paragraph " id="block-da3d01f06c39834f903001cd4c6d9bc1">接的 <code>esp-id</code>f 内置 <code>component </code>列表。</p><p class="Paragraph " id="block-5d0d01f06c3983ce851781950e5da684"> </p><span id="block-789d01f06c39825199558177822b8fc1"></span><pre class="Code"><code class="language-bash">[esp32-camera-binding 0.1.0] cargo:rustc-link-arg=esp-idf/esp_common/libesp_common.a
 [esp32-camera-binding 0.1.0] cargo:rustc-link-arg=esp-idf/esp_timer/libesp_timer.a
 [esp32-camera-binding 0.1.0] cargo:rustc-link-arg=esp-idf/app_trace/libapp_trace.a
 [esp32-camera-binding 0.1.0] cargo:rustc-link-arg=esp-idf/esp_event/libesp_event.a
@@ -747,11 +748,11 @@ zj@a:~/code/esp32/$ export CRATE_CC_NO_DEFAULTS=1</code></pre><p class="Paragrap
 [esp32-camera-binding 0.1.0]
 // ...
 [esp32-camera-binding 0.1.0] cargo:rustc-link-arg=-Wl,--wrap=_Unwind_Backtrace
-[esp32-camera-binding 0.1.0] cargo:rustc-link-arg=-Wl,--wrap=__cxa_call_unexpected</code></pre><p class="Paragraph ">为 esp-idf-sys 添加 外部额外的 <code>component</code> ，让 esp-idf-sys bindgen 它的头文件，并进行编译和链接。</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">bindgen 为 C 生成的 Rust 接口会放到 esp-idf-sys module 中供 Rust 程序使用。</li></ul>
-<p class="Paragraph ">esp-idf-sys crate 提供了一些影响 esp-idf bindgen、编译构建的配置参数和 .cargo/config.tom 环境变量：</p><ul class="BulletedListWrapper">
-<li class="BulletedList "><a class="RichLink" href="https://github.com/esp-rs/esp-idf-sys/blob/master/BUILD-OPTIONS.md" target="_blank" rel="noopener noreferrer">https://github.com/esp-rs/esp-idf-sys/blob/master/BUILD-OPTIONS.md</a></li><li class="BulletedList "><a class="RichLink" href="https://docs.esp-rs.org/esp-idf-svc/esp_idf_sys/index.html" target="_blank" rel="noopener noreferrer">https://docs.esp-rs.org/esp-idf-svc/esp_idf_sys/index.html</a></li></ul>
-<p class="Paragraph ">添加 <code>extral component</code> 示例：</p><p class="Paragraph "> </p><pre class="Code"><code class="language-toml"># 在 workspace 的 members 列表里添加待创建的 crate package 目录名称
+[esp32-camera-binding 0.1.0] cargo:rustc-link-arg=-Wl,--wrap=__cxa_call_unexpected</code></pre><p class="Paragraph " id="block-67dd01f06c39820eb1e301ce3ceadc54">为 esp-idf-sys 添加 外部额外的 <code>component</code> ，让 esp-idf-sys bindgen 它的头文件，并进行编译和链接。</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-98dd01f06c39820f8e2e8117f250e980">bindgen 为 C 生成的 Rust 接口会放到 esp-idf-sys module 中供 Rust 程序使用。</li></ul>
+<p class="Paragraph " id="block-513d01f06c39825bbe3401178aca7a14">esp-idf-sys crate 提供了一些影响 esp-idf bindgen、编译构建的配置参数和 .cargo/config.tom 环境变量：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-7f3d01f06c3982f5a5998175a7eac97d"><a class="RichLink" href="https://github.com/esp-rs/esp-idf-sys/blob/master/BUILD-OPTIONS.md" target="_blank" rel="noopener noreferrer">https://github.com/esp-rs/esp-idf-sys/blob/master/BUILD-OPTIONS.md</a></li><li class="BulletedList " id="block-c88d01f06c3983ff8ad181ec34253f27"><a class="RichLink" href="https://docs.esp-rs.org/esp-idf-svc/esp_idf_sys/index.html" target="_blank" rel="noopener noreferrer">https://docs.esp-rs.org/esp-idf-svc/esp_idf_sys/index.html</a></li></ul>
+<p class="Paragraph " id="block-409d01f06c3983ebac7081968913e34c">添加 <code>extral component</code> 示例：</p><p class="Paragraph " id="block-a22d01f06c3982e398fd013c16375d59"> </p><span id="block-41ed01f06c398360ab7f0135b3f87ac7"></span><pre class="Code"><code class="language-toml"># 在 workspace 的 members 列表里添加待创建的 crate package 目录名称
 zj@a:~/code/esp32/std$ cat Cargo.toml
 [workspace] 
 resolver = &quot;2&quot;
@@ -845,7 +846,7 @@ esp_idf_version = &quot;v5.2.1&quot;
 component_dirs = [ &quot;esp32-camera&quot; ]  # 本地 component 目录列表
 bindings_header = &quot;bindings.h&quot;  # bindgen 头文件，内容为 component 的头文件
 bindings_module = &quot;camera&quot;  # bindgen 转换后的 Rust 代码所属的 esp-idf-sys module
-zj@a:~/code/esp32/std/esp32-camera-binding$</code></pre><p class="Paragraph ">上面是手动将 component 下载到本地，还可以添加 ESP-IDF component registry 中的 <code>remote component</code> ，这时 esp-idf 会自动下载到本地。</p><p class="Paragraph "> </p><pre class="Code"><code class="language-toml">[package.metadata.esp-idf-sys.extra_components.0.remote_component]
+zj@a:~/code/esp32/std/esp32-camera-binding$</code></pre><p class="Paragraph " id="block-55fd01f06c39824291d801eb76096249">上面是手动将 component 下载到本地，还可以添加 ESP-IDF component registry 中的 <code>remote component</code> ，这时 esp-idf 会自动下载到本地。</p><p class="Paragraph " id="block-0efd01f06c3982bd99b081bde8be7374"> </p><span id="block-a41d01f06c3983849c3181ad7ad93b4a"></span><pre class="Code"><code class="language-toml">[package.metadata.esp-idf-sys.extra_components.0.remote_component]
 # The name of the remote component. Corresponds to a key in the dependencies of
 # `idf_component.yml`.
 name = &quot;component_name&quot;
@@ -871,7 +872,7 @@ path = &quot;path/to/component&quot;
 # field of the `idf_component.yml`.
 #
 # This field is optional.
-service_url = &quot;https://componentregistry.company.com&quot;</code></pre><p class="Paragraph ">remote component 示例:</p><p class="Paragraph "> </p><pre class="Code"><code class="language-toml">zj@a:~/code/esp32/std/esp32-camera-binding$ cat Cargo.toml
+service_url = &quot;https://componentregistry.company.com&quot;</code></pre><p class="Paragraph " id="block-e1ed01f06c398234ba4801127dae4910">remote component 示例:</p><p class="Paragraph " id="block-09fd01f06c398271b21f81cf759b00d9"> </p><span id="block-ea0d01f06c398345af820193f2212bce"></span><pre class="Code"><code class="language-toml">zj@a:~/code/esp32/std/esp32-camera-binding$ cat Cargo.toml
 [package] 
 name = &quot;esp32-camera-binding&quot;
 version = &quot;0.1.0&quot;
@@ -940,7 +941,7 @@ zj@a:~/code/esp32/std/esp32-camera-binding$
 
 zj@a:~/code/esp32/std/esp32-camera-binding$ cat bindings.h  # 两个 component 的头文件
 #include &quot;esp_camera.h&quot;
-#include &quot;iot_button.h&quot;</code></pre><p class="Paragraph ">cargo build 会自动将 component 下载到本地，然后进行 bindgen 和链接：</p><p class="Paragraph "> </p><pre class="Code"><code class="language-bash">zj@a:~/code/esp32/std/esp32-camera-binding$ ls -l ../target/xtensa-esp32s3-espidf/debug/build/esp-idf-sys-7b038a52fa416f70/out
+#include &quot;iot_button.h&quot;</code></pre><p class="Paragraph " id="block-9a4d01f06c398296bb95815f5f39861b">cargo build 会自动将 component 下载到本地，然后进行 bindgen 和链接：</p><p class="Paragraph " id="block-c62d01f06c39837e9057811928110849"> </p><span id="block-0e1d01f06c3982909c4201e96f5d1d23"></span><pre class="Code"><code class="language-bash">zj@a:~/code/esp32/std/esp32-camera-binding$ ls -l ../target/xtensa-esp32s3-espidf/debug/build/esp-idf-sys-7b038a52fa416f70/out
 total 5.3M
 -rw-r--r--  1 alizj 1.4K  7 24  2006 CMakeLists.txt
 -rw-r--r--  1 alizj 5.2M  5 24 12:36 bindings.rs  # eps-idf-sys 所有 component Rust 接口绑定
@@ -981,27 +982,27 @@ zj@a:~/code/esp32/std/esp32-camera-binding$ grep -A 3 &#39;pub mod button&#39; .
 pub mod button {
     /* automatically generated by rust-bindgen 0.63.0 */
 
-    #[repr(C)]</code></pre><h2 id="heading-aa4d01f06c39833ba606019f68b07bc4" class="Heading Heading--2 "><a class="Anchor" href="#heading-aa4d01f06c39833ba606019f68b07bc4" aria-label="Anchor">#</a><span class="SemanticString">2 配置 <code>esp-rs</code> 项目的 <code>esp-idf-sys</code> 参数 </span></h2><p class="Paragraph ">各<code> esp-idf-sys</code> 配置参数有环境变量和 metadata 两种方式（环境变量的优先级更高）：</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">在 <code>.cargo/config.toml</code> 中配置 <code>env </code>环境变量、<code>rusts flags</code>；</li><li class="NumberedList ">在 <code>Cargo.toml </code>中为 <code>[package.metadata.esp-idf-sys] section </code>添加配置参数；</li></ol>
-<p class="Paragraph ">如果项目 <code>crate package </code>位于 <code>workspace </code>中，则：</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">上面 .<code>cargo/config.toml </code>为 <code>workspace</code> 根目录下的目录和配置；</li><li class="NumberedList "><code>[package.metadata.esp-idf-sys]</code> 位于项目 <code>crate package</code> 的<code> Cargo.toml </code>文件中；</li><li class="NumberedList ">如果 <code>workspace</code> 没有 <code>root package</code>，则称为 <code>virtual workspace</code>，这时需要在 <code>workspace</code> 的 <code>.cargo/config.toml</code> 中通过环境变量 <code>ESP_IDF_SYS_ROOT_CRATE </code>来指定项目 <code>crate package</code> 名称，否则编译 <code>esp-idf-sys</code> 时不会编译和<code> bindgen</code> 额外的 <code>component</code>。</li></ol>
-<p class="Paragraph ">通过项目 <code>crate package</code> 的 <code>Cargo.toml [package.metadata.esp-idf-sys]</code> 配置：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">必须在先在 <code>workspace </code>的 <code>.cargo/config.toml</code> 中配置环境变量 <code>ESP_IDF_SYS_ROOT_CRATE </code>指向本 <code>crates</code>，下面的配置才生效。</li></ul>
-<p class="Paragraph "> </p><pre class="Code"><code class="language-toml">[package.metadata.esp-idf-sys] 
+    #[repr(C)]</code></pre><h2 id="heading-aa4d01f06c39833ba606019f68b07bc4" class="Heading Heading--2 "><a class="Anchor" href="#heading-aa4d01f06c39833ba606019f68b07bc4" aria-label="Anchor">#</a><span class="SemanticString">2 配置 <code>esp-rs</code> 项目的 <code>esp-idf-sys</code> 参数 </span></h2><p class="Paragraph " id="block-187d01f06c39836fa4ec012f06e44b02">各<code> esp-idf-sys</code> 配置参数有环境变量和 metadata 两种方式（环境变量的优先级更高）：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-01cd01f06c3982ffa7b701082855f99f">在 <code>.cargo/config.toml</code> 中配置 <code>env </code>环境变量、<code>rusts flags</code>；</li><li class="NumberedList " id="block-e2bd01f06c398261a751013a6fb30d45">在 <code>Cargo.toml </code>中为 <code>[package.metadata.esp-idf-sys] section </code>添加配置参数；</li></ol>
+<p class="Paragraph " id="block-468d01f06c398247bc800100489371e2">如果项目 <code>crate package </code>位于 <code>workspace </code>中，则：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-f4ad01f06c39839b8c6881abeabfa924">上面 .<code>cargo/config.toml </code>为 <code>workspace</code> 根目录下的目录和配置；</li><li class="NumberedList " id="block-194d01f06c39837d9da281df19ca7361"><code>[package.metadata.esp-idf-sys]</code> 位于项目 <code>crate package</code> 的<code> Cargo.toml </code>文件中；</li><li class="NumberedList " id="block-f87d01f06c398354924d011b3b5831d9">如果 <code>workspace</code> 没有 <code>root package</code>，则称为 <code>virtual workspace</code>，这时需要在 <code>workspace</code> 的 <code>.cargo/config.toml</code> 中通过环境变量 <code>ESP_IDF_SYS_ROOT_CRATE </code>来指定项目 <code>crate package</code> 名称，否则编译 <code>esp-idf-sys</code> 时不会编译和<code> bindgen</code> 额外的 <code>component</code>。</li></ol>
+<p class="Paragraph " id="block-a98d01f06c39834988cc019ae96cdc65">通过项目 <code>crate package</code> 的 <code>Cargo.toml [package.metadata.esp-idf-sys]</code> 配置：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-bb8d01f06c398327b28f01f36a967067">必须在先在 <code>workspace </code>的 <code>.cargo/config.toml</code> 中配置环境变量 <code>ESP_IDF_SYS_ROOT_CRATE </code>指向本 <code>crates</code>，下面的配置才生效。</li></ul>
+<p class="Paragraph " id="block-be5d01f06c3983cdbb4401dd8c07b937"> </p><span id="block-c59d01f06c3982ce9da58144682eeabc"></span><pre class="Code"><code class="language-toml">[package.metadata.esp-idf-sys] 
 esp_idf_tools_install_dir = &quot;global&quot;
 esp_idf_sdkconfig = &quot;sdkconfig&quot;
 esp_idf_sdkconfig_defaults = [&quot;sdkconfig.defaults&quot;, &quot;sdkconfig.defaults.ble&quot;]
 # native builder only
 esp_idf_version = &quot;branch:release/v4.4&quot;
-esp_idf_components = [&quot;pthread&quot;]</code></pre><p class="Paragraph ">通过 cargo/config.toml 中的 env 配置: <a class="RichLink" href="https://github.com/esp-rs/esp-idf-sys/blob/master/BUILD-OPTIONS.md" target="_blank" rel="noopener noreferrer">环境变量列表</a></p><ol class="NumberedListWrapper">
-<li class="NumberedList ">esp_idf_sdkconfig_defaults, $ESP_IDF_SDKCONFIG_DEFAULTS: 默认为 sdkconfig.defaults;</li><li class="NumberedList ">esp_idf_sdkconfig, $ESP_IDF_SDKCONFIG: 默认为 sdkconfig</li><li class="NumberedList ">esp_idf_tools_install_dir, $ESP_IDF_TOOLS_INSTALL_DIR, 可选值为：</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
-<li class="BulletedList ">workspace（缺省），默认为 /.embuild/espressif；</li><li class="BulletedList ">out - the tooling will be installed or used inside esp-idf-sys’s build output directory, and will be deleted when <code>cargo clean</code> is invoked;</li><li class="BulletedList "><code>global(建议)</code> - the tooling will be installed or used in its standard directory (~/.platformio for PlatformIO, and <code>~/.espressif</code> for the native ESP-IDF toolset);</li><li class="BulletedList ">custom: - the tooling will be installed or used in the directory specified by . If this directory is a relative location, it is assumed to be relative to the workspace directory;</li></ul>
+esp_idf_components = [&quot;pthread&quot;]</code></pre><p class="Paragraph " id="block-71cd01f06c398339b2ab0111e034f162">通过 cargo/config.toml 中的 env 配置: <a class="RichLink" href="https://github.com/esp-rs/esp-idf-sys/blob/master/BUILD-OPTIONS.md" target="_blank" rel="noopener noreferrer">环境变量列表</a></p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-bc7d01f06c3983bfa8f801645c758a32">esp_idf_sdkconfig_defaults, $ESP_IDF_SDKCONFIG_DEFAULTS: 默认为 sdkconfig.defaults;</li><li class="NumberedList " id="block-ba5d01f06c398365874081cb792808f9">esp_idf_sdkconfig, $ESP_IDF_SDKCONFIG: 默认为 sdkconfig</li><li class="NumberedList " id="block-f2fd01f06c3982a486518132a6665f14">esp_idf_tools_install_dir, $ESP_IDF_TOOLS_INSTALL_DIR, 可选值为：</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-48ad01f06c39837fa84081f9063663ed">workspace（缺省），默认为 /.embuild/espressif；</li><li class="BulletedList " id="block-a26d01f06c398301980101b97af42785">out - the tooling will be installed or used inside esp-idf-sys’s build output directory, and will be deleted when <code>cargo clean</code> is invoked;</li><li class="BulletedList " id="block-51fd01f06c3983c38c9501dd0091d9fa"><code>global(建议)</code> - the tooling will be installed or used in its standard directory (~/.platformio for PlatformIO, and <code>~/.espressif</code> for the native ESP-IDF toolset);</li><li class="BulletedList " id="block-cbcd01f06c3983f3857f0186fb70d7ec">custom: - the tooling will be installed or used in the directory specified by . If this directory is a relative location, it is assumed to be relative to the workspace directory;</li></ul>
 </div>
-<li class="NumberedList ">idf_path, $IDF_PATH (native builder only): A path to a user-provided local clone of the esp-idf, that will be used instead of the one downloaded by the build script.</li><li class="NumberedList ">esp_idf_version, $ESP_IDF_VERSION (native builder only) : The version used for the esp-idf, can be one of the following</li><li class="NumberedList ">mcu, $MCU: The MCU name (i.e. esp32, esp32s2, esp32s3 esp32c3, esp32c2, esp32h2, esp32c5, esp32c6, esp32p4).</li><li class="NumberedList ">esp_idf_components, $ESP_IDF_COMPONENTS (native builder only) : Defaults to <code>all components</code> being built.</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
-<li class="BulletedList ">esp-idf 的 component 列表参考 <a class="RichLink" href="https://github.com/espressif/esp-idf/tree/master/components" target="_blank" rel="noopener noreferrer">esp-idf components 目录</a> ；</li></ul>
+<li class="NumberedList " id="block-c28d01f06c3983f6b37801741e94bd82">idf_path, $IDF_PATH (native builder only): A path to a user-provided local clone of the esp-idf, that will be used instead of the one downloaded by the build script.</li><li class="NumberedList " id="block-df2d01f06c398246a0ea01c53a1623aa">esp_idf_version, $ESP_IDF_VERSION (native builder only) : The version used for the esp-idf, can be one of the following</li><li class="NumberedList " id="block-d56d01f06c398354902c0194877f2dd9">mcu, $MCU: The MCU name (i.e. esp32, esp32s2, esp32s3 esp32c3, esp32c2, esp32h2, esp32c5, esp32c6, esp32p4).</li><li class="NumberedList " id="block-3a2d01f06c3982c7addf81e4b1a82c85">esp_idf_components, $ESP_IDF_COMPONENTS (native builder only) : Defaults to <code>all components</code> being built.</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-368d01f06c398332aa490165de84a108">esp-idf 的 component 列表参考 <a class="RichLink" href="https://github.com/espressif/esp-idf/tree/master/components" target="_blank" rel="noopener noreferrer">esp-idf components 目录</a> ；</li></ul>
 </div>
 </ol>
-<p class="Paragraph ">为了加快 cargo build 速率，避免每次都重新编译构建 esp-idf，建议使用的 <code>.cargo/config.toml</code> 示例配置(在项目执行 cargo build 命令来进行验证):</p><p class="Paragraph "> </p><pre class="Code"><code class="language-toml">[build]
+<p class="Paragraph " id="block-3f1d01f06c3982a9a0f6018304eb7a0d">为了加快 cargo build 速率，避免每次都重新编译构建 esp-idf，建议使用的 <code>.cargo/config.toml</code> 示例配置(在项目执行 cargo build 命令来进行验证):</p><p class="Paragraph " id="block-b38d01f06c398320bccb015a1c7a392e"> </p><span id="block-c06d01f06c39825092288139b33eb1c2"></span><pre class="Code"><code class="language-toml">[build]
 target = &quot;xtensa-esp32s3-espidf&quot; 
 # 使用 sccache 来调用 rustc 编译器, 有利用缓存加快构建速度.
 # 先安装 sccache: cargo install sccache --locked
@@ -1032,7 +1033,7 @@ MCU=&quot;esp32s3&quot;
 ESP_IDF_VERSION = &quot;v5.2.q&quot;
 
 # 使用全局 ~/.espressif/ 工具链，默认是 by 项目 workspace 的。
-ESP_IDF_TOOLS_INSTALL_DIR = &quot;global&quot;</code></pre><p class="Paragraph "><code>sccache </code>统计信息:</p><p class="Paragraph "> </p><pre class="Code"><code class="language-bash">zj@a:~/code/esp32/myespv3$ sccache --show-stats
+ESP_IDF_TOOLS_INSTALL_DIR = &quot;global&quot;</code></pre><p class="Paragraph " id="block-e23d01f06c3982708cdf01d38ee46975"><code>sccache </code>统计信息:</p><p class="Paragraph " id="block-557d01f06c398397b7eb01bc6ccf1261"> </p><span id="block-6a9d01f06c3983ab950e013b7b7ef832"></span><pre class="Code"><code class="language-bash">zj@a:~/code/esp32/myespv3$ sccache --show-stats
 Compile requests                      0
 Compile requests executed             0
 Cache hits                            0
@@ -1054,30 +1055,39 @@ Failed distributed compilations       0
 Cache location                  Local disk: &quot;/Users/alizj/Library/Caches/Mozilla.sccache&quot;
 Use direct/preprocessor mode?   yes
 Version (client)                0.7.7
-Max cache size                       10 GiB</code></pre><p class="Paragraph ">参考:</p><ol class="NumberedListWrapper">
-<li class="NumberedList "><a class="RichLink" href="https://github.com/esp-rs/std-training" target="_blank" rel="noopener noreferrer">esp-rs/std-trainning</a>: Embedded Rust Trainings for Espressif</li><li class="NumberedList "><a class="RichLink" href="https://github.com/ivmarkov/rust-esp32-std-demo%EF%BC%9A" target="_blank" rel="noopener noreferrer">https://github.com/ivmarkov/rust-esp32-std-demo%EF%BC%9A</a> Rust on ESP32 STD demo app</li><li class="NumberedList "><a class="RichLink" href="https://apollolabsblog.hashnode.dev/series/esp32-std-embedded-rust%EF%BC%9A" target="_blank" rel="noopener noreferrer">https://apollolabsblog.hashnode.dev/series/esp32-std-embedded-rust%EF%BC%9A</a> 强烈推荐。</li><li class="NumberedList "><a class="RichLink" href="https://github.com/apollolabsdev/ESP32C3" target="_blank" rel="noopener noreferrer">https://github.com/apollolabsdev/ESP32C3</a></li></ol>
-<p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-447d01f06c398215871c81488f799520">对于 std 应用</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-5a8d01f06c39828385cf81590f2962c1">使用 esp-rs/esp-idf-template 模板</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-edfd01f06c398235b00c0109846444ae">按需修改 Cargo.toml：</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-986d01f06c398305bbf801f6bc7294e5">修改 .cargo/config.toml </a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-931d01f06c3983cbbcd00106dd16b387">按需修改 esp-idf 的配置参数文件</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-d0bd01f06c398286afc18160610b6375">按需修改 rust-toolchain.toml </a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-172d01f06c3983a5bea301bb85e15136">构建项目：</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-cf8d01f06c398306a2048174eb322a55">1 为 Rust std 应用添加组件 component #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-aa4d01f06c39833ba606019f68b07bc4">2 配置 esp-rs 项目的 esp-idf-sys 参数 </a></div></details></aside>
+Max cache size                       10 GiB</code></pre><p class="Paragraph " id="block-c13d01f06c398354ad6781e33053a5ca">参考:</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-c32d01f06c398387817981bb568f2790"><a class="RichLink" href="https://github.com/esp-rs/std-training" target="_blank" rel="noopener noreferrer">esp-rs/std-trainning</a>: Embedded Rust Trainings for Espressif</li><li class="NumberedList " id="block-96dd01f06c3983609da60164f0842385"><a class="RichLink" href="https://github.com/ivmarkov/rust-esp32-std-demo%EF%BC%9A" target="_blank" rel="noopener noreferrer">https://github.com/ivmarkov/rust-esp32-std-demo%EF%BC%9A</a> Rust on ESP32 STD demo app</li><li class="NumberedList " id="block-666d01f06c39823c8ecb01d1753f3ef9"><a class="RichLink" href="https://apollolabsblog.hashnode.dev/series/esp32-std-embedded-rust%EF%BC%9A" target="_blank" rel="noopener noreferrer">https://apollolabsblog.hashnode.dev/series/esp32-std-embedded-rust%EF%BC%9A</a> 强烈推荐。</li><li class="NumberedList " id="block-be2d01f06c398208829581bedafe5d43"><a class="RichLink" href="https://github.com/apollolabsdev/ESP32C3" target="_blank" rel="noopener noreferrer">https://github.com/apollolabsdev/ESP32C3</a></li></ol>
+<p class="Paragraph " id="block-349d01f06c3982eb9021817c1188ad06"></p><span id="block-c83d01f06c3983b8964481dd92056861"></span><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-447d01f06c398215871c81488f799520">对于 std 应用</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-5a8d01f06c39828385cf81590f2962c1">使用 esp-rs/esp-idf-template 模板</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-edfd01f06c398235b00c0109846444ae">按需修改 Cargo.toml：</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-986d01f06c398305bbf801f6bc7294e5">修改 .cargo/config.toml </a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-931d01f06c3983cbbcd00106dd16b387">按需修改 esp-idf 的配置参数文件</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-d0bd01f06c398286afc18160610b6375">按需修改 rust-toolchain.toml </a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-172d01f06c3983a5bea301bb85e15136">构建项目：</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-cf8d01f06c398306a2048174eb322a55">1 为 Rust std 应用添加组件 component #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-aa4d01f06c39833ba606019f68b07bc4">2 配置 esp-rs 项目的 esp-idf-sys 参数 </a></div></details></aside>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-    <strong>同标签文章</strong>
-    
-      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
-    
-      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;esp32中的输出信息.html">ESP32中的输出信息</a>
-    
-  
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/rust.html">#Rust</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+        <strong>同标签文章</strong>
+        
+          <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
+        
+          <a href="..&#x2F;../tag&#x2F;单片机&#x2F;esp32中的输出信息.html">ESP32中的输出信息</a>
+        
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/rust.html">#Rust</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -1091,9 +1101,22 @@ Max cache size                       10 GiB</code></pre><p class="Paragraph ">�
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -1135,9 +1158,10 @@ Max cache size                       10 GiB</code></pre><p class="Paragraph ">�
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

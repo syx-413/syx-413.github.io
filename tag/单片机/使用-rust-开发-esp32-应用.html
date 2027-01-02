@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -511,9 +508,13 @@
       <time datetime="2024-09-02T14:59:00+08:00">2024-09-02</time>
     
     
-      <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
+        <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
     
-      <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+      
+        <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+      
     
   </div>
   
@@ -521,40 +522,49 @@
 
   <main class="PageRoot">
     <h2 id="heading-51ad01f06c3982e7a2b1812c7b3c5778" class="Heading Heading--2 "><a class="Anchor" href="#heading-51ad01f06c3982e7a2b1812c7b3c5778" aria-label="Anchor">#</a><span class="SemanticString">ESP32 的 Rust 应用分为两种类型：</span></h2><ol class="NumberedListWrapper">
-<li class="NumberedList ">使用 std 库：可以使用 Rust 标准库的各种类型和特性，如 Vec/HashMap/Box，heap、thread/Mutex 等；</li><li class="NumberedList ">使用 core 库（non_std ）: bare metal 开发；</li><div style="margin-left: 20px;"><p class="Paragraph ">Github 的 esp-rs 组织中的各库命名管理：</p></div>
-<li class="NumberedList ">esp- 开头：是 non_std 类型，如 esp-hal;</li><li class="NumberedList ">esp-idf- 开头：是 std 类型，如 esp-idf-hal;</li></ol>
-<p class="Paragraph "></p><p class="Paragraph ">对于 std 类型应用，<code>cargo build </code>时会下载和编译依赖的 esp-idf 库。</p><p class="Paragraph ">推荐使用 cargo generate template 来创建 std/non_std 应用:</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">std 应用:</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
-<li class="BulletedList "><strong>cargo generate esp-rs/esp-idf-template cargo:</strong> 纯 Rust 应用（cargo-frst）；</li><li class="BulletedList "><strong>cargo generate esp-rs/esp-idf-template cmake:</strong> 混合 Rust and C/C++ in a traditional ESP-IDF idf.py；</li></ul>
-<p class="Paragraph "></p></div>
-<li class="NumberedList ">non_std 应用:</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
-<li class="BulletedList ">cargo generate esp-rs/esp-template</li></ul>
+<li class="NumberedList " id="block-81cd01f06c39824fb0b381704b420a54">使用 std 库：可以使用 Rust 标准库的各种类型和特性，如 Vec/HashMap/Box，heap、thread/Mutex 等；</li><li class="NumberedList " id="block-ce3d01f06c3983ad983a01cbc204928c">使用 core 库（non_std ）: bare metal 开发；</li><div style="margin-left: 20px;"><p class="Paragraph " id="block-8c5d01f06c3983fcaa70015b4abb8ead">Github 的 esp-rs 组织中的各库命名管理：</p></div>
+<li class="NumberedList " id="block-ccfd01f06c39829d8bb581fc4cfe2d8e">esp- 开头：是 non_std 类型，如 esp-hal;</li><li class="NumberedList " id="block-48bd01f06c39827c840b0180bd8c776a">esp-idf- 开头：是 std 类型，如 esp-idf-hal;</li></ol>
+<p class="Paragraph " id="block-289d01f06c3983e7969b01d949f38397"></p><p class="Paragraph " id="block-4e9d01f06c3982d890cf01f6660cd0e0">对于 std 类型应用，<code>cargo build </code>时会下载和编译依赖的 esp-idf 库。</p><p class="Paragraph " id="block-dfad01f06c39828185d2811827e6fa1e">推荐使用 cargo generate template 来创建 std/non_std 应用:</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-487d01f06c3982209ebd812025283b69">std 应用:</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-34dd01f06c398335b3b1017cca3b495d"><strong>cargo generate esp-rs/esp-idf-template cargo:</strong> 纯 Rust 应用（cargo-frst）；</li><li class="BulletedList " id="block-869d01f06c39828bab3501e556e59943"><strong>cargo generate esp-rs/esp-idf-template cmake:</strong> 混合 Rust and C/C++ in a traditional ESP-IDF idf.py；</li></ul>
+<p class="Paragraph " id="block-fc8d01f06c39837fb19c013baed1abc4"></p></div>
+<li class="NumberedList " id="block-d00d01f06c39839cbf10817010fe1d6f">non_std 应用:</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-106d01f06c398230a11401e91f7a10a5">cargo generate esp-rs/esp-template</li></ul>
 </div>
 </ol>
-<p class="Paragraph ">注意：</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">除了构建 cmake 应用外，构建纯 Rust 的 std 或 non_std 应用都只需 source ~/esp/export-esp.sh 脚本即可， <code>不能同时</code> source ~/esp/esp-idf/v5.2.1/export.sh, 否则会构建失败。</li><li class="NumberedList ">开发 Rust ESP32 应用时，需要先确定是使用 std 还是 non_std 类型，然后选择对应的 crate 库，而不是混合使用两种类型的库。</li><li class="NumberedList ">std 应用可以使用 non_std 的库，但是反过来 <code>non_std 应用只应该使用 non_std 的库</code> 。</li></ol>
-<p class="Paragraph ">参考：<a class="RichLink" href="https://blog.theembeddedrustacean.com/the-embedded-rust-esp-development-ecosystem" target="_blank" rel="noopener noreferrer">The Embedded Rust ESP Development Ecosystem</a></p>
+<p class="Paragraph " id="block-3f0d01f06c398234b13a0132b55a9217">注意：</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-0b6d01f06c3983e2a5e401c69a8fdc76">除了构建 cmake 应用外，构建纯 Rust 的 std 或 non_std 应用都只需 source ~/esp/export-esp.sh 脚本即可， <code>不能同时</code> source ~/esp/esp-idf/v5.2.1/export.sh, 否则会构建失败。</li><li class="NumberedList " id="block-85ad01f06c3983c4b73381fdf371481b">开发 Rust ESP32 应用时，需要先确定是使用 std 还是 non_std 类型，然后选择对应的 crate 库，而不是混合使用两种类型的库。</li><li class="NumberedList " id="block-695d01f06c3982949e710131f75769d5">std 应用可以使用 non_std 的库，但是反过来 <code>non_std 应用只应该使用 non_std 的库</code> 。</li></ol>
+<p class="Paragraph " id="block-665d01f06c3982aba9be8143ab43caa6">参考：<a class="RichLink" href="https://blog.theembeddedrustacean.com/the-embedded-rust-esp-development-ecosystem" target="_blank" rel="noopener noreferrer">The Embedded Rust ESP Development Ecosystem</a></p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-    <strong>同标签文章</strong>
-    
-      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
-    
-  
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/单片机.html">#单片机</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+        <strong>同标签文章</strong>
+        
+          <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
+        
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/单片机.html">#单片机</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -568,9 +578,22 @@
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -612,9 +635,10 @@
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

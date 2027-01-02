@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -505,15 +502,17 @@
   <div class="PostHead__Meta ArticleItem__Tags">
     
     
-      <a href="..&#x2F;../tag/电力电子拓扑.html" class="ArticleItem__Tag tag tag-red">电力电子拓扑</a>
+      
+        <a href="..&#x2F;../tag/电力电子拓扑.html" class="ArticleItem__Tag tag tag-red">电力电子拓扑</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c3981f88d25e6637a553ed0">1　看原边怎样换向</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c39813aa7c4f95883e45154">2　看到移相，先问哪两个信号错开了</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-449d01f06c3981e08887f289ae1197c9">PSFB　同一座桥的两条桥臂</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-449d01f06c39818d842aeeec7a21d43e">DAB　隔离两侧各有一座主动驱动的桥</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c3981b78c6ddbbac7adc758">3　看到谐振，沿电流路径找元件</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c3981dbb59fc2a016900f11">4　把波形接回主文</a></div></details></aside><p class="Paragraph ">一张图上写着“全桥 LLC”，它应该归到全桥，还是 LLC？两个名字分别回答两个问题。全桥说明怎样产生交流激励，LLC 说明电流经过怎样的谐振网络。再看控制器调什么量，才能把波形和电路对应起来。</p><h2 id="heading-449d01f06c3981f88d25e6637a553ed0" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c3981f88d25e6637a553ed0" aria-label="Anchor">#</a><span class="SemanticString">1　看原边怎样换向</span></h2><p class="Paragraph ">以 48 V 母线为例，先忽略器件压降与死区。下表比较直接驱动变压器的基本接法。若桥后还有谐振腔，表中桥输出与实际绕组电压要分开看。</p><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">结构</td><td class="Table__Cell">识别方法</td><td class="Table__Cell">典型激励</td><td class="Table__Cell">优先检查</td></tr><tr><td class="Table__Cell">推挽</td><td class="Table__Cell">原边中心抽头接输入，两只开关轮流拉低两端</td><td class="Table__Cell">每次给半个绕组加 48 V，磁通方向交替</td><td class="Table__Cell">两半绕组伏秒是否对称，关断管理想电压约 96 V</td></tr><tr><td class="Table__Cell">半桥</td><td class="Table__Cell">一个桥臂中点对分压电容中点</td><td class="Table__Cell">分压均衡时为 +24 V、−24 V</td><td class="Table__Cell">中点偏移、上下管死区</td></tr><tr><td class="Table__Cell">全桥</td><td class="Table__Cell">绕组跨两个桥臂中点</td><td class="Table__Cell">对角管导通得到 ±48 V，两端同电位得到 0 V</td><td class="Table__Cell">两中点的差分电压、换流区间</td></tr></table></div>
-<p class="Paragraph ">同样是两只功率管，推挽切换的是原边的两半，半桥切换的是同一个桥臂。比较磁通摆幅时，推挽要用实际导通的半绕组匝数。</p><h2 id="heading-449d01f06c39813aa7c4f95883e45154" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c39813aa7c4f95883e45154" aria-label="Anchor">#</a><span class="SemanticString">2　看到移相，先问哪两个信号错开了</span></h2><h3 id="heading-449d01f06c3981e08887f289ae1197c9" class="Heading Heading--3 "><a class="Anchor" href="#heading-449d01f06c3981e08887f289ae1197c9" aria-label="Anchor">#</a><span class="SemanticString">PSFB　同一座桥的两条桥臂</span></h3><p class="Paragraph ">令两个中点电压为 <span class="equation-inline">v_A,v_B</span>。原边电压 <span class="equation-inline">v_p=v_A-v_B</span>。两条桥臂都以约 50% 占空比工作，错开后每半周期出现一个有效电压脉冲，剩下的时间两端同电位。</p><p class="Paragraph ">例如 100 kHz 下周期为 10 µs，两中点方波相差 1 µs。每周期有 1 µs 的 +48 V 和 1 µs 的 −48 V。原边平均电压是 0，理想全波整流后平均值却是 <span class="equation-inline">48\times2/10=9.6</span> V（按 1∶1 匝比）。漏感换流会使副边有效脉宽进一步缩短。</p><pre class="Code"><code class="language-json">{
+    <aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c3981f88d25e6637a553ed0">1　看原边怎样换向</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c39813aa7c4f95883e45154">2　看到移相，先问哪两个信号错开了</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-449d01f06c3981e08887f289ae1197c9">PSFB　同一座桥的两条桥臂</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-449d01f06c39818d842aeeec7a21d43e">DAB　隔离两侧各有一座主动驱动的桥</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c3981b78c6ddbbac7adc758">3　看到谐振，沿电流路径找元件</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c3981dbb59fc2a016900f11">4　把波形接回主文</a></div></details></aside><p class="Paragraph " id="block-449d01f06c39812fafcee2fd13e8d196">一张图上写着“全桥 LLC”，它应该归到全桥，还是 LLC？两个名字分别回答两个问题。全桥说明怎样产生交流激励，LLC 说明电流经过怎样的谐振网络。再看控制器调什么量，才能把波形和电路对应起来。</p><h2 id="heading-449d01f06c3981f88d25e6637a553ed0" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c3981f88d25e6637a553ed0" aria-label="Anchor">#</a><span class="SemanticString">1　看原边怎样换向</span></h2><p class="Paragraph " id="block-449d01f06c3981248cb9dde173eaa23e">以 48 V 母线为例，先忽略器件压降与死区。下表比较直接驱动变压器的基本接法。若桥后还有谐振腔，表中桥输出与实际绕组电压要分开看。</p><div class="Table" id="block-449d01f06c3981b8b755fac6d611ecbf"><table class="Table__Simple" style="width: 100%"><tr id="block-449d01f06c398182bc70ed6e78ab855e"><td class="Table__Cell">结构</td><td class="Table__Cell">识别方法</td><td class="Table__Cell">典型激励</td><td class="Table__Cell">优先检查</td></tr><tr id="block-449d01f06c39817193d5d42d616d5e4d"><td class="Table__Cell">推挽</td><td class="Table__Cell">原边中心抽头接输入，两只开关轮流拉低两端</td><td class="Table__Cell">每次给半个绕组加 48 V，磁通方向交替</td><td class="Table__Cell">两半绕组伏秒是否对称，关断管理想电压约 96 V</td></tr><tr id="block-449d01f06c398128888def61599ec779"><td class="Table__Cell">半桥</td><td class="Table__Cell">一个桥臂中点对分压电容中点</td><td class="Table__Cell">分压均衡时为 +24 V、−24 V</td><td class="Table__Cell">中点偏移、上下管死区</td></tr><tr id="block-449d01f06c398163bfa9e941d27c54ef"><td class="Table__Cell">全桥</td><td class="Table__Cell">绕组跨两个桥臂中点</td><td class="Table__Cell">对角管导通得到 ±48 V，两端同电位得到 0 V</td><td class="Table__Cell">两中点的差分电压、换流区间</td></tr></table></div>
+<p class="Paragraph " id="block-449d01f06c3981c6ba9dc77f3d551957">同样是两只功率管，推挽切换的是原边的两半，半桥切换的是同一个桥臂。比较磁通摆幅时，推挽要用实际导通的半绕组匝数。</p><h2 id="heading-449d01f06c39813aa7c4f95883e45154" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c39813aa7c4f95883e45154" aria-label="Anchor">#</a><span class="SemanticString">2　看到移相，先问哪两个信号错开了</span></h2><h3 id="heading-449d01f06c3981e08887f289ae1197c9" class="Heading Heading--3 "><a class="Anchor" href="#heading-449d01f06c3981e08887f289ae1197c9" aria-label="Anchor">#</a><span class="SemanticString">PSFB　同一座桥的两条桥臂</span></h3><p class="Paragraph " id="block-449d01f06c398169a199fed490d8ae12">令两个中点电压为 <span class="equation-inline">v_A,v_B</span>。原边电压 <span class="equation-inline">v_p=v_A-v_B</span>。两条桥臂都以约 50% 占空比工作，错开后每半周期出现一个有效电压脉冲，剩下的时间两端同电位。</p><p class="Paragraph " id="block-449d01f06c3981f08566cf0146bd3c25">例如 100 kHz 下周期为 10 µs，两中点方波相差 1 µs。每周期有 1 µs 的 +48 V 和 1 µs 的 −48 V。原边平均电压是 0，理想全波整流后平均值却是 <span class="equation-inline">48\times2/10=9.6</span> V（按 1∶1 匝比）。漏感换流会使副边有效脉宽进一步缩短。</p><span id="block-449d01f06c398184adace5db9742db10"></span><pre class="Code"><code class="language-json">{
   &quot;plot&quot;: &quot;waveform&quot;,
   &quot;title&quot;: &quot;PSFB · 同一座桥的两中点相差 1 µs&quot;,
   &quot;xlabel&quot;: &quot;时间 (µs)&quot;,
@@ -577,27 +576,36 @@
       ]
     }
   ]
-}</code></pre><h3 id="heading-449d01f06c39818d842aeeec7a21d43e" class="Heading Heading--3 "><a class="Anchor" href="#heading-449d01f06c39818d842aeeec7a21d43e" aria-label="Anchor">#</a><span class="SemanticString">DAB　隔离两侧各有一座主动驱动的桥</span></h3><p class="Paragraph ">看原边桥输出 <span class="equation-inline">v_1</span> 和折算到原边的副边桥输出 <span class="equation-inline">v_2&#39;</span>。两者之差落在串联电感上。单移相时，两座桥各自都能输出完整方波，先后顺序决定平均功率方向。</p><p class="Paragraph ">沿用 1 µs 错位。若两侧折算幅值都是 48 V，异号时电感承受 96 V，取 <span class="equation-inline">L_s=20\,\mu\mathrm H</span>，电流变化量为 <span class="equation-inline">96\times1/20=4.8</span> A。这是该段的电流增量，求传输功率还要对端口瞬时功率取周期平均。</p><p class="Paragraph "><strong>读图要点</strong>　PSFB 先量原边非零脉宽，DAB 先画两侧电压差。看到副边使用 MOSFET 时，还要确认它是跟随电流做同步整流，还是主动合成交流电压。仅数开关管无法区分两者。</p><h2 id="heading-449d01f06c3981b78c6ddbbac7adc758" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c3981b78c6ddbbac7adc758" aria-label="Anchor">#</a><span class="SemanticString">3　看到谐振，沿电流路径找元件</span></h2><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">结构</td><td class="Table__Cell">在图上找什么</td><td class="Table__Cell">读波形时先检查什么</td></tr><tr><td class="Table__Cell">LLC</td><td class="Table__Cell">串联谐振电感、电容及并联励磁电感</td><td class="Table__Cell">开关频率、谐振电流与励磁电流之差</td></tr><tr><td class="Table__Cell">双向 CLLC</td><td class="Table__Cell">变压器两侧均有串联谐振支路</td><td class="Table__Cell">当前哪侧驱动、哪侧整流，副边电流何时过零</td></tr></table></div>
-<p class="Paragraph ">LLC 常用半桥或全桥驱动。若 <span class="equation-inline">L_r=10\,\mu\mathrm H</span>、<span class="equation-inline">C_r=100\,\mathrm{nF}</span>，串联谐振频率 <span class="equation-inline">f_r=1/(2\pi\sqrt{L_r C_r})\approx159</span> kHz。在 130 kHz 和 190 kHz 两个工作点，归一化频率分别约为 0.82 和 1.19。仅凭这两个数无法确定增益或零电压开通范围，还需要负载与励磁电感等参数。</p><p class="Paragraph ">有些资料把中间的励磁电感也写进名称，标成 CLLLC。读 <a class="RichLink" href="https://www.ti.com/tool/TIDM-02002" target="_blank" rel="noopener noreferrer">TI 双向谐振参考设计</a> 时，先逐一对应两侧电感、电容与励磁支路，再比较参数。</p><h2 id="heading-449d01f06c3981dbb59fc2a016900f11" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c3981dbb59fc2a016900f11" aria-label="Anchor">#</a><span class="SemanticString">4　把波形接回主文</span></h2><ul class="BulletedListWrapper">
-<li class="BulletedList "><strong>第 10 节</strong>　从桥输出的相位差或开关频率入手，分辨移相与调频。</li><li class="BulletedList "><strong>第 11 节</strong>　给 DAB 电流标正方向，找出电压与电流异号的回流区间。</li><li class="BulletedList "><strong>第 12 节</strong>　对照开通指令与漏源电压，检查死区内换流是否完成。再对照副边电流过零点与同步整流关断时刻。</li></ul>
-<p class="Paragraph ">原理图与时序可查 <a class="RichLink" href="https://www.analog.com/en/resources/technical-articles/smart-hardware-eng-can-easily-design-power-supp.html" target="_blank" rel="noopener noreferrer">ADI · 推挽、半桥与全桥</a> 和 <a class="RichLink" href="https://www.ti.com/lit/ta/slup414/slup414.pdf" target="_blank" rel="noopener noreferrer">TI · 移相全桥原理及与 DAB、LLC 的比较</a>。</p>
+}</code></pre><h3 id="heading-449d01f06c39818d842aeeec7a21d43e" class="Heading Heading--3 "><a class="Anchor" href="#heading-449d01f06c39818d842aeeec7a21d43e" aria-label="Anchor">#</a><span class="SemanticString">DAB　隔离两侧各有一座主动驱动的桥</span></h3><p class="Paragraph " id="block-449d01f06c398189b395fda9223dc7e0">看原边桥输出 <span class="equation-inline">v_1</span> 和折算到原边的副边桥输出 <span class="equation-inline">v_2&#39;</span>。两者之差落在串联电感上。单移相时，两座桥各自都能输出完整方波，先后顺序决定平均功率方向。</p><p class="Paragraph " id="block-449d01f06c3981e0a94ff1fd24fc9bbd">沿用 1 µs 错位。若两侧折算幅值都是 48 V，异号时电感承受 96 V，取 <span class="equation-inline">L_s=20\,\mu\mathrm H</span>，电流变化量为 <span class="equation-inline">96\times1/20=4.8</span> A。这是该段的电流增量，求传输功率还要对端口瞬时功率取周期平均。</p><p class="Paragraph " id="block-449d01f06c3981f99620f943263c930d"><strong>读图要点</strong>　PSFB 先量原边非零脉宽，DAB 先画两侧电压差。看到副边使用 MOSFET 时，还要确认它是跟随电流做同步整流，还是主动合成交流电压。仅数开关管无法区分两者。</p><h2 id="heading-449d01f06c3981b78c6ddbbac7adc758" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c3981b78c6ddbbac7adc758" aria-label="Anchor">#</a><span class="SemanticString">3　看到谐振，沿电流路径找元件</span></h2><div class="Table" id="block-449d01f06c39816c9ecee8c81577c787"><table class="Table__Simple" style="width: 100%"><tr id="block-449d01f06c3981f5a92ae6ba300ed591"><td class="Table__Cell">结构</td><td class="Table__Cell">在图上找什么</td><td class="Table__Cell">读波形时先检查什么</td></tr><tr id="block-449d01f06c3981058624d4c608d90800"><td class="Table__Cell">LLC</td><td class="Table__Cell">串联谐振电感、电容及并联励磁电感</td><td class="Table__Cell">开关频率、谐振电流与励磁电流之差</td></tr><tr id="block-449d01f06c3981038182ec7d6301380a"><td class="Table__Cell">双向 CLLC</td><td class="Table__Cell">变压器两侧均有串联谐振支路</td><td class="Table__Cell">当前哪侧驱动、哪侧整流，副边电流何时过零</td></tr></table></div>
+<p class="Paragraph " id="block-449d01f06c398134808bea9d59470fba">LLC 常用半桥或全桥驱动。若 <span class="equation-inline">L_r=10\,\mu\mathrm H</span>、<span class="equation-inline">C_r=100\,\mathrm{nF}</span>，串联谐振频率 <span class="equation-inline">f_r=1/(2\pi\sqrt{L_r C_r})\approx159</span> kHz。在 130 kHz 和 190 kHz 两个工作点，归一化频率分别约为 0.82 和 1.19。仅凭这两个数无法确定增益或零电压开通范围，还需要负载与励磁电感等参数。</p><p class="Paragraph " id="block-449d01f06c39813eaa63d3275bacc03e">有些资料把中间的励磁电感也写进名称，标成 CLLLC。读 <a class="RichLink" href="https://www.ti.com/tool/TIDM-02002" target="_blank" rel="noopener noreferrer">TI 双向谐振参考设计</a> 时，先逐一对应两侧电感、电容与励磁支路，再比较参数。</p><h2 id="heading-449d01f06c3981dbb59fc2a016900f11" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c3981dbb59fc2a016900f11" aria-label="Anchor">#</a><span class="SemanticString">4　把波形接回主文</span></h2><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-449d01f06c3981909da2d236b6191479"><strong>第 10 节</strong>　从桥输出的相位差或开关频率入手，分辨移相与调频。</li><li class="BulletedList " id="block-449d01f06c398173943ceec291c50bd1"><strong>第 11 节</strong>　给 DAB 电流标正方向，找出电压与电流异号的回流区间。</li><li class="BulletedList " id="block-449d01f06c39813887acd442f5440cfb"><strong>第 12 节</strong>　对照开通指令与漏源电压，检查死区内换流是否完成。再对照副边电流过零点与同步整流关断时刻。</li></ul>
+<p class="Paragraph " id="block-449d01f06c39813ba254e449002fcb9e">原理图与时序可查 <a class="RichLink" href="https://www.analog.com/en/resources/technical-articles/smart-hardware-eng-can-easily-design-power-supp.html" target="_blank" rel="noopener noreferrer">ADI · 推挽、半桥与全桥</a> 和 <a class="RichLink" href="https://www.ti.com/lit/ta/slup414/slup414.pdf" target="_blank" rel="noopener noreferrer">TI · 移相全桥原理及与 DAB、LLC 的比较</a>。</p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-    <strong>同标签文章</strong>
-    
-      <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;直流变换器.html">直流变换器</a>
-    
-      <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;逆变器.html">逆变器</a>
-    
-  
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/电力电子拓扑.html">#电力电子拓扑</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+        <strong>同标签文章</strong>
+        
+          <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;直流变换器.html">直流变换器</a>
+        
+          <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;逆变器.html">逆变器</a>
+        
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/电力电子拓扑.html">#电力电子拓扑</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -611,9 +619,22 @@
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -655,7 +676,7 @@
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
 
@@ -663,11 +684,14 @@
 
 
 
+<script defer src="..&#x2F;../assets/diagram-theme.js"></script>
+
+
 <script defer src="..&#x2F;../assets/wavedrom/json5.min.js"></script>
 
 
 <script defer src="..&#x2F;../assets/plotly/plotly-basic.min.js"></script>
-<script defer src="..&#x2F;../assets/plotly/signals.js"></script>
+<script defer src="..&#x2F;../assets/plotly/signals.js?v=theme2"></script>
 
 
 

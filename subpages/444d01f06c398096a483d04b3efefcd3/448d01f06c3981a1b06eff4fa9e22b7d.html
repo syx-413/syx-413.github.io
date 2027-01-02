@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -505,20 +502,22 @@
   <div class="PostHead__Meta ArticleItem__Tags">
     
     
-      <a href="..&#x2F;../tag/电力电子拓扑.html" class="ArticleItem__Tag tag tag-red">电力电子拓扑</a>
+      
+        <a href="..&#x2F;../tag/电力电子拓扑.html" class="ArticleItem__Tag tag tag-red">电力电子拓扑</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981c1981ddcd489fed413">1　让直流电压交替换向</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981e2b74dc5c34fcaeaea">2　为什么要把副边电压折算到原边？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c398119a685feb5001fa178">3　占空比、移相和频率怎么区分？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981c4b0fce14b87528fd9">4　电感电流图只需要先会画三种线</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981e687bde820ad918893">5　软开关到底软在哪里？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981bd8d3edee49158ec6b">6　谐振时能量去了哪里？</a></div></details></aside><p class="Paragraph ">先想一个问题。电池给出的是直流电压，变压器需要交变的磁通。中间缺了哪一步？</p><h2 id="heading-448d01f06c3981c1981ddcd489fed413" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981c1981ddcd489fed413" aria-label="Anchor">#</a><span class="SemanticString">1　让直流电压交替换向</span></h2><p class="Paragraph ">把变压器原边绕组的两端叫作 A 和 B。每一端都有一个上管接到电源正极、一个下管接到负极，这一对开关叫一个桥臂。两个桥臂共四只开关，组成全桥。以负极为 0 V，电源为 48 V。</p><div class="Image Image--Normal Circuit"><figure><img src="../../assets/circuits/f105d06154a1f469acf2e81d3ebc1962352c491b82043f4c5de6612efcfd574b.svg" alt="电路图" loading="lazy"></figure></div><details class="WaveSource"><summary>绘图源码</summary><pre class="Code CircuitSource"><code class="language-latex">\begin{circuitikz}[american]
+    <aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981c1981ddcd489fed413">1　让直流电压交替换向</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981e2b74dc5c34fcaeaea">2　为什么要把副边电压折算到原边？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c398119a685feb5001fa178">3　占空比、移相和频率怎么区分？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981c4b0fce14b87528fd9">4　电感电流图只需要先会画三种线</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981e687bde820ad918893">5　软开关到底软在哪里？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-448d01f06c3981bd8d3edee49158ec6b">6　谐振时能量去了哪里？</a></div></details></aside><p class="Paragraph " id="block-448d01f06c3981af9ae3e8b1540e0513">先想一个问题。电池给出的是直流电压，变压器需要交变的磁通。中间缺了哪一步？</p><h2 id="heading-448d01f06c3981c1981ddcd489fed413" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981c1981ddcd489fed413" aria-label="Anchor">#</a><span class="SemanticString">1　让直流电压交替换向</span></h2><p class="Paragraph " id="block-448d01f06c3981068671c8c0a678209e">把变压器原边绕组的两端叫作 A 和 B。每一端都有一个上管接到电源正极、一个下管接到负极，这一对开关叫一个桥臂。两个桥臂共四只开关，组成全桥。以负极为 0 V，电源为 48 V。</p><span id="block-448d01f06c39817abe3bc569d6546a1f"></span><div class="Image Image--Normal Circuit"><figure><img src="../../assets/circuits/f105d06154a1f469acf2e81d3ebc1962352c491b82043f4c5de6612efcfd574b.svg" alt="电路图" loading="lazy"></figure></div><details class="WaveSource"><summary>绘图源码</summary><pre class="Code CircuitSource"><code class="language-latex">\begin{circuitikz}[american]
   \draw (0,0) to[V,invert,l=$48\,V$] (0,5) -- (7,5)
     to[nos,l=$Q_3$] (7,2.5) to[nos,l=$Q_4$] (7,0) -- (0,0);
   \draw (2,5) to[nos,l=$Q_1$, *-] (2,2.5) to[nos,l=$Q_2$, -*] (2,0);
   \draw (2,2.5) node[above right] {$A$} to[L,l_=$L$, *-*] (7,2.5) node[above left] {$B$};
-\end{circuitikz}</code></pre></details><p class="Paragraph ">用电感 L 简化表示原边绕组。Q1、Q2 是 A 侧上、下管，Q3、Q4 是 B 侧上、下管。图中只表示接线。试着合上 Q1 和 Q4，沿电源正极到负极追踪电流。</p><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">接通的开关</td><td class="Table__Cell">A 点</td><td class="Table__Cell">B 点</td><td class="Table__Cell">绕组电压 A 减 B</td></tr><tr><td class="Table__Cell">A 上管、B 下管</td><td class="Table__Cell">48 V</td><td class="Table__Cell">0 V</td><td class="Table__Cell">+48 V</td></tr><tr><td class="Table__Cell">A 下管、B 上管</td><td class="Table__Cell">0 V</td><td class="Table__Cell">48 V</td><td class="Table__Cell">−48 V</td></tr><tr><td class="Table__Cell">两个下管</td><td class="Table__Cell">0 V</td><td class="Table__Cell">0 V</td><td class="Table__Cell">0 V</td></tr><tr><td class="Table__Cell">两个上管</td><td class="Table__Cell">48 V</td><td class="Table__Cell">48 V</td><td class="Table__Cell">0 V</td></tr></table></div>
-<p class="Paragraph ">沿第一行追踪正向电流，它从正极经过 A 上管、绕组、B 下管回到负极。换到第二行，绕组两端的电压翻转。电感电流需要时间才能改变方向，这个时间差正是后面理解回流的关键。</p><p class="Paragraph ">同一个桥臂的上管和下管同时导通会使电源短路。控制器先关掉一只管，等一小段时间再开另一只，这段间隔叫死区。死区内电感电流仍可通过器件的输出电容和体二极管等路径流动。</p><pre class="Code"><code class="language-json">{
+\end{circuitikz}</code></pre></details><p class="Paragraph " id="block-448d01f06c3981469185f20247b3429f">用电感 L 简化表示原边绕组。Q1、Q2 是 A 侧上、下管，Q3、Q4 是 B 侧上、下管。图中只表示接线。试着合上 Q1 和 Q4，沿电源正极到负极追踪电流。</p><div class="Table" id="block-448d01f06c39811893eef615f70b7946"><table class="Table__Simple" style="width: 100%"><tr id="block-448d01f06c3981bebc0efd9cc7422440"><td class="Table__Cell">接通的开关</td><td class="Table__Cell">A 点</td><td class="Table__Cell">B 点</td><td class="Table__Cell">绕组电压 A 减 B</td></tr><tr id="block-448d01f06c3981429956cd559436cc0c"><td class="Table__Cell">A 上管、B 下管</td><td class="Table__Cell">48 V</td><td class="Table__Cell">0 V</td><td class="Table__Cell">+48 V</td></tr><tr id="block-448d01f06c3981689a29ca9455772b68"><td class="Table__Cell">A 下管、B 上管</td><td class="Table__Cell">0 V</td><td class="Table__Cell">48 V</td><td class="Table__Cell">−48 V</td></tr><tr id="block-448d01f06c39814087d3e01b47e54406"><td class="Table__Cell">两个下管</td><td class="Table__Cell">0 V</td><td class="Table__Cell">0 V</td><td class="Table__Cell">0 V</td></tr><tr id="block-448d01f06c39814d84a9edcea928a654"><td class="Table__Cell">两个上管</td><td class="Table__Cell">48 V</td><td class="Table__Cell">48 V</td><td class="Table__Cell">0 V</td></tr></table></div>
+<p class="Paragraph " id="block-448d01f06c3981f7a57bdb48c8054a98">沿第一行追踪正向电流，它从正极经过 A 上管、绕组、B 下管回到负极。换到第二行，绕组两端的电压翻转。电感电流需要时间才能改变方向，这个时间差正是后面理解回流的关键。</p><p class="Paragraph " id="block-448d01f06c3981b5b835d248d9cd0a8a">同一个桥臂的上管和下管同时导通会使电源短路。控制器先关掉一只管，等一小段时间再开另一只，这段间隔叫死区。死区内电感电流仍可通过器件的输出电容和体二极管等路径流动。</p><span id="block-448d01f06c398167b86cf4a0f4dfcbe6"></span><pre class="Code"><code class="language-json">{
   &quot;plot&quot;: &quot;waveform&quot;,
   &quot;title&quot;: &quot;全桥输出取决于两点的电压差&quot;,
   &quot;xlabel&quot;: &quot;时间 (µs)&quot;,
@@ -582,15 +581,15 @@
       ]
     }
   ]
-}</code></pre><p class="Paragraph ">试着点击图例，只保留 A − B。1 到 5 µs 两点都为 48 V，6 到 10 µs 两点都为 0 V。两种情况下绕组电压都为零。</p><p class="Paragraph ">沿图从上往下读。每个桥臂只选一只管导通，先确定 A、B 电位，再算绕组电压。图中省略换向死区。</p><pre class="Code"><code class="language-mermaid">flowchart TD
+}</code></pre><p class="Paragraph " id="block-448d01f06c3981ae8309dee43d05ff72">试着点击图例，只保留 A − B。1 到 5 µs 两点都为 48 V，6 到 10 µs 两点都为 0 V。两种情况下绕组电压都为零。</p><p class="Paragraph " id="block-448d01f06c398117accdd128d6e1811e">沿图从上往下读。每个桥臂只选一只管导通，先确定 A、B 电位，再算绕组电压。图中省略换向死区。</p><span id="block-448d01f06c3981819c78f3d0183f142a"></span><pre class="Code"><code class="language-mermaid">flowchart TD
   A{&quot;A 侧哪只管导通&quot;} --&gt;|上管 Q1| B[&quot;A 为 48 V&quot;]
   A --&gt;|下管 Q2| C[&quot;A 为 0 V&quot;]
   B --&gt;|B 侧下管 Q4| D[&quot;正向 48 V&quot;]
   B --&gt;|B 侧上管 Q3| E[&quot;绕组电压为零&quot;]
   C --&gt;|B 侧下管 Q4| E
-  C --&gt;|B 侧上管 Q3| F[&quot;反向 48 V&quot;]</code></pre><h2 id="heading-448d01f06c3981e2b74dc5c34fcaeaea" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981e2b74dc5c34fcaeaea" aria-label="Anchor">#</a><span class="SemanticString">2　为什么要把副边电压折算到原边？</span></h2><p class="Paragraph ">靠近输入的绕组叫原边，另一侧叫副边。两侧通过磁场传递能量，可以没有直接的导电连接，这就是电气隔离。周期稳态下，绕组电压在一周期内的正负伏秒要抵消，避免磁通逐周期偏移。</p><p class="Paragraph ">理想变压器的电压比等于匝数比。假设原边 20 匝、副边 10 匝，那么副边 24 V 折算到原边就是 48 V。把两侧电压放在同一侧比较，才能计算串联电感两端的电压。</p><div class="Equation"><div class="equation-block">n=\frac{N_1}{N_2}=2,\qquad v_2&#39;=n v_2</div></div><p class="Paragraph ">在 DAB 里，若原边桥输出 +48 V，副边桥输出 +24 V，按同名端取正方向，电感两端就是 48 − 48 = 0 V。若副边桥翻转成 −24 V，电感两端就变成 48 − (−48) = 96 V。</p><h2 id="heading-448d01f06c398119a685feb5001fa178" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c398119a685feb5001fa178" aria-label="Anchor">#</a><span class="SemanticString">3　占空比、移相和频率怎么区分？</span></h2><p class="Paragraph ">画一条时间轴，标出 0、5、10 µs。第一路方波前 5 µs 为正，后 5 µs 为负，每 10 µs 重复一次。</p><ul class="BulletedListWrapper">
-<li class="BulletedList "><strong>频率</strong>看多久重复一次。周期 10 µs，对应 100 kHz。</li><li class="BulletedList "><strong>占空比</strong>看高电平占了多久。5 µs 除以 10 µs，得到 50%。</li><li class="BulletedList "><strong>移相</strong>看两路对应边沿错开多久。第二路整体向右移 0.5 µs，两路占空比仍为 50%，相位差为 360° × 0.5 / 10 = 18°。</li></ul>
-<h2 id="heading-448d01f06c3981c4b0fce14b87528fd9" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981c4b0fce14b87528fd9" aria-label="Anchor">#</a><span class="SemanticString">4　电感电流图只需要先会画三种线</span></h2><p class="Paragraph ">规定电流从原边桥流向变压器为正。电感电压为正，电流曲线向上倾斜。电压为零，曲线水平。电压为负，曲线向下倾斜。水平线可以停在任何电流值。</p><div class="Equation"><div class="equation-block">\Delta i=\frac{v_L}{L}\Delta t</div></div><p class="Paragraph "><strong>试算</strong>　20 µH 电感承受 +96 V，初始电流 −1.2 A。经过 0.5 µs，电流是多少？</p><p class="Paragraph "><strong>核对</strong>　每微秒增加 4.8 A，经过 0.25 µs 时过零，到 0.5 µs 时达到 +1.2 A。前半段电流仍为负，后半段才变成正值。</p><pre class="Code"><code class="language-json">{
+  C --&gt;|B 侧上管 Q3| F[&quot;反向 48 V&quot;]</code></pre><h2 id="heading-448d01f06c3981e2b74dc5c34fcaeaea" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981e2b74dc5c34fcaeaea" aria-label="Anchor">#</a><span class="SemanticString">2　为什么要把副边电压折算到原边？</span></h2><p class="Paragraph " id="block-448d01f06c3981c19a43cd01e4031068">靠近输入的绕组叫原边，另一侧叫副边。两侧通过磁场传递能量，可以没有直接的导电连接，这就是电气隔离。周期稳态下，绕组电压在一周期内的正负伏秒要抵消，避免磁通逐周期偏移。</p><p class="Paragraph " id="block-448d01f06c398118a1ecd5b8c59cddcc">理想变压器的电压比等于匝数比。假设原边 20 匝、副边 10 匝，那么副边 24 V 折算到原边就是 48 V。把两侧电压放在同一侧比较，才能计算串联电感两端的电压。</p><div class="Equation" id="block-448d01f06c39815f9b48f831e7a26a18"><div class="equation-block">n=\frac{N_1}{N_2}=2,\qquad v_2&#39;=n v_2</div></div><p class="Paragraph " id="block-448d01f06c3981d79ba5d55e8c943611">在 DAB 里，若原边桥输出 +48 V，副边桥输出 +24 V，按同名端取正方向，电感两端就是 48 − 48 = 0 V。若副边桥翻转成 −24 V，电感两端就变成 48 − (−48) = 96 V。</p><h2 id="heading-448d01f06c398119a685feb5001fa178" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c398119a685feb5001fa178" aria-label="Anchor">#</a><span class="SemanticString">3　占空比、移相和频率怎么区分？</span></h2><p class="Paragraph " id="block-448d01f06c3981ac9065ebfda0acfb38">画一条时间轴，标出 0、5、10 µs。第一路方波前 5 µs 为正，后 5 µs 为负，每 10 µs 重复一次。</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-448d01f06c39810a8290e3da86994964"><strong>频率</strong>看多久重复一次。周期 10 µs，对应 100 kHz。</li><li class="BulletedList " id="block-448d01f06c39814a8795fbe24cee9680"><strong>占空比</strong>看高电平占了多久。5 µs 除以 10 µs，得到 50%。</li><li class="BulletedList " id="block-448d01f06c3981a39050e4625fd21e89"><strong>移相</strong>看两路对应边沿错开多久。第二路整体向右移 0.5 µs，两路占空比仍为 50%，相位差为 360° × 0.5 / 10 = 18°。</li></ul>
+<h2 id="heading-448d01f06c3981c4b0fce14b87528fd9" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981c4b0fce14b87528fd9" aria-label="Anchor">#</a><span class="SemanticString">4　电感电流图只需要先会画三种线</span></h2><p class="Paragraph " id="block-448d01f06c398153996feaa1148e85a2">规定电流从原边桥流向变压器为正。电感电压为正，电流曲线向上倾斜。电压为零，曲线水平。电压为负，曲线向下倾斜。水平线可以停在任何电流值。</p><div class="Equation" id="block-448d01f06c3981ef9fc6ef18cd47037a"><div class="equation-block">\Delta i=\frac{v_L}{L}\Delta t</div></div><p class="Paragraph " id="block-448d01f06c3981888088d1e347d78e05"><strong>试算</strong>　20 µH 电感承受 +96 V，初始电流 −1.2 A。经过 0.5 µs，电流是多少？</p><p class="Paragraph " id="block-448d01f06c3981adbe2de6826e0bc5d7"><strong>核对</strong>　每微秒增加 4.8 A，经过 0.25 µs 时过零，到 0.5 µs 时达到 +1.2 A。前半段电流仍为负，后半段才变成正值。</p><span id="block-448d01f06c39810982ddca1c2f25ac7a"></span><pre class="Code"><code class="language-json">{
   &quot;plot&quot;: &quot;waveform&quot;,
   &quot;title&quot;: &quot;从负电流到正电流&quot;,
   &quot;xlabel&quot;: &quot;时间 (µs)&quot;,
@@ -612,12 +611,12 @@
       ]
     }
   ]
-}</code></pre><p class="Paragraph ">0.25 µs 是电流过零点。0.5 µs 后假设电感电压降为零，此时电流停在 1.2 A。</p><h2 id="heading-448d01f06c3981e687bde820ad918893" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981e687bde820ad918893" aria-label="Anchor">#</a><span class="SemanticString">5　软开关到底软在哪里？</span></h2><p class="Paragraph ">MOSFET 是用栅极信号控制的电子开关。把它两端的漏源电压记作 <span class="equation-inline">v_{DS}</span>，流过它的电流记作 <span class="equation-inline">i_D</span>。切换过程中电压和电流同时较大，器件就会在很短的时间里消耗较多能量。</p><ul class="BulletedListWrapper">
-<li class="BulletedList "><strong>零电压开通（ZVS）</strong>　利用死区内已有的电流，让即将开通的管子两端电压先降到接近零，再让沟道导通。</li><li class="BulletedList "><strong>零电流关断（ZCS）</strong>　让流过器件的电流先降到接近零，再关断器件。</li></ul>
-<p class="Paragraph ">开关管两端存在输出电容。要让电压下降，就需要移走电荷。电流方向正确但太小，或者死区太短，都可能来不及完成这个过程。</p><h2 id="heading-448d01f06c3981bd8d3edee49158ec6b" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981bd8d3edee49158ec6b" aria-label="Anchor">#</a><span class="SemanticString">6　谐振时能量去了哪里？</span></h2><div class="Image Image--Normal Circuit"><figure><img src="../../assets/circuits/fa04a80512e9377dea1497b8d2ce026214f8e2b91a6416155bc22033bbea7d88.svg" alt="电路图" loading="lazy"></figure></div><details class="WaveSource"><summary>绘图源码</summary><pre class="Code CircuitSource"><code class="language-latex">\begin{circuitikz}[american]
+}</code></pre><p class="Paragraph " id="block-448d01f06c39818c8f4bfb7cca7b671b">0.25 µs 是电流过零点。0.5 µs 后假设电感电压降为零，此时电流停在 1.2 A。</p><h2 id="heading-448d01f06c3981e687bde820ad918893" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981e687bde820ad918893" aria-label="Anchor">#</a><span class="SemanticString">5　软开关到底软在哪里？</span></h2><p class="Paragraph " id="block-448d01f06c39813c829fe5dba415c4e2">MOSFET 是用栅极信号控制的电子开关。把它两端的漏源电压记作 <span class="equation-inline">v_{DS}</span>，流过它的电流记作 <span class="equation-inline">i_D</span>。切换过程中电压和电流同时较大，器件就会在很短的时间里消耗较多能量。</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-448d01f06c39817784b1ea84b50fdcfe"><strong>零电压开通（ZVS）</strong>　利用死区内已有的电流，让即将开通的管子两端电压先降到接近零，再让沟道导通。</li><li class="BulletedList " id="block-448d01f06c398159997dc73a35a3240c"><strong>零电流关断（ZCS）</strong>　让流过器件的电流先降到接近零，再关断器件。</li></ul>
+<p class="Paragraph " id="block-448d01f06c3981f19228dc2e53b6bdf5">开关管两端存在输出电容。要让电压下降，就需要移走电荷。电流方向正确但太小，或者死区太短，都可能来不及完成这个过程。</p><h2 id="heading-448d01f06c3981bd8d3edee49158ec6b" class="Heading Heading--2 "><a class="Anchor" href="#heading-448d01f06c3981bd8d3edee49158ec6b" aria-label="Anchor">#</a><span class="SemanticString">6　谐振时能量去了哪里？</span></h2><span id="block-448d01f06c3981488f50f2def449707f"></span><div class="Image Image--Normal Circuit"><figure><img src="../../assets/circuits/fa04a80512e9377dea1497b8d2ce026214f8e2b91a6416155bc22033bbea7d88.svg" alt="电路图" loading="lazy"></figure></div><details class="WaveSource"><summary>绘图源码</summary><pre class="Code CircuitSource"><code class="language-latex">\begin{circuitikz}[american]
   \draw (0,0) to[C,l=$C$] (0,3) -- (4,3) to[L,l=$L$] (4,0) -- (0,0);
   \draw[-&gt;] (1,3.4) -- (3,3.4) node[midway,above] {$i_L$};
-\end{circuitikz}</code></pre></details><p class="Paragraph ">图中只有电容和电感。假设电容上端起初带正电，沿箭头追踪放电电流，再想想电容电压过零时电流会怎样。</p><p class="Paragraph ">电容储存电场能，电感储存磁场能。电容放电时，电感电流逐渐增大。电容电压降到零时，电感电流仍能继续给电容反向充电。理想 LC 回路里，这个过程会反复发生。</p><p class="Paragraph ">电感和电容决定了能量往返的自然节奏。在 LLC 和 CLLC 中，控制器可以改变开关频率，让每次换向发生在电流波形的不同位置。判断软开关时要看换向那一刻的电压与电流。</p><pre class="Code"><code class="language-json">{
+\end{circuitikz}</code></pre></details><p class="Paragraph " id="block-448d01f06c3981e2b4e1e7705d5d694d">图中只有电容和电感。假设电容上端起初带正电，沿箭头追踪放电电流，再想想电容电压过零时电流会怎样。</p><p class="Paragraph " id="block-448d01f06c398172be14c78851bf7efa">电容储存电场能，电感储存磁场能。电容放电时，电感电流逐渐增大。电容电压降到零时，电感电流仍能继续给电容反向充电。理想 LC 回路里，这个过程会反复发生。</p><p class="Paragraph " id="block-448d01f06c3981429446c2c2524490b4">电感和电容决定了能量往返的自然节奏。在 LLC 和 CLLC 中，控制器可以改变开关频率，让每次换向发生在电流波形的不同位置。判断软开关时要看换向那一刻的电压与电流。</p><span id="block-448d01f06c3981599729fd443098bbb1"></span><pre class="Code"><code class="language-json">{
   &quot;plot&quot;: &quot;waveform&quot;,
   &quot;title&quot;: &quot;理想 LC 的能量交换&quot;,
   &quot;xlabel&quot;: &quot;经过的周期数&quot;,
@@ -632,24 +631,33 @@
       &quot;expr&quot;: &quot;sin(2*pi*x)^2&quot;
     }
   ]
-}</code></pre><p class="Paragraph ">从电容充满、电感电流为零开始。经过四分之一周期，能量全部转到电感中。半周期时电容反向充满，两条曲线之和始终为 1。</p><p class="Paragraph ">读波形时，先看哪两个电压在相减，再看电流的斜率。</p>
+}</code></pre><p class="Paragraph " id="block-448d01f06c3981a2a029c916421e8239">从电容充满、电感电流为零开始。经过四分之一周期，能量全部转到电感中。半周期时电容反向充满，两条曲线之和始终为 1。</p><p class="Paragraph " id="block-448d01f06c398184bc92eb0d4799058c">读波形时，先看哪两个电压在相减，再看电流的斜率。</p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-    <strong>同标签文章</strong>
-    
-      <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;直流变换器.html">直流变换器</a>
-    
-      <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;逆变器.html">逆变器</a>
-    
-  
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/电力电子拓扑.html">#电力电子拓扑</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+        <strong>同标签文章</strong>
+        
+          <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;直流变换器.html">直流变换器</a>
+        
+          <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;逆变器.html">逆变器</a>
+        
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/电力电子拓扑.html">#电力电子拓扑</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -663,9 +671,22 @@
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -707,7 +728,7 @@
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
 
@@ -717,11 +738,14 @@
 
 
 
+<script defer src="..&#x2F;../assets/diagram-theme.js"></script>
+
+
 <script defer src="..&#x2F;../assets/wavedrom/json5.min.js"></script>
 
 
 <script defer src="..&#x2F;../assets/plotly/plotly-basic.min.js"></script>
-<script defer src="..&#x2F;../assets/plotly/signals.js"></script>
+<script defer src="..&#x2F;../assets/plotly/signals.js?v=theme2"></script>
 
 
 
@@ -731,7 +755,7 @@
 
 
 
-<script defer src="..&#x2F;../assets/mermaid.js"></script>
+<script defer src="..&#x2F;../assets/mermaid.js?v=theme2"></script>
 
 
     <script defer src="..&#x2F;../assets/code-copy.js"></script>

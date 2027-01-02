@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -505,15 +502,17 @@
   <div class="PostHead__Meta ArticleItem__Tags">
     
     
-      <a href="..&#x2F;../tag/电力电子拓扑.html" class="ArticleItem__Tag tag tag-red">电力电子拓扑</a>
+      
+        <a href="..&#x2F;../tag/电力电子拓扑.html" class="ArticleItem__Tag tag tag-red">电力电子拓扑</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c39815780badb06b9ab53cb">1　先对齐原边驱动和副边电流</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c398125a7a6f5edd190b121">2　同样是 48 V 转 12 V，占空比差多少？</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-449d01f06c398118b22cdcade480a750">反激看励磁电感</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-449d01f06c3981c38d72eaac617f48c0">正激看输出电感</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c3981e2ac04ddda796192fb">3　输出稳住了，磁芯为什么仍可能饱和？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c39819dbbcbd234819a47f5">4　拿到波形后按什么顺序看？</a></div></details></aside><p class="Paragraph ">在原边开关导通的那一刻，副边主整流二极管有没有电流？对最常见的单管反激和单管正激，这一条波形就能把两者分开。</p><h2 id="heading-449d01f06c39815780badb06b9ab53cb" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c39815780badb06b9ab53cb" aria-label="Anchor">#</a><span class="SemanticString">1　先对齐原边驱动和副边电流</span></h2><p class="Paragraph ">以下采用二极管整流，忽略漏感、压降和换流时间。反激看励磁电流是否连续，正激看输出电感电流是否连续。</p><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">时段</td><td class="Table__Cell">反激 Flyback</td><td class="Table__Cell">正激 Forward</td></tr><tr><td class="Table__Cell">原边开关导通</td><td class="Table__Cell">励磁电流上升，副边截止，输出电容供电</td><td class="Table__Cell">副边主整流管导通，向负载和输出电感送能</td></tr><tr><td class="Table__Cell">原边开关关断</td><td class="Table__Cell">副边整流管导通，磁场储能向输出释放</td><td class="Table__Cell">主整流管截止，输出电感经续流管供电，原边复位支路工作</td></tr><tr><td class="Table__Cell">主要储能元件</td><td class="Table__Cell">带气隙耦合电感的励磁支路</td><td class="Table__Cell">独立输出电感</td></tr><tr><td class="Table__Cell">看图线索</td><td class="Table__Cell">副边整流后通常直接接电容</td><td class="Table__Cell">副边常有主整流管、续流管和串联电感</td></tr></table></div>
-<p class="Paragraph ">反激关断时，原边开关电流会掉到零，但磁通不能突变。把两侧绕组电流按匝数折算到同一侧，才能看清连续的励磁电流。看到原边电流归零就判断进入 DCM，很容易误判。</p><h2 id="heading-449d01f06c398125a7a6f5edd190b121" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c398125a7a6f5edd190b121" aria-label="Anchor">#</a><span class="SemanticString">2　同样是 48 V 转 12 V，占空比差多少？</span></h2><p class="Paragraph ">固定匝数比 <span class="equation-inline">n=N_s/N_p=2/3</span>，以下均为理想 CCM。将两种电路的伏秒平衡写在各自储能的电感上。</p><h3 id="heading-449d01f06c398118b22cdcade480a750" class="Heading Heading--3 "><a class="Anchor" href="#heading-449d01f06c398118b22cdcade480a750" aria-label="Anchor">#</a><span class="SemanticString">反激看励磁电感</span></h3><p class="Paragraph ">导通时原边加 48 V，关断时副边输出折回原边为 −18 V。正负伏秒面积相等：</p><div class="Equation"><div class="equation-block">D V_{\mathrm{in}}-(1-D)\frac{V_o}{n}=0,\qquad V_o=nV_{\mathrm{in}}\frac{D}{1-D}</div></div><p class="Paragraph ">代入得 <span class="equation-inline">D=12/(32+12)\approx27.3\%</span>。频率为 100 kHz 时，约 2.73 µs 储能，随后 7.27 µs 向副边送能。关断时开关两端理想平台为 <span class="equation-inline">48+18=66</span> V，漏感尖峰叠加在平台上。</p><p class="Paragraph ">若副边电流提前降到零，余下的是第三个区间。此时不能再把整个关断时间代入上式，输出还与负载、励磁电感和频率有关。</p><h3 id="heading-449d01f06c3981c38d72eaac617f48c0" class="Heading Heading--3 "><a class="Anchor" href="#heading-449d01f06c3981c38d72eaac617f48c0" aria-label="Anchor">#</a><span class="SemanticString">正激看输出电感</span></h3><p class="Paragraph ">原边导通时，副边得到 32 V，扣掉输出的 12 V，电感上有 +20 V。续流时电感上为 −12 V。</p><div class="Equation"><div class="equation-block">D(nV_{\mathrm{in}}-V_o)+(1-D)(-V_o)=0,\qquad V_o=nD V_{\mathrm{in}}</div></div><p class="Paragraph ">代入得 <span class="equation-inline">D=12/32=37.5\%</span>。同样在 100 kHz 下，导通 3.75 µs，续流 6.25 µs。用面积自检，<span class="equation-inline">20\times3.75=12\times6.25=75</span> V·µs。</p><p class="Paragraph ">把两个算例叠在同一条时间轴上。反激看原边励磁电压，正激看输出电感电压。两条曲线的正负面积各自相等，过零时刻却不同。</p><pre class="Code"><code class="language-json">{
+    <aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c39815780badb06b9ab53cb">1　先对齐原边驱动和副边电流</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c398125a7a6f5edd190b121">2　同样是 48 V 转 12 V，占空比差多少？</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-449d01f06c398118b22cdcade480a750">反激看励磁电感</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-449d01f06c3981c38d72eaac617f48c0">正激看输出电感</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c3981e2ac04ddda796192fb">3　输出稳住了，磁芯为什么仍可能饱和？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c39819dbbcbd234819a47f5">4　拿到波形后按什么顺序看？</a></div></details></aside><p class="Paragraph " id="block-449d01f06c39811398e4cec0dfe72dc2">在原边开关导通的那一刻，副边主整流二极管有没有电流？对最常见的单管反激和单管正激，这一条波形就能把两者分开。</p><h2 id="heading-449d01f06c39815780badb06b9ab53cb" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c39815780badb06b9ab53cb" aria-label="Anchor">#</a><span class="SemanticString">1　先对齐原边驱动和副边电流</span></h2><p class="Paragraph " id="block-449d01f06c3981ecb3dee2cdacda996a">以下采用二极管整流，忽略漏感、压降和换流时间。反激看励磁电流是否连续，正激看输出电感电流是否连续。</p><div class="Table" id="block-449d01f06c39814e9360c3fa9b04299c"><table class="Table__Simple" style="width: 100%"><tr id="block-449d01f06c3981fa99c8dcdc05f20b74"><td class="Table__Cell">时段</td><td class="Table__Cell">反激 Flyback</td><td class="Table__Cell">正激 Forward</td></tr><tr id="block-449d01f06c39816db929c2f1b288dc25"><td class="Table__Cell">原边开关导通</td><td class="Table__Cell">励磁电流上升，副边截止，输出电容供电</td><td class="Table__Cell">副边主整流管导通，向负载和输出电感送能</td></tr><tr id="block-449d01f06c3981b0a636c5f26c771a93"><td class="Table__Cell">原边开关关断</td><td class="Table__Cell">副边整流管导通，磁场储能向输出释放</td><td class="Table__Cell">主整流管截止，输出电感经续流管供电，原边复位支路工作</td></tr><tr id="block-449d01f06c3981838d5ae56a66399566"><td class="Table__Cell">主要储能元件</td><td class="Table__Cell">带气隙耦合电感的励磁支路</td><td class="Table__Cell">独立输出电感</td></tr><tr id="block-449d01f06c3981da8e9cf0a3995ffd54"><td class="Table__Cell">看图线索</td><td class="Table__Cell">副边整流后通常直接接电容</td><td class="Table__Cell">副边常有主整流管、续流管和串联电感</td></tr></table></div>
+<p class="Paragraph " id="block-449d01f06c3981d89d31d446df88db2c">反激关断时，原边开关电流会掉到零，但磁通不能突变。把两侧绕组电流按匝数折算到同一侧，才能看清连续的励磁电流。看到原边电流归零就判断进入 DCM，很容易误判。</p><h2 id="heading-449d01f06c398125a7a6f5edd190b121" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c398125a7a6f5edd190b121" aria-label="Anchor">#</a><span class="SemanticString">2　同样是 48 V 转 12 V，占空比差多少？</span></h2><p class="Paragraph " id="block-449d01f06c3981f9b785d8c377058396">固定匝数比 <span class="equation-inline">n=N_s/N_p=2/3</span>，以下均为理想 CCM。将两种电路的伏秒平衡写在各自储能的电感上。</p><h3 id="heading-449d01f06c398118b22cdcade480a750" class="Heading Heading--3 "><a class="Anchor" href="#heading-449d01f06c398118b22cdcade480a750" aria-label="Anchor">#</a><span class="SemanticString">反激看励磁电感</span></h3><p class="Paragraph " id="block-449d01f06c3981329a0ecabca9fb811c">导通时原边加 48 V，关断时副边输出折回原边为 −18 V。正负伏秒面积相等：</p><div class="Equation" id="block-449d01f06c398197a9b8e995b894ea34"><div class="equation-block">D V_{\mathrm{in}}-(1-D)\frac{V_o}{n}=0,\qquad V_o=nV_{\mathrm{in}}\frac{D}{1-D}</div></div><p class="Paragraph " id="block-449d01f06c3981e4af02c99679f8087f">代入得 <span class="equation-inline">D=12/(32+12)\approx27.3\%</span>。频率为 100 kHz 时，约 2.73 µs 储能，随后 7.27 µs 向副边送能。关断时开关两端理想平台为 <span class="equation-inline">48+18=66</span> V，漏感尖峰叠加在平台上。</p><p class="Paragraph " id="block-449d01f06c39815ab6bee09d69a3efac">若副边电流提前降到零，余下的是第三个区间。此时不能再把整个关断时间代入上式，输出还与负载、励磁电感和频率有关。</p><h3 id="heading-449d01f06c3981c38d72eaac617f48c0" class="Heading Heading--3 "><a class="Anchor" href="#heading-449d01f06c3981c38d72eaac617f48c0" aria-label="Anchor">#</a><span class="SemanticString">正激看输出电感</span></h3><p class="Paragraph " id="block-449d01f06c39812fbec5edadae327a2c">原边导通时，副边得到 32 V，扣掉输出的 12 V，电感上有 +20 V。续流时电感上为 −12 V。</p><div class="Equation" id="block-449d01f06c39815b8a03e6a9e6f46523"><div class="equation-block">D(nV_{\mathrm{in}}-V_o)+(1-D)(-V_o)=0,\qquad V_o=nD V_{\mathrm{in}}</div></div><p class="Paragraph " id="block-449d01f06c39816c8423dd9cd6beec42">代入得 <span class="equation-inline">D=12/32=37.5\%</span>。同样在 100 kHz 下，导通 3.75 µs，续流 6.25 µs。用面积自检，<span class="equation-inline">20\times3.75=12\times6.25=75</span> V·µs。</p><p class="Paragraph " id="block-449d01f06c398104b9f6e05c740f336e">把两个算例叠在同一条时间轴上。反激看原边励磁电压，正激看输出电感电压。两条曲线的正负面积各自相等，过零时刻却不同。</p><span id="block-449d01f06c398133beedf393aa354928"></span><pre class="Code"><code class="language-json">{
   &quot;plot&quot;: &quot;waveform&quot;,
   &quot;title&quot;: &quot;48 V 转 12 V · 两只储能电感的伏秒平衡&quot;,
   &quot;xlabel&quot;: &quot;时间 (µs)&quot;,
@@ -550,26 +549,35 @@
       ]
     }
   ]
-}</code></pre><h2 id="heading-449d01f06c3981e2ac04ddda796192fb" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c3981e2ac04ddda796192fb" aria-label="Anchor">#</a><span class="SemanticString">3　输出稳住了，磁芯为什么仍可能饱和？</span></h2><p class="Paragraph ">正激有两个要分别检查的量。输出电感的伏秒平衡决定稳态输出，原边绕组的伏秒平衡决定磁通能否每周期回到起点。原边电压的积分给出磁通密度变化：</p><div class="Equation"><div class="equation-block">\Delta B=\frac{1}{N_p A_e}\int v_p(t)\,\mathrm{d}t</div></div><p class="Paragraph "><span class="equation-inline">A_e</span> 为磁芯有效截面积。若单管正激采用与原边等匝、回接输入的复位绕组，导通加 +48 V，复位加 −48 V。上例需要 3.75 µs 完成复位，还剩 2.50 µs。此时输出电感仍在续流。</p><p class="Paragraph ">若改用 1∶1 的原副边匝比，同样输出只需 25% 占空比。反过来，若把副边匝数减到原边的一半，就需要 50%，恰好用完整个周期，没有复位余量。这个 50% 上限只适用于这里的等匝复位条件。有源钳位等方案要按实际复位电压重新计算。</p><h2 id="heading-449d01f06c39819dbbcbd234819a47f5" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c39819dbbcbd234819a47f5" aria-label="Anchor">#</a><span class="SemanticString">4　拿到波形后按什么顺序看？</span></h2><ol class="NumberedListWrapper">
-<li class="NumberedList ">对齐主开关驱动与副边主整流电流，判断送能发生在哪一段。</li><li class="NumberedList ">反激先找副边电流是否提前归零，再分清关断平台和漏感尖峰。</li><li class="NumberedList ">正激把原边复位结束与输出续流结束分别标出来。若励磁电流逐周期爬高，检查原边正负伏秒面积及磁通峰值。</li></ol>
-<p class="Paragraph ">原理图可对照 <a class="RichLink" href="https://www.ti.com/lit/an/snva603/snva603.pdf" target="_blank" rel="noopener noreferrer">TI · 隔离电源拓扑及取舍</a> 和 <a class="RichLink" href="https://www.analog.com/en/resources/technical-articles/smart-hardware-eng-can-easily-design-power-supp.html" target="_blank" rel="noopener noreferrer">ADI · 从反激、正激到桥式电源</a>。</p>
+}</code></pre><h2 id="heading-449d01f06c3981e2ac04ddda796192fb" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c3981e2ac04ddda796192fb" aria-label="Anchor">#</a><span class="SemanticString">3　输出稳住了，磁芯为什么仍可能饱和？</span></h2><p class="Paragraph " id="block-449d01f06c3981f1861ff7a66d772f4d">正激有两个要分别检查的量。输出电感的伏秒平衡决定稳态输出，原边绕组的伏秒平衡决定磁通能否每周期回到起点。原边电压的积分给出磁通密度变化：</p><div class="Equation" id="block-449d01f06c3981308df2c3b9f3c4ba2e"><div class="equation-block">\Delta B=\frac{1}{N_p A_e}\int v_p(t)\,\mathrm{d}t</div></div><p class="Paragraph " id="block-449d01f06c3981e7a168c7d029d7de58"><span class="equation-inline">A_e</span> 为磁芯有效截面积。若单管正激采用与原边等匝、回接输入的复位绕组，导通加 +48 V，复位加 −48 V。上例需要 3.75 µs 完成复位，还剩 2.50 µs。此时输出电感仍在续流。</p><p class="Paragraph " id="block-449d01f06c3981318980cba4948293c3">若改用 1∶1 的原副边匝比，同样输出只需 25% 占空比。反过来，若把副边匝数减到原边的一半，就需要 50%，恰好用完整个周期，没有复位余量。这个 50% 上限只适用于这里的等匝复位条件。有源钳位等方案要按实际复位电压重新计算。</p><h2 id="heading-449d01f06c39819dbbcbd234819a47f5" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c39819dbbcbd234819a47f5" aria-label="Anchor">#</a><span class="SemanticString">4　拿到波形后按什么顺序看？</span></h2><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-449d01f06c3981f99f4de0c60f94a2de">对齐主开关驱动与副边主整流电流，判断送能发生在哪一段。</li><li class="NumberedList " id="block-449d01f06c3981c08c7bebadff4f731e">反激先找副边电流是否提前归零，再分清关断平台和漏感尖峰。</li><li class="NumberedList " id="block-449d01f06c39813a9ebac7c41ca44719">正激把原边复位结束与输出续流结束分别标出来。若励磁电流逐周期爬高，检查原边正负伏秒面积及磁通峰值。</li></ol>
+<p class="Paragraph " id="block-449d01f06c3981a4a122d1feb7f9d337">原理图可对照 <a class="RichLink" href="https://www.ti.com/lit/an/snva603/snva603.pdf" target="_blank" rel="noopener noreferrer">TI · 隔离电源拓扑及取舍</a> 和 <a class="RichLink" href="https://www.analog.com/en/resources/technical-articles/smart-hardware-eng-can-easily-design-power-supp.html" target="_blank" rel="noopener noreferrer">ADI · 从反激、正激到桥式电源</a>。</p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-    <strong>同标签文章</strong>
-    
-      <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;直流变换器.html">直流变换器</a>
-    
-      <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;逆变器.html">逆变器</a>
-    
-  
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/电力电子拓扑.html">#电力电子拓扑</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+        <strong>同标签文章</strong>
+        
+          <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;直流变换器.html">直流变换器</a>
+        
+          <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;逆变器.html">逆变器</a>
+        
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/电力电子拓扑.html">#电力电子拓扑</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -583,9 +591,22 @@
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -627,7 +648,7 @@
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
 
@@ -635,11 +656,14 @@
 
 
 
+<script defer src="..&#x2F;../assets/diagram-theme.js"></script>
+
+
 <script defer src="..&#x2F;../assets/wavedrom/json5.min.js"></script>
 
 
 <script defer src="..&#x2F;../assets/plotly/plotly-basic.min.js"></script>
-<script defer src="..&#x2F;../assets/plotly/signals.js"></script>
+<script defer src="..&#x2F;../assets/plotly/signals.js?v=theme2"></script>
 
 
 

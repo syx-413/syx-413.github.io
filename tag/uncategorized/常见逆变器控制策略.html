@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -516,8 +513,8 @@
 </header>
 
   <main class="PageRoot">
-    <p class="Paragraph ">通常三相逆变器的控制策略主要取决于<strong>并网运行还是离网运行</strong>。目前电力电子中比较常见的是基于 dq 坐标系的双闭环控制。</p><h2 id="heading-fbed01f06c39839daf6381c3b2d4c865" class="Heading Heading--2 "><a class="Anchor" href="#heading-fbed01f06c39839daf6381c3b2d4c865" aria-label="Anchor">#</a><span class="SemanticString">一、常见逆变器控制策略</span></h2><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">控制策略</td><td class="Table__Cell">外环</td><td class="Table__Cell">内环</td><td class="Table__Cell">主要应用</td></tr><tr><td class="Table__Cell">定 PQ 控制</td><td class="Table__Cell">有功、无功功率环</td><td class="Table__Cell">电流环</td><td class="Table__Cell">储能PCS、并网逆变器</td></tr><tr><td class="Table__Cell">定 UdcQ 控制</td><td class="Table__Cell">直流电压环、无功控制</td><td class="Table__Cell">电流环</td><td class="Table__Cell">光伏逆变器、能源交换机</td></tr><tr><td class="Table__Cell">定 VF 控制</td><td class="Table__Cell">交流电压环</td><td class="Table__Cell">电流环</td><td class="Table__Cell">离网逆变器、UPS</td></tr><tr><td class="Table__Cell">下垂控制 Droop</td><td class="Table__Cell">P-f、Q-U</td><td class="Table__Cell">电压环、电流环</td><td class="Table__Cell">微电网、多机并联</td></tr><tr><td class="Table__Cell">虚拟同步发电机 VSG</td><td class="Table__Cell">功率、虚拟惯量控制</td><td class="Table__Cell">电压环、电流环</td><td class="Table__Cell">构网型储能</td></tr><tr><td class="Table__Cell">直接功率控制 DPC</td><td class="Table__Cell">直接调节有功、无功</td><td class="Table__Cell">视实现而定</td><td class="Table__Cell">并网变流器</td></tr></table></div>
-<h2 id="heading-cd1d01f06c398351adc881b34191b999" class="Heading Heading--2 "><a class="Anchor" href="#heading-cd1d01f06c398351adc881b34191b999" aria-label="Anchor">#</a><span class="SemanticString">二、并网逆变器（PQ 控制）</span></h2><p class="Paragraph ">这是储能PCS并网时非常常见的控制方式。</p><pre class="Code"><code class="language-mermaid">flowchart LR
+    <p class="Paragraph " id="block-543d01f06c3982a2bd76019738b7d5dc">通常三相逆变器的控制策略主要取决于<strong>并网运行还是离网运行</strong>。目前电力电子中比较常见的是基于 dq 坐标系的双闭环控制。</p><h2 id="heading-fbed01f06c39839daf6381c3b2d4c865" class="Heading Heading--2 "><a class="Anchor" href="#heading-fbed01f06c39839daf6381c3b2d4c865" aria-label="Anchor">#</a><span class="SemanticString">一、常见逆变器控制策略</span></h2><div class="Table" id="block-aa7d01f06c398226bfaf01b2bd26c751"><table class="Table__Simple" style="width: 100%"><tr id="block-2aed01f06c3983a28f4f01edf086d9e2"><td class="Table__Cell">控制策略</td><td class="Table__Cell">外环</td><td class="Table__Cell">内环</td><td class="Table__Cell">主要应用</td></tr><tr id="block-517d01f06c398297804d017b5c8ff0b3"><td class="Table__Cell">定 PQ 控制</td><td class="Table__Cell">有功、无功功率环</td><td class="Table__Cell">电流环</td><td class="Table__Cell">储能PCS、并网逆变器</td></tr><tr id="block-e5ed01f06c398379bec601926f9612b4"><td class="Table__Cell">定 UdcQ 控制</td><td class="Table__Cell">直流电压环、无功控制</td><td class="Table__Cell">电流环</td><td class="Table__Cell">光伏逆变器、能源交换机</td></tr><tr id="block-66ad01f06c3982ce82cb81384e06514d"><td class="Table__Cell">定 VF 控制</td><td class="Table__Cell">交流电压环</td><td class="Table__Cell">电流环</td><td class="Table__Cell">离网逆变器、UPS</td></tr><tr id="block-e69d01f06c398324950d81cdde4e92d6"><td class="Table__Cell">下垂控制 Droop</td><td class="Table__Cell">P-f、Q-U</td><td class="Table__Cell">电压环、电流环</td><td class="Table__Cell">微电网、多机并联</td></tr><tr id="block-853d01f06c3983f19294019c057a096b"><td class="Table__Cell">虚拟同步发电机 VSG</td><td class="Table__Cell">功率、虚拟惯量控制</td><td class="Table__Cell">电压环、电流环</td><td class="Table__Cell">构网型储能</td></tr><tr id="block-0a9d01f06c3983d6b4e68102a5f63712"><td class="Table__Cell">直接功率控制 DPC</td><td class="Table__Cell">直接调节有功、无功</td><td class="Table__Cell">视实现而定</td><td class="Table__Cell">并网变流器</td></tr></table></div>
+<h2 id="heading-cd1d01f06c398351adc881b34191b999" class="Heading Heading--2 "><a class="Anchor" href="#heading-cd1d01f06c398351adc881b34191b999" aria-label="Anchor">#</a><span class="SemanticString">二、并网逆变器（PQ 控制）</span></h2><p class="Paragraph " id="block-6add01f06c3983a1999b81de6934949e">这是储能PCS并网时非常常见的控制方式。</p><span id="block-c93d01f06c39836f860081134b854d3a"></span><pre class="Code"><code class="language-mermaid">flowchart LR
     A[&quot;有功给定 P*&quot;] --&gt; B[&quot;有功 PI&quot;]
     C[&quot;无功给定 Q*&quot;] --&gt; D[&quot;无功 PI&quot;]
     B --&gt;|idref| E[&quot;d轴电流 PI&quot;]
@@ -535,11 +532,11 @@
     M --&gt; F
     M --&gt; N[&quot;PQ计算&lt;br/&gt;结合电网电压&quot;]
     N --&gt; B
-    N --&gt; D</code></pre><p class="Paragraph ">主要特点：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">电网决定交流电压和频率。</li><li class="BulletedList ">逆变器控制输出电流。</li><li class="BulletedList ">d轴电流控制有功功率。</li><li class="BulletedList ">q轴电流控制无功功率。</li><li class="BulletedList ">通过PLL追踪电网相位。</li></ul>
-<h2 id="heading-2ebd01f06c3982afa5cf010f95bfdf7a" class="Heading Heading--2 "><a class="Anchor" href="#heading-2ebd01f06c3982afa5cf010f95bfdf7a" aria-label="Anchor">#</a><span class="SemanticString">三、离网逆变器（VF 控制）</span></h2><p class="Paragraph ">这是UPS、独立供电逆变器常见的控制方式。</p><p class="Paragraph ">主要特点：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">逆变器主动建立交流电压。</li><li class="BulletedList ">逆变器主动建立输出频率。</li><li class="BulletedList ">电压外环维持输出电压稳定。</li><li class="BulletedList ">电流内环快速调节电感电流。</li><li class="BulletedList ">独立运行时可以通过内部振荡器产生相位，无需依赖外部电网PLL。</li></ul>
-<p class="Paragraph ">例如给定800 V、50 Hz，即使负载发生变化，也需要在设备容量允许范围内维持输出电压和频率。</p><pre class="Code"><code class="language-mermaid">flowchart LR
+    N --&gt; D</code></pre><p class="Paragraph " id="block-a2cd01f06c3983598c3401e888780db0">主要特点：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-216d01f06c3982508b0e816c6c95770b">电网决定交流电压和频率。</li><li class="BulletedList " id="block-628d01f06c398224a62301111776b030">逆变器控制输出电流。</li><li class="BulletedList " id="block-dfad01f06c398213972881e12126d8e9">d轴电流控制有功功率。</li><li class="BulletedList " id="block-dc2d01f06c398341b4ea81111c2abdcb">q轴电流控制无功功率。</li><li class="BulletedList " id="block-4ebd01f06c3983209e058193cac5f745">通过PLL追踪电网相位。</li></ul>
+<h2 id="heading-2ebd01f06c3982afa5cf010f95bfdf7a" class="Heading Heading--2 "><a class="Anchor" href="#heading-2ebd01f06c3982afa5cf010f95bfdf7a" aria-label="Anchor">#</a><span class="SemanticString">三、离网逆变器（VF 控制）</span></h2><p class="Paragraph " id="block-423d01f06c39831b8d9d817686ee45f8">这是UPS、独立供电逆变器常见的控制方式。</p><p class="Paragraph " id="block-dc6d01f06c398318a3b9818e85cb87c0">主要特点：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-a19d01f06c39831082bb01579b7e016a">逆变器主动建立交流电压。</li><li class="BulletedList " id="block-a05d01f06c3983ed8bd101351e35dbba">逆变器主动建立输出频率。</li><li class="BulletedList " id="block-31ed01f06c3982b1854501b991977d75">电压外环维持输出电压稳定。</li><li class="BulletedList " id="block-229d01f06c3983db872e814f8b2fcd01">电流内环快速调节电感电流。</li><li class="BulletedList " id="block-937d01f06c39834aa3dc01575a70d6ee">独立运行时可以通过内部振荡器产生相位，无需依赖外部电网PLL。</li></ul>
+<p class="Paragraph " id="block-00cd01f06c398271a3c7012ac7443186">例如给定800 V、50 Hz，即使负载发生变化，也需要在设备容量允许范围内维持输出电压和频率。</p><span id="block-162d01f06c3982f1bf1281e8aa09e340"></span><pre class="Code"><code class="language-mermaid">flowchart LR
     A[&quot;交流电压给定&lt;br/&gt;800 V&quot;] --&gt; B[&quot;电压外环 PI&quot;]
     B --&gt;|电流参考值| C[&quot;电流内环 PI&quot;]
     C --&gt; D[&quot;前馈与解耦&quot;]
@@ -557,12 +554,11 @@
     L -.-&gt; C</code></pre>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
-  
   
 </nav>
 <script>
@@ -576,9 +572,22 @@
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -620,7 +629,7 @@
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
 
@@ -637,7 +646,8 @@
 
 
 
-<script defer src="..&#x2F;../assets/mermaid.js"></script>
+
+<script defer src="..&#x2F;../assets/mermaid.js?v=theme2"></script>
 
 
     <script defer src="..&#x2F;../assets/code-copy.js"></script>

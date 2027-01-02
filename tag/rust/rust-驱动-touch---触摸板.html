@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -513,19 +510,23 @@
       <time datetime="2024-09-02T15:03:00+08:00">2024-09-02</time>
     
     
-      <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+      
+        <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+      
     
-      <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
+        <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <p class="Paragraph ">参考： <a class="RichLink" href="https://docs.espressif.com/projects/espressif-esp-iot-solution/zh_CN/latest/input_device/touch_panel.html" target="_blank" rel="noopener noreferrer">https://docs.espressif.com/projects/espressif-esp-iot-solution/zh_CN/latest/input_device/touch_panel.html</a></p><h1 id="heading-cdad01f06c398385a959815283e4a544" class="Heading Heading--1 "><a class="Anchor" href="#heading-cdad01f06c398385a959815283e4a544" aria-label="Anchor">#</a><span class="SemanticString">Rust 驱动 Touch - 触摸板</span></h1><h2 id="heading-893d01f06c39837b837881ecc7a22e7e" class="Heading Heading--2 "><a class="Anchor" href="#heading-893d01f06c39837b837881ecc7a22e7e" aria-label="Anchor">#</a><span class="SemanticString">start
-</span></h2><p class="Paragraph ">在实际应用中，电阻触摸屏必须在使用前进行校准，而电容触摸屏则一般由控制芯片完成该工作，无需额外的校准步骤。驱动中已经集成了电阻触摸屏的校准算法，校准过程使用了三个点来校准，用一个点来验证，当最后验证的误差大于某个阈值将导致校准失败，然后自动重新进行校准，直到校准成功。</p><p class="Paragraph ">调用校准函数 calibration_run() 将会在屏幕上开始校准的过程，校准完成后，参数将 <code>保存在 NVS</code> 中用于下次启动，避免每次使用前的重复校准。</p><p class="Paragraph ">触摸屏按下：不论是电阻还是电容触摸屏，通常的触摸屏控制芯片会有一个用于 <code>通知触摸事件的中断引脚</code> 。但是驱动中没有使用该信号，一方面是因为对于有屏幕的应用需要尽量节省出 IO 给其他外设；另一方面是触摸控制器给出的该信号 <code>不如程序通过寄存器数据判断的准确性高</code> 。对于电阻触摸屏来说，判断按下的依据是 Z 方向的压力大于配置的阈值；对于电容触摸屏则是判断至少有一个触摸点存在。</p><p class="Paragraph ">触摸屏的旋转：触摸屏具有与显示屏一样的 <code>8 个方向</code> ，定义在 touch_panel_dir_t 中。这里的旋转是通过软件换算来实现的，通常把二者的方向设置为相同。但这并不是一成不变的，例如：在使用电容触摸屏时，有可能触摸屏固有的方向与显示屏原始显示方向不一致，如果简单的将这两个方向设置为相同后，将无法正确的点击屏幕内容，这时需要根据实际情况调整。</p><p class="Paragraph ">触摸屏的分辨率设置也是很重要的，因为触摸屏旋转后的换算依赖于触摸屏的宽和高分辨率大小，设置不当将无法得到正确的旋转效果。</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">电阻触摸：需要校正；</li><li class="BulletedList ">电容触摸：不需要校正，支持多点触摸，而且有些支持固定速率的触摸按钮。</li><li class="BulletedList ">NS2009 电阻触摸：提供 press + position 功能； </li><li class="BulletedList ">FT6X36: 电容触摸：只能提供 position 功能；</li></ul>
-<p class="Paragraph "></p><p class="Paragraph ">初始化：</p><pre class="Code"><code class="language-c">// https://docs.espressif.com/projects/espressif-esp-iot-solution/zh_CN/latest/input_device/touch_panel.html#id5
+    <p class="Paragraph " id="block-80dd01f06c39825b9bed818310b3093b">参考： <a class="RichLink" href="https://docs.espressif.com/projects/espressif-esp-iot-solution/zh_CN/latest/input_device/touch_panel.html" target="_blank" rel="noopener noreferrer">https://docs.espressif.com/projects/espressif-esp-iot-solution/zh_CN/latest/input_device/touch_panel.html</a></p><h1 id="heading-cdad01f06c398385a959815283e4a544" class="Heading Heading--1 "><a class="Anchor" href="#heading-cdad01f06c398385a959815283e4a544" aria-label="Anchor">#</a><span class="SemanticString">Rust 驱动 Touch - 触摸板</span></h1><h2 id="heading-893d01f06c39837b837881ecc7a22e7e" class="Heading Heading--2 "><a class="Anchor" href="#heading-893d01f06c39837b837881ecc7a22e7e" aria-label="Anchor">#</a><span class="SemanticString">start
+</span></h2><p class="Paragraph " id="block-ce4d01f06c39833c8f7481096ae09be9">在实际应用中，电阻触摸屏必须在使用前进行校准，而电容触摸屏则一般由控制芯片完成该工作，无需额外的校准步骤。驱动中已经集成了电阻触摸屏的校准算法，校准过程使用了三个点来校准，用一个点来验证，当最后验证的误差大于某个阈值将导致校准失败，然后自动重新进行校准，直到校准成功。</p><p class="Paragraph " id="block-069d01f06c398295a0ee819a36ed8dd0">调用校准函数 calibration_run() 将会在屏幕上开始校准的过程，校准完成后，参数将 <code>保存在 NVS</code> 中用于下次启动，避免每次使用前的重复校准。</p><p class="Paragraph " id="block-112d01f06c3982ad9a8f01445b05b8a8">触摸屏按下：不论是电阻还是电容触摸屏，通常的触摸屏控制芯片会有一个用于 <code>通知触摸事件的中断引脚</code> 。但是驱动中没有使用该信号，一方面是因为对于有屏幕的应用需要尽量节省出 IO 给其他外设；另一方面是触摸控制器给出的该信号 <code>不如程序通过寄存器数据判断的准确性高</code> 。对于电阻触摸屏来说，判断按下的依据是 Z 方向的压力大于配置的阈值；对于电容触摸屏则是判断至少有一个触摸点存在。</p><p class="Paragraph " id="block-e4dd01f06c3983f081ee0193c818d537">触摸屏的旋转：触摸屏具有与显示屏一样的 <code>8 个方向</code> ，定义在 touch_panel_dir_t 中。这里的旋转是通过软件换算来实现的，通常把二者的方向设置为相同。但这并不是一成不变的，例如：在使用电容触摸屏时，有可能触摸屏固有的方向与显示屏原始显示方向不一致，如果简单的将这两个方向设置为相同后，将无法正确的点击屏幕内容，这时需要根据实际情况调整。</p><p class="Paragraph " id="block-86ad01f06c3983548a0801aa4de4a43f">触摸屏的分辨率设置也是很重要的，因为触摸屏旋转后的换算依赖于触摸屏的宽和高分辨率大小，设置不当将无法得到正确的旋转效果。</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-d68d01f06c39827d9944812d0d6eff4f">电阻触摸：需要校正；</li><li class="BulletedList " id="block-660d01f06c398267ad37017c69fd3dd4">电容触摸：不需要校正，支持多点触摸，而且有些支持固定速率的触摸按钮。</li><li class="BulletedList " id="block-444d01f06c3983cdb83681d6b07c2a02">NS2009 电阻触摸：提供 press + position 功能； </li><li class="BulletedList " id="block-04cd01f06c3982d18cb78130b84d7699">FT6X36: 电容触摸：只能提供 position 功能；</li></ul>
+<p class="Paragraph " id="block-b35d01f06c3982aa8bc70168df56a48b"></p><p class="Paragraph " id="block-6edd01f06c39822ab37081090acf4daf">初始化：</p><span id="block-bf1d01f06c39829db8820189a66ee0f1"></span><pre class="Code"><code class="language-c">// https://docs.espressif.com/projects/espressif-esp-iot-solution/zh_CN/latest/input_device/touch_panel.html#id5
 touch_panel_driver_t touch; // a touch panel driver
 
 i2c_config_t i2c_conf = {
@@ -556,17 +557,17 @@ touch_panel_find_driver(TOUCH_PANEL_CONTROLLER_FT5X06, &amp;touch);
 touch.init(&amp;touch_cfg);
 
 /* start to run calibration */
-touch.calibration_run(&amp;lcd, false);</code></pre><p class="Paragraph ">获取触摸屏是否按下及其触点坐标：</p><p class="Paragraph "></p><pre class="Code"><code class="language-c">touch_panel_points_t points;
+touch.calibration_run(&amp;lcd, false);</code></pre><p class="Paragraph " id="block-1c0d01f06c398393b54a81cb531340e1">获取触摸屏是否按下及其触点坐标：</p><p class="Paragraph " id="block-06cd01f06c3982b28ca5015cda2ebfaf"></p><span id="block-a62d01f06c39822797d7011de530acb0"></span><pre class="Code"><code class="language-c">touch_panel_points_t points;
 touch.read_point_data(&amp;points);
 int32_t x = points.curx[0];
 int32_t y = points.cury[0];
 if(TOUCH_EVT_PRESS == points.event) {
     ESP_LOGI(TAG, &quot;Pressed, Touch point at (%d, %d)&quot;, x, y);
-}</code></pre><p class="Paragraph ">ESP32 Flappy Bird：<a class="RichLink" href="https://github.com/Makerfabs/Project_ESP32-Flappy-Bird/tree/master" target="_blank" rel="noopener noreferrer">https://github.com/Makerfabs/Project_ESP32-Flappy-Bird/tree/master</a></p><ol class="NumberedListWrapper">
-<li class="NumberedList ">LCD 3.5 inch Amorphous-TFT-LCD (Thin Film Transistor Liquid Crystal Display) for mobile-phone or handy electrical equipments.</li><li class="NumberedList ">NS2009 is A 4-wire resistive touch screen control circuit with I2C interface, which contains A 12-bit resolution A/D converter.</li><li class="NumberedList ">The FT6X36 Series ICs are single-chip capacitive touch panel controller IC with a built-in 16 bit enhanced Micro-controller unit (MCU).</li></ol>
-<p class="Paragraph ">touch controller 一般是通过 I2C/SPI 接口来读取的：</p><ul class="BulletedListWrapper">
-<li class="BulletedList ">SPI 接口： 如 <a class="RichLink" href="https://github.com/espressif/esp-idf/tree/master/examples/peripherals/lcd/spi_lcd_touch" target="_blank" rel="noopener noreferrer">STMPE610</a> ，一般和 LCD SPI 接口复用，通过 CS 信号来区分；</li></ul>
-<p class="Paragraph ">NS2009: <a class="RichLink" href="https://github.com/Makerfabs/Project_Touch-Screen-Camera/blob/master/example/touch_draw_v2/NS2009.cpp" target="_blank" rel="noopener noreferrer">https://github.com/Makerfabs/Project_Touch-Screen-Camera/blob/master/example/touch_draw_v2/NS2009.cpp</a></p><p class="Paragraph "></p><pre class="Code"><code class="language-cplusplus">#include &quot;NS2009.h&quot;
+}</code></pre><p class="Paragraph " id="block-750d01f06c39834ca5ca817767e368d1">ESP32 Flappy Bird：<a class="RichLink" href="https://github.com/Makerfabs/Project_ESP32-Flappy-Bird/tree/master" target="_blank" rel="noopener noreferrer">https://github.com/Makerfabs/Project_ESP32-Flappy-Bird/tree/master</a></p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-0fbd01f06c398358b70d81cc3c00afa2">LCD 3.5 inch Amorphous-TFT-LCD (Thin Film Transistor Liquid Crystal Display) for mobile-phone or handy electrical equipments.</li><li class="NumberedList " id="block-841d01f06c39821fb90581589c4a3d39">NS2009 is A 4-wire resistive touch screen control circuit with I2C interface, which contains A 12-bit resolution A/D converter.</li><li class="NumberedList " id="block-e68d01f06c3982398683015ae2d4d403">The FT6X36 Series ICs are single-chip capacitive touch panel controller IC with a built-in 16 bit enhanced Micro-controller unit (MCU).</li></ol>
+<p class="Paragraph " id="block-c7dd01f06c3983a39007816456c5eaa6">touch controller 一般是通过 I2C/SPI 接口来读取的：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-86dd01f06c3982cfac818182fa22eb42">SPI 接口： 如 <a class="RichLink" href="https://github.com/espressif/esp-idf/tree/master/examples/peripherals/lcd/spi_lcd_touch" target="_blank" rel="noopener noreferrer">STMPE610</a> ，一般和 LCD SPI 接口复用，通过 CS 信号来区分；</li></ul>
+<p class="Paragraph " id="block-ba8d01f06c398299836181fe2dd4e626">NS2009: <a class="RichLink" href="https://github.com/Makerfabs/Project_Touch-Screen-Camera/blob/master/example/touch_draw_v2/NS2009.cpp" target="_blank" rel="noopener noreferrer">https://github.com/Makerfabs/Project_Touch-Screen-Camera/blob/master/example/touch_draw_v2/NS2009.cpp</a></p><p class="Paragraph " id="block-7e9d01f06c39836a941781be6a35e8ba"></p><span id="block-643d01f06c398239872881d9dfc70884"></span><pre class="Code"><code class="language-cplusplus">#include &quot;NS2009.h&quot;
 
 //I2C receive
 void ns2009_recv(const uint8_t *send_buf, size_t send_buf_len, uint8_t *receive_buf,
@@ -611,7 +612,7 @@ int ns2009_pos(int pos[2])
     //pos[0] = x;
     //pos[1] = y;
     return press;
-}</code></pre><p class="Paragraph ">FT6236:</p><p class="Paragraph "></p><pre class="Code"><code class="language-c">// https://github.com/Makerfabs/Makerfabs-ESP32-S3-Parallel-TFT-with-Touch/blob/main/example/touch_keyboard_v2/FT6236.cpp
+}</code></pre><p class="Paragraph " id="block-666d01f06c3983de83d7012445910833">FT6236:</p><p class="Paragraph " id="block-7a6d01f06c3983c3bca401635990f034"></p><span id="block-304d01f06c39832aba32818f0b52c61f"></span><pre class="Code"><code class="language-c">// https://github.com/Makerfabs/Makerfabs-ESP32-S3-Parallel-TFT-with-Touch/blob/main/example/touch_keyboard_v2/FT6236.cpp
 #include &quot;FT6236.h&quot;
 
 int readTouchReg(int reg)
@@ -687,29 +688,38 @@ int ft6236_pos(int pos[2])
     pos[0] = ((XH &amp; 0x0F) &lt;&lt; 8) | XL;
     pos[1] = ((YH &amp; 0x0F) &lt;&lt; 8) | YL;
     return 1;
-}</code></pre><p class="Paragraph ">Makerfabs ESP32-S3 Parallel TFT with Touch: <a class="RichLink" href="https://github.com/Makerfabs/Makerfabs-ESP32-S3-Parallel-TFT-with-Touch" target="_blank" rel="noopener noreferrer">https://github.com/Makerfabs/Makerfabs-ESP32-S3-Parallel-TFT-with-Touch</a></p><p class="Paragraph ">ESP32 3.5&quot; TFT Touch with Camera: <a class="RichLink" href="https://wiki.makerfabs.com/ESP32_3.5_TFT_Touch_with_Camera.html" target="_blank" rel="noopener noreferrer">https://wiki.makerfabs.com/ESP32_3.5_TFT_Touch_with_Camera.html</a></p><p class="Paragraph ">大量 LCD+Touch 的例子：<a class="RichLink" href="https://github.com/Makerfabs/Project_Touch-Screen-Camera" target="_blank" rel="noopener noreferrer">https://github.com/Makerfabs/Project_Touch-Screen-Camera</a></p><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="1"><a href="#heading-cdad01f06c398385a959815283e4a544">Rust 驱动 Touch - 触摸板</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-893d01f06c39837b837881ecc7a22e7e">start
-</a></div></details></aside><p class="Paragraph "></p>
+}</code></pre><p class="Paragraph " id="block-fafd01f06c3982888a17816fe10f4a29">Makerfabs ESP32-S3 Parallel TFT with Touch: <a class="RichLink" href="https://github.com/Makerfabs/Makerfabs-ESP32-S3-Parallel-TFT-with-Touch" target="_blank" rel="noopener noreferrer">https://github.com/Makerfabs/Makerfabs-ESP32-S3-Parallel-TFT-with-Touch</a></p><p class="Paragraph " id="block-df9d01f06c3983cda05b01e1c2da10a6">ESP32 3.5&quot; TFT Touch with Camera: <a class="RichLink" href="https://wiki.makerfabs.com/ESP32_3.5_TFT_Touch_with_Camera.html" target="_blank" rel="noopener noreferrer">https://wiki.makerfabs.com/ESP32_3.5_TFT_Touch_with_Camera.html</a></p><p class="Paragraph " id="block-e08d01f06c39824f98d381103f5b3b39">大量 LCD+Touch 的例子：<a class="RichLink" href="https://github.com/Makerfabs/Project_Touch-Screen-Camera" target="_blank" rel="noopener noreferrer">https://github.com/Makerfabs/Project_Touch-Screen-Camera</a></p><p class="Paragraph " id="block-b94d01f06c39832fa10f01f24fc31bb5"></p><span id="block-2f7d01f06c398332b30b01c437167bd9"></span><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="1"><a href="#heading-cdad01f06c398385a959815283e4a544">Rust 驱动 Touch - 触摸板</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-893d01f06c39837b837881ecc7a22e7e">start
+</a></div></details></aside><p class="Paragraph " id="block-892d01f06c3983af901f81479a581727"></p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-    <strong>同标签文章</strong>
-    
-      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
-    
-  
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/rust.html">#Rust</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+        <strong>同标签文章</strong>
+        
+          <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
+        
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/rust.html">#Rust</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -723,9 +733,22 @@ int ft6236_pos(int pos[2])
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -767,9 +790,10 @@ int ft6236_pos(int pos[2])
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

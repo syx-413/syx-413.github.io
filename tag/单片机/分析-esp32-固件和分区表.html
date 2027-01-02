@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -515,16 +512,20 @@ Image version:...">
       <time datetime="2024-09-02T15:02:00+08:00">2024-09-02</time>
     
     
-      <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
+        <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
     
-      <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+      
+        <a href="..&#x2F;../tag/rust.html" class="ArticleItem__Tag tag tag-gray">Rust</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <h2 id="heading-68ad01f06c39836dbbb181bb3d39d014" class="Heading Heading--2 "><a class="Anchor" href="#heading-68ad01f06c39836dbbb181bb3d39d014" aria-label="Anchor">#</a><span class="SemanticString">1 使用 esptool.py image_info 查看 app 固件内容 <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/esp-firmware/#%E4%BD%BF%E7%94%A8-esptool-dot-py-image-info-%E6%9F%A5%E7%9C%8B-app-%E5%9B%BA%E4%BB%B6%E5%86%85%E5%AE%B9" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph ">参考 <a class="RichLink" href="https://docs.espressif.com/projects/esp-idf/en/latest/esp32s3/api-reference/system/app_image_format.html" target="_blank" rel="noopener noreferrer">app_image_format.html</a></p><p class="Paragraph "></p><pre class="Code"><code class="language-bash">esptool.py --chip esp32s3 image_info build/app.bin
+    <h2 id="heading-68ad01f06c39836dbbb181bb3d39d014" class="Heading Heading--2 "><a class="Anchor" href="#heading-68ad01f06c39836dbbb181bb3d39d014" aria-label="Anchor">#</a><span class="SemanticString">1 使用 esptool.py image_info 查看 app 固件内容 <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/esp-firmware/#%E4%BD%BF%E7%94%A8-esptool-dot-py-image-info-%E6%9F%A5%E7%9C%8B-app-%E5%9B%BA%E4%BB%B6%E5%86%85%E5%AE%B9" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph " id="block-3acd01f06c3983038f948189edbd2bd9">参考 <a class="RichLink" href="https://docs.espressif.com/projects/esp-idf/en/latest/esp32s3/api-reference/system/app_image_format.html" target="_blank" rel="noopener noreferrer">app_image_format.html</a></p><p class="Paragraph " id="block-647d01f06c39838ea5f9016b0eedc7a1"></p><span id="block-d6cd01f06c39823197f8016b9d657e44"></span><pre class="Code"><code class="language-bash">esptool.py --chip esp32s3 image_info build/app.bin
 esptool.py v2.3.1
 Image version: 1 
 Entry point: 40080ea4
@@ -544,7 +545,7 @@ Segment 11: len 0x00004 load 0x50000000 file_offs 0x00089b60 SOC_RTC_DATA
 Segment 12: len 0x00000 load 0x50000004 file_offs 0x00089b6c SOC_RTC_DATA
 Segment 13: len 0x00000 load 0x50000004 file_offs 0x00089b74 SOC_RTC_DATA
 Checksum: e8 (valid)
-Validation Hash: 407089ca0eae2bbf83b4120979d3354b1c938a49cb7a0c997f240474ef2ec76b (valid)</code></pre><p class="Paragraph ">查看 Bootloader Image Format:</p><p class="Paragraph "></p><pre class="Code"><code class="language-bash">esptool.py --chip esp32s3 image_info build/bootloader/bootloader.bin --version 2
+Validation Hash: 407089ca0eae2bbf83b4120979d3354b1c938a49cb7a0c997f240474ef2ec76b (valid)</code></pre><p class="Paragraph " id="block-e47d01f06c398255a8e98127c36e4453">查看 Bootloader Image Format:</p><p class="Paragraph " id="block-af4d01f06c398340952e81da73de4906"></p><span id="block-c49d01f06c3982cbac7f81184fa98acc"></span><pre class="Code"><code class="language-bash">esptool.py --chip esp32s3 image_info build/bootloader/bootloader.bin --version 2
 
 File size: 26576 (bytes)
 
@@ -583,7 +584,7 @@ Bootloader information
 ======================
 Bootloader version: 1
 ESP-IDF: v5.1-dev-4304-gcb51a3b-dirty
-Compile time: Mar 30 2023 19:14:17</code></pre><h2 id="heading-5a1d01f06c3983759b6381fa20c1abc1" class="Heading Heading--2 "><a class="Anchor" href="#heading-5a1d01f06c3983759b6381fa20c1abc1" aria-label="Anchor">#</a><span class="SemanticString">2 分区表 <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/esp-firmware/#%E5%88%86%E5%8C%BA%E8%A1%A8" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph ">使用 idf.py partition-table 来显示分区表内容。</p><p class="Paragraph ">使用 gen_esp32part.py 工具来将 CSV 分区表转换为烧写到 FLASH 的 bin 格式。</p><p class="Paragraph ">Copy</p><pre class="Code"><code class="language-bash"># Erase partition with name &#39;storage&#39;
+Compile time: Mar 30 2023 19:14:17</code></pre><h2 id="heading-5a1d01f06c3983759b6381fa20c1abc1" class="Heading Heading--2 "><a class="Anchor" href="#heading-5a1d01f06c3983759b6381fa20c1abc1" aria-label="Anchor">#</a><span class="SemanticString">2 分区表 <a class="RichLink" href="https://blog.opsnull.com/rust-embedded/esp-firmware/#%E5%88%86%E5%8C%BA%E8%A1%A8" target="_blank" rel="noopener noreferrer">#</a></span></h2><p class="Paragraph " id="block-08ad01f06c39834baa1e8162d8aec581">使用 idf.py partition-table 来显示分区表内容。</p><p class="Paragraph " id="block-7cbd01f06c398375a9b581e2547a50ef">使用 gen_esp32part.py 工具来将 CSV 分区表转换为烧写到 FLASH 的 bin 格式。</p><p class="Paragraph " id="block-80cd01f06c39824ca41f015570012de6">Copy</p><span id="block-749d01f06c398228944f8191b928e29e"></span><pre class="Code"><code class="language-bash"># Erase partition with name &#39;storage&#39;
 parttool.py --port &quot;/dev/ttyUSB1&quot; erase_partition --partition-name=storage
  
 # Read partition with type &#39;data&#39; and subtype &#39;spiffs&#39; and save to file &#39;spiffs.bin&#39;
@@ -593,28 +594,37 @@ parttool.py --port &quot;/dev/ttyUSB1&quot; read_partition --partition-type=data
 parttool.py --port &quot;/dev/ttyUSB1&quot; write_partition --partition-name=factory --input &quot;factory.bin&quot;
 
 # Print the size of default boot partition
-parttool.py --port &quot;/dev/ttyUSB1&quot; get_partition_info --partition-boot-default --info size</code></pre><p class="Paragraph "></p><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-68ad01f06c39836dbbb181bb3d39d014">1 使用 esptool.py image_info 查看 app 固件内容 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-5a1d01f06c3983759b6381fa20c1abc1">2 分区表 #</a></div></details></aside>
+parttool.py --port &quot;/dev/ttyUSB1&quot; get_partition_info --partition-boot-default --info size</code></pre><p class="Paragraph " id="block-f16d01f06c39833ab32a01ef68d33fb8"></p><span id="block-13fd01f06c3982119d9601b3f30d1297"></span><aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-68ad01f06c39836dbbb181bb3d39d014">1 使用 esptool.py image_info 查看 app 固件内容 #</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-5a1d01f06c3983759b6381fa20c1abc1">2 分区表 #</a></div></details></aside>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-    <strong>同标签文章</strong>
-    
-      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
-    
-  
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/单片机.html">#单片机</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+        <strong>同标签文章</strong>
+        
+          <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
+        
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/单片机.html">#单片机</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -628,9 +638,22 @@ parttool.py --port &quot;/dev/ttyUSB1&quot; get_partition_info --partition-boot-
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -672,9 +695,10 @@ parttool.py --port &quot;/dev/ttyUSB1&quot; get_partition_info --partition-boot-
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

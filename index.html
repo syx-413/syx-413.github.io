@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="./css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="./css/theme.css">
 <link rel="stylesheet" type="text/css" href="./css/notablog.css">
-<link rel="stylesheet" type="text/css" href="./css/CustomSetting.css">
-<link rel="stylesheet" href="./css/lines.css">
+<link rel="stylesheet" type="text/css" href="./css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="./css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="./assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -272,7 +269,7 @@
   <title>My Blog</title>
   <meta property="og:type" content="blog">
   <meta property="og:title" content="My Blog">
-  <link rel="stylesheet" href="./css/home.css">
+  <link rel="stylesheet" href="./css/home.css?v=zhisong3">
 </head>
 <body>
   <nav class="Navbar" aria-label="主导航">
@@ -498,23 +495,6 @@
       </div>
       
       <article class="HomeEntry">
-        <a href="./tag&#x2F;电力电子拓扑&#x2F;逆变器.html">
-          <time datetime="2026-12-28T18:15:00+08:00">2026-12-28</time>
-          <div class="HomeEntry__Text">
-            <div class="HomeEntry__Heading">
-              <h3>逆变器</h3>
-              <span>#电力电子拓扑</span>
-            </div>
-            
-            
-            <p>单相 拓扑 三项 拓扑</p>
-            
-          </div>
-          <span class="HomeEntry__Arrow" aria-hidden="true">↗</span>
-        </a>
-      </article>
-      
-      <article class="HomeEntry">
         <a href="./tag&#x2F;c2000&#x2F;c2000-epwm.html">
           <time datetime="2026-12-28T18:15:00+08:00">2026-12-28</time>
           <div class="HomeEntry__Text">
@@ -542,6 +522,23 @@
             
             
             <p>直流变换器 按拓扑查找 先看输入与输出是否需要电气隔离。共地电路再看输出极性，以及输入电压会不会跨过目标电压。隔离电路先看原边怎样换向，再看能量通过哪条支路送到副边。 读图时分三层看。 半桥、全桥描述开关接法，LLC、CLLC 描述谐振网络，PWM、调频、移相描述控制方法。例如“半桥 LLC 调频”...</p>
+            
+          </div>
+          <span class="HomeEntry__Arrow" aria-hidden="true">↗</span>
+        </a>
+      </article>
+      
+      <article class="HomeEntry">
+        <a href="./tag&#x2F;电力电子拓扑&#x2F;逆变器.html">
+          <time datetime="2026-12-28T18:15:00+08:00">2026-12-28</time>
+          <div class="HomeEntry__Text">
+            <div class="HomeEntry__Heading">
+              <h3>逆变器</h3>
+              <span>#电力电子拓扑</span>
+            </div>
+            
+            
+            <p>单相 拓扑 三项 拓扑</p>
             
           </div>
           <span class="HomeEntry__Arrow" aria-hidden="true">↗</span>
@@ -835,7 +832,7 @@
   </div>
 </footer>
 <script defer src="./assets/music-config.js"></script>
-<script defer src="./assets/music.js"></script>
+<script defer src="./assets/music.js?v=theme2"></script>
 
 </body>
 </html>

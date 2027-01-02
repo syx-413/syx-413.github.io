@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -511,36 +508,38 @@
       <time datetime="2023-12-23">2023-12-23</time>
     
     
-      <a href="..&#x2F;../tag/manim.html" class="ArticleItem__Tag tag tag-yellow">Manim</a>
+      
+        <span class="ArticleItem__Tag tag tag-yellow">Manim</span>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <p class="Paragraph ">Follow the instruction in the <a class="RichLink" href="https://docs.manim.community/en/stable/installation.html#installing-manim-locally" target="_blank" rel="noopener noreferrer">Installation Page</a> on the official documentation. After installing Manim get back here for configuring the virtual environment. In my case, I use Windows; I used chocolatey to install Manim (<code>choco install manimce</code>).</p><h3 id="heading-fddd01f06c398351accd81d10336310d" class="Heading Heading--3 "><a class="Anchor" href="#heading-fddd01f06c398351accd81d10336310d" aria-label="Anchor">#</a><span class="SemanticString">Configuring the Virtual Environment</span></h3><ol class="NumberedListWrapper">
-<li class="NumberedList "> </li><div style="margin-left: 20px;"><p class="Paragraph ">Open a Terminal (say <code>cmd</code> on Windows) on the project directory. The project directory can be anywhere including a folder on your desktop. For me it’s <code>C:\dev\manim-project</code>. I opened a PowerShell window by doing Shift+Right Click and then clicked on <code>Open PowerShell window here</code>. (On windows 11 you would need to click <code>Show more options</code>)</p><div class="Image Image--Normal"><figure><img src="../../assets/images/2e72ddfb8f281a2feca47196b4d84a9d814e739e9e66555c83caf62b9bbe5414.webp" alt="" loading="lazy" /></figure></div></div>
-<li class="NumberedList "> </li><div style="margin-left: 20px;"><p class="Paragraph ">Create a new virtual environment</p><pre class="Code"><code class="language-python">python -m venv .venv</code></pre></div>
-<li class="NumberedList "> </li><div style="margin-left: 20px;"><p class="Paragraph ">Activate the Virtual Environment.</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">On Windows: <code>.venv\Scripts\activate</code> (should work on cmd, also)</li><li class="NumberedList ">On macOS/Linux/WSL: <code>source .venv/bin/activate</code> (this will include Git Bash users on Windows also).</li><div style="margin-left: 20px;"><div class="Image Image--Normal"><figure><img src="../../assets/images/146d6660bbd90058ae36240f0c52ccba698eab4e5d044d8af56fe0288eef7afe.png" alt="" loading="lazy" /></figure></div></div>
+    <p class="Paragraph " id="block-77dd01f06c3982a482c501dec56c8ced">Follow the instruction in the <a class="RichLink" href="https://docs.manim.community/en/stable/installation.html#installing-manim-locally" target="_blank" rel="noopener noreferrer">Installation Page</a> on the official documentation. After installing Manim get back here for configuring the virtual environment. In my case, I use Windows; I used chocolatey to install Manim (<code>choco install manimce</code>).</p><h3 id="heading-fddd01f06c398351accd81d10336310d" class="Heading Heading--3 "><a class="Anchor" href="#heading-fddd01f06c398351accd81d10336310d" aria-label="Anchor">#</a><span class="SemanticString">Configuring the Virtual Environment</span></h3><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-5dcd01f06c3983489bfd013ffd755d1a"> </li><div style="margin-left: 20px;"><p class="Paragraph " id="block-a26d01f06c3982d49a5081a18b8cf185">Open a Terminal (say <code>cmd</code> on Windows) on the project directory. The project directory can be anywhere including a folder on your desktop. For me it’s <code>C:\dev\manim-project</code>. I opened a PowerShell window by doing Shift+Right Click and then clicked on <code>Open PowerShell window here</code>. (On windows 11 you would need to click <code>Show more options</code>)</p><div class="Image Image--Normal" id="block-1add01f06c398355a8ad013482ea36b0"><figure><img src="../../assets/images/2e72ddfb8f281a2feca47196b4d84a9d814e739e9e66555c83caf62b9bbe5414.webp" alt="" loading="lazy" /></figure></div></div>
+<li class="NumberedList " id="block-216d01f06c3982e4b0bb817875efd71a"> </li><div style="margin-left: 20px;"><p class="Paragraph " id="block-696d01f06c39820aa2cd0167cb7b510b">Create a new virtual environment</p><span id="block-85ad01f06c3982e49a0a811ce19c4ab0"></span><pre class="Code"><code class="language-python">python -m venv .venv</code></pre></div>
+<li class="NumberedList " id="block-7b7d01f06c39821fb20d81a962d8eb87"> </li><div style="margin-left: 20px;"><p class="Paragraph " id="block-4f3d01f06c3982f98a9701cbb32e914c">Activate the Virtual Environment.</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-ef8d01f06c3982baaa32018edce08351">On Windows: <code>.venv\Scripts\activate</code> (should work on cmd, also)</li><li class="NumberedList " id="block-a69d01f06c3982e4a3bf018e0f02a2c1">On macOS/Linux/WSL: <code>source .venv/bin/activate</code> (this will include Git Bash users on Windows also).</li><div style="margin-left: 20px;"><div class="Image Image--Normal" id="block-9ead01f06c3982548cd481863c3beea0"><figure><img src="../../assets/images/146d6660bbd90058ae36240f0c52ccba698eab4e5d044d8af56fe0288eef7afe.png" alt="" loading="lazy" /></figure></div></div>
 </ol>
 </div>
 </ol>
-<div class="Callout ColorfulBlock--BgGray"><div class="Callout__Icon">🥸</div><div class="Callout__Content">Note</div></div><p class="Paragraph ">On powershell, you may see an error like below when activating the virtual environment.</p><div class="Image Image--Normal"><figure><img src="../../assets/images/1ed006cf4250a128c118acf62884e91bd2d3c7001b829c5f459ddbfa9e878cd1.png" alt="" loading="lazy" /></figure></div><p class="Paragraph ">In which case, you can run the command</p><pre class="Code"><code class="language-python">Set-ExecutionPolicy Bypass -Scope CurrentUser</code></pre><p class="Paragraph ">Also doing so could introduce security issues, have a look at the <a class="RichLink" href="https://docs.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies" target="_blank" rel="noopener noreferrer">docs</a> before running this command.</p><ol class="NumberedListWrapper">
-<li class="NumberedList ">  </li><div style="margin-left: 20px;"><p class="Paragraph ">Install Manim using <strong>pip</strong>:</p><pre class="Code"><code class="language-plaintext">python -m pip install manim</code></pre><div class="Image Image--Normal"><figure><img src="../../assets/images/34d0e1435685145d83c1adf2d1cbc93a7c8ab6dca9753de49f2b4c58724a245c.png" alt="" loading="lazy" /></figure></div></div>
+<div class="Callout ColorfulBlock--BgGray" id="block-122d01f06c3983318a4d01a5dda43ade"><div class="Callout__Icon">🥸</div><div class="Callout__Content">Note</div></div><p class="Paragraph " id="block-2ded01f06c3983789383010983a7232b">On powershell, you may see an error like below when activating the virtual environment.</p><div class="Image Image--Normal" id="block-ecdd01f06c3982db8d6381ba61f7779f"><figure><img src="../../assets/images/1ed006cf4250a128c118acf62884e91bd2d3c7001b829c5f459ddbfa9e878cd1.png" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-9f5d01f06c3982b6b317818291029460">In which case, you can run the command</p><span id="block-743d01f06c39833e990b817e1c624796"></span><pre class="Code"><code class="language-python">Set-ExecutionPolicy Bypass -Scope CurrentUser</code></pre><p class="Paragraph " id="block-f09d01f06c398367b1ad01bcae702ebd">Also doing so could introduce security issues, have a look at the <a class="RichLink" href="https://docs.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies" target="_blank" rel="noopener noreferrer">docs</a> before running this command.</p><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-23dd01f06c398338ae7901f82ea18560">  </li><div style="margin-left: 20px;"><p class="Paragraph " id="block-3a6d01f06c3982398ca881b0977a6a67">Install Manim using <strong>pip</strong>:</p><span id="block-603d01f06c3982b18f2d816dc7c28b67"></span><pre class="Code"><code class="language-plaintext">python -m pip install manim</code></pre><div class="Image Image--Normal" id="block-27dd01f06c3983318103812fff68fd6a"><figure><img src="../../assets/images/34d0e1435685145d83c1adf2d1cbc93a7c8ab6dca9753de49f2b4c58724a245c.png" srcset="../../assets/images/34d0e1435685145d83c1adf2d1cbc93a7c8ab6dca9753de49f2b4c58724a245c-16d158ec6410-640.webp 640w, ../../assets/images/34d0e1435685145d83c1adf2d1cbc93a7c8ab6dca9753de49f2b4c58724a245c.png 1412w" sizes="(max-width: 840px) 94vw, 780px" width="1412" height="724" decoding="async" alt="" loading="lazy" /></figure></div></div>
 </ol>
-<p class="Paragraph ">If you followed the steps correctly you should see the version of manim when running <code>manim --version</code> in that terminal. Just don’t close the terminal yet, that will be used in the next steps.</p><h3 id="heading-492d01f06c3983de921901c728eb5289" class="Heading Heading--3 "><a class="Anchor" href="#heading-492d01f06c3983de921901c728eb5289" aria-label="Anchor">#</a><span class="SemanticString">Initializing a Manim project</span></h3><p class="Paragraph ">To initialize a manim project run:</p><pre class="Code"><code class="language-python">manim init project &lt;project-name&gt;</code></pre><p class="Paragraph ">where <code>&lt;project-name&gt;</code> should be replaced by the directory where you need to create a project (introduced in manim <code>v0.16.0</code>). Manim asks for some questions and creates the project accordingly with configuration files.</p><div class="Image Image--Normal"><figure><img src="../../assets/images/af3f11f3e0bff4409df17a855c592045e17f374e18a67655cd8e942e935f5f98.png" alt="" loading="lazy" /></figure></div><p class="Paragraph ">This should create 2 files main.py and manim.cfg inside the &lt;project-name&gt; folder.</p><div class="Image Image--Normal"><figure><img src="../../assets/images/57f09640b930f28ceb04f16feae4c79b25ab2fdee6075da181bbf7a40789ebc0.png" alt="" loading="lazy" /></figure></div><p class="Paragraph ">contains the configuration files necessary for Manim. They can be overridden by command line flags.</p><p class="Paragraph "><code>manim.cfg</code><a class="RichLink" href="https://docs.manim.community/en/stable/guides/configuration.html" target="_blank" rel="noopener noreferrer">See the documentation for a tutorial on using them</a>.</p><p class="Paragraph ">You would need to <code>cd</code> into <code>&lt;project-name&gt;</code> directory before continuing next steps.</p><pre class="Code"><code class="language-plaintext">cd &lt;project-name&gt;</code></pre><h2 id="heading-804d01f06c3983af9d4981f6886ab0df" class="Heading Heading--2 "><a class="Anchor" href="#heading-804d01f06c3983af9d4981f6886ab0df" aria-label="Anchor">#</a><span class="SemanticString">Configuring Visual Studio Code</span></h2><ol class="NumberedListWrapper">
-<li class="NumberedList "></li><div style="margin-left: 20px;"><p class="Paragraph ">Open VSCode. Typing <code>code .</code> in the same terminal should do the trick.</p></div>
-<li class="NumberedList "></li><div style="margin-left: 20px;"><p class="Paragraph ">Click “Yes” in the dialog box. (This is needed so that other extensions work correctly)</p><div class="Image Image--Normal"><figure><img src="../../assets/images/a222b47a7dd28ba13d2b6fe484c15aa922dab9e9b6c61aceed55e50f5af8e4cc.png" alt="" loading="lazy" /></figure></div></div>
-<li class="NumberedList "> </li><div style="margin-left: 20px;"><p class="Paragraph "><a class="RichLink" href="https://code.visualstudio.com/docs/editor/extension-marketplace" target="_blank" rel="noopener noreferrer">Install the following extensions.</a></p><ul class="BulletedListWrapper">
-<li class="BulletedList "><a class="RichLink" href="https://marketplace.visualstudio.com/items?itemName=ms-python.python" target="_blank" rel="noopener noreferrer">Python</a></li><li class="BulletedList "><a class="RichLink" href="https://marketplace.visualstudio.com/items?itemName=ms-python.vscode-pylance" target="_blank" rel="noopener noreferrer">Pylance</a></li><li class="BulletedList "><a class="RichLink" href="https://marketplace.visualstudio.com/items?itemName=ms-toolsai.jupyter" target="_blank" rel="noopener noreferrer">Jupyter</a> (optional, for using manim on Jupyter)</li><li class="BulletedList "><a class="RichLink" href="https://marketplace.visualstudio.com/items?itemName=ms-toolsai.jupyter-keymap" target="_blank" rel="noopener noreferrer">Jupyter Keymap</a> (optional, ignore if you like visual studio’s keymaps)</li><li class="BulletedList "><a class="RichLink" href="https://marketplace.visualstudio.com/items?itemName=naumovs.color-highlight" target="_blank" rel="noopener noreferrer">Color Highlight</a> (optional, if you don’t want a color picker for colors)</li><li class="BulletedList "><a class="RichLink" href="https://marketplace.visualstudio.com/items?itemName=2gua.rainbow-brackets" target="_blank" rel="noopener noreferrer">Rainbow Brackets</a> (optional, if you don’t want all brackets to be of same color)</li><li class="BulletedList "><a class="RichLink" href="https://marketplace.visualstudio.com/items?itemName=Rickaym.manim-sideview" target="_blank" rel="noopener noreferrer">Manim Sideview</a> (optional, if you don’t want live preview of code video you generate)</li></ul>
+<p class="Paragraph " id="block-653d01f06c3983588a5401a26891d764">If you followed the steps correctly you should see the version of manim when running <code>manim --version</code> in that terminal. Just don’t close the terminal yet, that will be used in the next steps.</p><h3 id="heading-492d01f06c3983de921901c728eb5289" class="Heading Heading--3 "><a class="Anchor" href="#heading-492d01f06c3983de921901c728eb5289" aria-label="Anchor">#</a><span class="SemanticString">Initializing a Manim project</span></h3><p class="Paragraph " id="block-9e5d01f06c3983a7869881fd0c12b363">To initialize a manim project run:</p><span id="block-a34d01f06c398243963101009af5980e"></span><pre class="Code"><code class="language-python">manim init project &lt;project-name&gt;</code></pre><p class="Paragraph " id="block-054d01f06c398256b46d8173d77fdfea">where <code>&lt;project-name&gt;</code> should be replaced by the directory where you need to create a project (introduced in manim <code>v0.16.0</code>). Manim asks for some questions and creates the project accordingly with configuration files.</p><div class="Image Image--Normal" id="block-588d01f06c3983d1958f81db73364c72"><figure><img src="../../assets/images/af3f11f3e0bff4409df17a855c592045e17f374e18a67655cd8e942e935f5f98.png" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-7dad01f06c39834ea661815a06801616">This should create 2 files main.py and manim.cfg inside the &lt;project-name&gt; folder.</p><div class="Image Image--Normal" id="block-009d01f06c39825fb8dd81c3d1c2cc9e"><figure><img src="../../assets/images/57f09640b930f28ceb04f16feae4c79b25ab2fdee6075da181bbf7a40789ebc0.png" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-7c5d01f06c3983af966b01ffab4ede7a">contains the configuration files necessary for Manim. They can be overridden by command line flags.</p><p class="Paragraph " id="block-eedd01f06c398244b22601b9be0e38e8"><code>manim.cfg</code><a class="RichLink" href="https://docs.manim.community/en/stable/guides/configuration.html" target="_blank" rel="noopener noreferrer">See the documentation for a tutorial on using them</a>.</p><p class="Paragraph " id="block-bf4d01f06c39834c919a01458da99bc3">You would need to <code>cd</code> into <code>&lt;project-name&gt;</code> directory before continuing next steps.</p><span id="block-70bd01f06c398245b35301f941cd05a8"></span><pre class="Code"><code class="language-plaintext">cd &lt;project-name&gt;</code></pre><h2 id="heading-804d01f06c3983af9d4981f6886ab0df" class="Heading Heading--2 "><a class="Anchor" href="#heading-804d01f06c3983af9d4981f6886ab0df" aria-label="Anchor">#</a><span class="SemanticString">Configuring Visual Studio Code</span></h2><ol class="NumberedListWrapper">
+<li class="NumberedList " id="block-517d01f06c3982ce844881bb0c3ea34b"></li><div style="margin-left: 20px;"><p class="Paragraph " id="block-13bd01f06c398260980201e3e4767c29">Open VSCode. Typing <code>code .</code> in the same terminal should do the trick.</p></div>
+<li class="NumberedList " id="block-0dfd01f06c3983f6bdd2812655b68454"></li><div style="margin-left: 20px;"><p class="Paragraph " id="block-b21d01f06c3983959693014bdc1add39">Click “Yes” in the dialog box. (This is needed so that other extensions work correctly)</p><div class="Image Image--Normal" id="block-ef1d01f06c398228860601462b6513d2"><figure><img src="../../assets/images/a222b47a7dd28ba13d2b6fe484c15aa922dab9e9b6c61aceed55e50f5af8e4cc.png" alt="" loading="lazy" /></figure></div></div>
+<li class="NumberedList " id="block-5a9d01f06c39829faa5f810d7dd85a19"> </li><div style="margin-left: 20px;"><p class="Paragraph " id="block-c6fd01f06c3983b1ad1581c02fe5c089"><a class="RichLink" href="https://code.visualstudio.com/docs/editor/extension-marketplace" target="_blank" rel="noopener noreferrer">Install the following extensions.</a></p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-15ad01f06c39829c861d81b56c640411"><a class="RichLink" href="https://marketplace.visualstudio.com/items?itemName=ms-python.python" target="_blank" rel="noopener noreferrer">Python</a></li><li class="BulletedList " id="block-27ad01f06c3982c09ea48136fabdd751"><a class="RichLink" href="https://marketplace.visualstudio.com/items?itemName=ms-python.vscode-pylance" target="_blank" rel="noopener noreferrer">Pylance</a></li><li class="BulletedList " id="block-2e1d01f06c398211856b01f8c12c7ba3"><a class="RichLink" href="https://marketplace.visualstudio.com/items?itemName=ms-toolsai.jupyter" target="_blank" rel="noopener noreferrer">Jupyter</a> (optional, for using manim on Jupyter)</li><li class="BulletedList " id="block-8c1d01f06c3982ada73201d47f286213"><a class="RichLink" href="https://marketplace.visualstudio.com/items?itemName=ms-toolsai.jupyter-keymap" target="_blank" rel="noopener noreferrer">Jupyter Keymap</a> (optional, ignore if you like visual studio’s keymaps)</li><li class="BulletedList " id="block-018d01f06c398227a08b01b418d9e822"><a class="RichLink" href="https://marketplace.visualstudio.com/items?itemName=naumovs.color-highlight" target="_blank" rel="noopener noreferrer">Color Highlight</a> (optional, if you don’t want a color picker for colors)</li><li class="BulletedList " id="block-66cd01f06c3983f1bf8a01ef2628163f"><a class="RichLink" href="https://marketplace.visualstudio.com/items?itemName=2gua.rainbow-brackets" target="_blank" rel="noopener noreferrer">Rainbow Brackets</a> (optional, if you don’t want all brackets to be of same color)</li><li class="BulletedList " id="block-eabd01f06c398311b15b817f746460ec"><a class="RichLink" href="https://marketplace.visualstudio.com/items?itemName=Rickaym.manim-sideview" target="_blank" rel="noopener noreferrer">Manim Sideview</a> (optional, if you don’t want live preview of code video you generate)</li></ul>
 </div>
-<li class="NumberedList "></li><div style="margin-left: 20px;"><p class="Paragraph ">Select the Python interpreter by clicking F1 and searching for <code>Python: Select Interpreter</code>. Select the virtual environment previously created.</p><div class="Image Image--Normal"><figure><img src="../../assets/images/3f6d895d088d34c0e8de3a9cab7b9c51998bf0ffbe3d95b666ca2e3dd7d781df.png" alt="" loading="lazy" /></figure></div></div>
-<li class="NumberedList "></li><div style="margin-left: 20px;"><p class="Paragraph ">If everything is configured correctly pressing Ctrl + Click should get to the corresponding definition of that class. Also, there would be no yellow swiggly lines.</p><div class="Image Image--Normal"><figure><img src="../../assets/images/88f64ca3b2e8317fe0035b3a048a0fd34ee1f9c1a3615e53971310c48bb58b4a.png" alt="" loading="lazy" /></figure></div><p class="Paragraph ">If you want to use Jupyter for working with Manim, then open the same terminal and run</p></div>
-<li class="NumberedList "></li><div style="margin-left: 20px;"><pre class="Code"><code class="language-python">python -m pip install manim[jupyterlab]</code></pre></div>
-<li class="NumberedList "></li><div style="margin-left: 20px;"><p class="Paragraph ">You can open a terminal in VSCode Ctrl + ` and run manim commands there.</p></div>
+<li class="NumberedList " id="block-000d01f06c3983dda0ac81dca9debd28"></li><div style="margin-left: 20px;"><p class="Paragraph " id="block-89fd01f06c39830a90bb810b79b0d3bf">Select the Python interpreter by clicking F1 and searching for <code>Python: Select Interpreter</code>. Select the virtual environment previously created.</p><div class="Image Image--Normal" id="block-e96d01f06c398333b3978193d2f0e004"><figure><img src="../../assets/images/3f6d895d088d34c0e8de3a9cab7b9c51998bf0ffbe3d95b666ca2e3dd7d781df.png" alt="" loading="lazy" /></figure></div></div>
+<li class="NumberedList " id="block-17fd01f06c3982248d2e0146a9110224"></li><div style="margin-left: 20px;"><p class="Paragraph " id="block-67cd01f06c3982e4a66381a8edaada38">If everything is configured correctly pressing Ctrl + Click should get to the corresponding definition of that class. Also, there would be no yellow swiggly lines.</p><div class="Image Image--Normal" id="block-c8cd01f06c39835ebcd781b84f873359"><figure><img src="../../assets/images/88f64ca3b2e8317fe0035b3a048a0fd34ee1f9c1a3615e53971310c48bb58b4a.png" srcset="../../assets/images/88f64ca3b2e8317fe0035b3a048a0fd34ee1f9c1a3615e53971310c48bb58b4a-16d158ec6410-640.webp 640w, ../../assets/images/88f64ca3b2e8317fe0035b3a048a0fd34ee1f9c1a3615e53971310c48bb58b4a.png 1233w" sizes="(max-width: 840px) 94vw, 780px" width="1233" height="598" decoding="async" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-b27d01f06c39830c9a150119f83828d7">If you want to use Jupyter for working with Manim, then open the same terminal and run</p></div>
+<li class="NumberedList " id="block-c2bd01f06c39824f8db501a00016f0bc"></li><div style="margin-left: 20px;"><span id="block-629d01f06c3983ce9dbf01f9f30f296c"></span><pre class="Code"><code class="language-python">python -m pip install manim[jupyterlab]</code></pre></div>
+<li class="NumberedList " id="block-6b6d01f06c39822bb63901178bb213f5"></li><div style="margin-left: 20px;"><p class="Paragraph " id="block-90ad01f06c398393a4bb01e17d7cfe45">You can open a terminal in VSCode Ctrl + ` and run manim commands there.</p></div>
 </ol>
-<p class="Paragraph ">Hope this helps you in configuring Visual Studio Code to work with Manim. If you have an error, or found something to difficult to understand, jump over to <code>#help-form</code> on <a class="RichLink" href="https://manim.community/discord" target="_blank" rel="noopener noreferrer">Manim’s Discord server</a>.</p><p class="Paragraph "></p><p class="Paragraph "></p><p class="Paragraph "></p><h2 id="heading-5edd01f06c398245aa69011a0c956f94" class="Heading Heading--2 "><a class="Anchor" href="#heading-5edd01f06c398245aa69011a0c956f94" aria-label="Anchor">#</a><span class="SemanticString">This is my code</span></h2><p class="Paragraph "></p><pre class="Code"><code class="language-python">tlmgr update --all
+<p class="Paragraph " id="block-50ed01f06c39838bb4068156a9442d90">Hope this helps you in configuring Visual Studio Code to work with Manim. If you have an error, or found something to difficult to understand, jump over to <code>#help-form</code> on <a class="RichLink" href="https://manim.community/discord" target="_blank" rel="noopener noreferrer">Manim’s Discord server</a>.</p><p class="Paragraph " id="block-d66d01f06c3983ee89cf81f1b27a54a2"></p><p class="Paragraph " id="block-bcfd01f06c39830f839b8167191332c7"></p><p class="Paragraph " id="block-f84d01f06c39826a9d9d812413cf06ae"></p><h2 id="heading-5edd01f06c398245aa69011a0c956f94" class="Heading Heading--2 "><a class="Anchor" href="#heading-5edd01f06c398245aa69011a0c956f94" aria-label="Anchor">#</a><span class="SemanticString">This is my code</span></h2><p class="Paragraph " id="block-7bdd01f06c3982e0ae52010948ea6270"></p><span id="block-81ed01f06c39822b946501a9bde4050f"></span><pre class="Code"><code class="language-python">tlmgr update --all
 
 fc-list -f &quot;%{family}\n&quot; :lang=zh &gt;E:\Desktop\Manim_Pro:zhfont.txt
 
@@ -551,12 +550,11 @@ fc-list -f &quot;%{family}\n&quot; :lang=zh &gt;E:\Desktop\Manim_Pro:zhfont.txt
 manim init project &lt;Project-Name&gt;</code></pre>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
-  
   
 </nav>
 <script>
@@ -570,9 +568,22 @@ manim init project &lt;Project-Name&gt;</code></pre>
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -614,9 +625,10 @@ manim init project &lt;Project-Name&gt;</code></pre>
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -505,41 +502,52 @@
       <time datetime="2024-05-05">2024-05-05</time>
     
     
-      <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
+        <a href="..&#x2F;../tag/单片机.html" class="ArticleItem__Tag tag tag-red">单片机</a>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <p class="Paragraph ">在写(shui)论文的时候发现，在<code>ESP32</code>输出调试信息关键很少，没有说服力</p><div class="Image Image--Normal"><figure><img src="../../assets/images/d3a232514d4c4b9dd3dfe5a1d65a40fba342818d5f4bd43c21cef835cb1c2fd7.png" alt="" loading="lazy" /></figure></div><p class="Paragraph ">于是在<code>boot.py </code>寻找相关的解决方法 （GPT）</p><h2 id="heading-62fd01f06c3982ebbc2b01b960484110" class="Heading Heading--2 "><a class="Anchor" href="#heading-62fd01f06c3982ebbc2b01b960484110" aria-label="Anchor">#</a><span class="SemanticString"><strong>启用 ESP32 MicroPython 调试信息</strong></span></h2><p class="Paragraph ">您提供的代码片段展示了如何禁用 ESP32 MicroPython 的调试信息。要启用调试信息，您需要进行以下操作：</p><pre class="Code"><code class="language-python">import esp
-esp.osdebug(None)</code></pre><p class="Paragraph "><strong>2. (可选) 设置调试级别:</strong></p><p class="Paragraph ">您可以使用 <code>esp.osdebug()</code> 函数设置调试信息的级别。默认级别为 <code>0</code>，表示不输出任何调试信息。</p><ul class="BulletedListWrapper">
-<li class="BulletedList "><code>esp.osdebug(None)</code>: 禁用调试信息 (与注释掉代码行相同)</li><li class="BulletedList "><code>esp.osdebug(0)</code>: 无调试信息 (默认)</li><li class="BulletedList "><code>esp.osdebug(1)</code>: 错误信息</li><li class="BulletedList "><code>esp.osdebug(2)</code>: 错误信息和警告</li><li class="BulletedList "><code>esp.osdebug(3)</code>: 错误信息、警告和调试信息</li></ul>
-<p class="Paragraph ">例如，要启用错误信息和警告，可以使用以下代码:</p><pre class="Code"><code class="language-python">import esp
-esp.osdebug(2)</code></pre><h3 id="heading-540d01f06c3982fdbff001896c2a8d20" class="Heading Heading--3 "><a class="Anchor" href="#heading-540d01f06c3982fdbff001896c2a8d20" aria-label="Anchor">#</a><span class="SemanticString"><strong>查看 ESP32 MicroPython 调试信息</strong></span></h3><p class="Paragraph ">启用 ESP32 MicroPython 调试信息后，您可以通过以下步骤查看这些信息：</p><h3 id="heading-377d01f06c398354946a81edb234fbbc" class="Heading Heading--3 "><a class="Anchor" href="#heading-377d01f06c398354946a81edb234fbbc" aria-label="Anchor">#</a><span class="SemanticString"><strong>1. 连接串口</strong>:</span></h3><p class="Paragraph ">使用 USB 线将 ESP32 连接到您的电脑。 确保您已安装所需的 USB 驱动程序。</p><h3 id="heading-8f7d01f06c39825bbb70015be1cfa848" class="Heading Heading--3 "><a class="Anchor" href="#heading-8f7d01f06c39825bbb70015be1cfa848" aria-label="Anchor">#</a><span class="SemanticString"><strong>2. 确定串口</strong></span></h3><p class="Paragraph ">:您需要确定 ESP32 连接到哪个串口。 在 Windows 上，您可以使用设备管理器查看可用串口。 在 macOS 或 Linux 上，您可以使用 <code>ls /dev/tty*</code> 命令列出可用串口。</p><h3 id="heading-342d01f06c3982109d1c81ff772a9f29" class="Heading Heading--3 "><a class="Anchor" href="#heading-342d01f06c3982109d1c81ff772a9f29" aria-label="Anchor">#</a><span class="SemanticString"><strong>3. 选择串口监视器</strong>:</span></h3><p class="Paragraph ">选择并打开一个串口监视器应用程序，例如：</p><ul class="BulletedListWrapper">
-<li class="BulletedList "><strong>PuTTY (Windows):</strong> 免费且易于使用的串口监视器。</li><li class="BulletedList "><strong>screen (macOS/Linux):</strong> 终端应用程序，提供串口监视功能。</li><li class="BulletedList "><strong>Arduino IDE 串口监视器:</strong> 如果您使用 Arduino IDE 进行开发，可以直接使用内置的串口监视器。</li></ul>
-<p class="Paragraph "></p><h3 id="heading-7a1d01f06c3982d9a771816bd08764a9" class="Heading Heading--3 "><a class="Anchor" href="#heading-7a1d01f06c3982d9a771816bd08764a9" aria-label="Anchor">#</a><span class="SemanticString">关于监视器的选择</span></h3><p class="Paragraph "><code><strong>pyserial</strong></code><code>-miniterm -f direct</code> 是一个Putty的替代方案</p><p class="Paragraph "><code>pip install pyserial</code> 就可以安装，不过要设置一下相关的波特率，一般micropython也是115200</p><p class="Paragraph "></p><p class="Paragraph "></p><h3 id="heading-902d01f06c39834ba22301d89cb55bb1" class="Heading Heading--3 "><a class="Anchor" href="#heading-902d01f06c39834ba22301d89cb55bb1" aria-label="Anchor">#</a><span class="SemanticString">效果展示</span></h3><p class="Paragraph ">相对于原来的显示内容变多了😈 </p><div class="Image Image--Normal"><figure><img src="../../assets/images/b92405828e90531ac4b8cdf508e35c28d6d6184cfa75607291646103c4f25558.webp" alt="" loading="lazy" /></figure></div><div class="Image Image--Normal"><figure><img src="../../assets/images/b187bf1ba86d04d5cf257ec428b85b2e38d343bb38e33fe73c05fad31769a566.webp" alt="" loading="lazy" /></figure></div><p class="Paragraph "></p>
+    <p class="Paragraph " id="block-1cfd01f06c3982e5b4f701b1fa0fe4e9">在写(shui)论文的时候发现，在<code>ESP32</code>输出调试信息关键很少，没有说服力</p><div class="Image Image--Normal" id="block-825d01f06c3982bc97f281e507accede"><figure><img src="../../assets/images/d3a232514d4c4b9dd3dfe5a1d65a40fba342818d5f4bd43c21cef835cb1c2fd7.png" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-204d01f06c398337bef3019bd0cebf4f">于是在<code>boot.py </code>寻找相关的解决方法 （GPT）</p><h2 id="heading-62fd01f06c3982ebbc2b01b960484110" class="Heading Heading--2 "><a class="Anchor" href="#heading-62fd01f06c3982ebbc2b01b960484110" aria-label="Anchor">#</a><span class="SemanticString"><strong>启用 ESP32 MicroPython 调试信息</strong></span></h2><p class="Paragraph " id="block-cdcd01f06c3983e7b7c481cc0041cf34">您提供的代码片段展示了如何禁用 ESP32 MicroPython 的调试信息。要启用调试信息，您需要进行以下操作：</p><span id="block-1d6d01f06c3983c8b797817c83225384"></span><pre class="Code"><code class="language-python">import esp
+esp.osdebug(None)</code></pre><p class="Paragraph " id="block-2f6d01f06c39838ca7bd811e55d3e34d"><strong>2. (可选) 设置调试级别:</strong></p><p class="Paragraph " id="block-62ad01f06c3983bcb36301c8a003a9ef">您可以使用 <code>esp.osdebug()</code> 函数设置调试信息的级别。默认级别为 <code>0</code>，表示不输出任何调试信息。</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-4f6d01f06c398208ac7881a36ea14d0e"><code>esp.osdebug(None)</code>: 禁用调试信息 (与注释掉代码行相同)</li><li class="BulletedList " id="block-f53d01f06c39836385ee016ef9432f64"><code>esp.osdebug(0)</code>: 无调试信息 (默认)</li><li class="BulletedList " id="block-1bdd01f06c3983ef96ec01fb59dca4b0"><code>esp.osdebug(1)</code>: 错误信息</li><li class="BulletedList " id="block-472d01f06c3982ccafb70108526e04d1"><code>esp.osdebug(2)</code>: 错误信息和警告</li><li class="BulletedList " id="block-8e4d01f06c3982e7980a016f7761af24"><code>esp.osdebug(3)</code>: 错误信息、警告和调试信息</li></ul>
+<p class="Paragraph " id="block-c45d01f06c39831fbb6381d70c52c723">例如，要启用错误信息和警告，可以使用以下代码:</p><span id="block-a18d01f06c3983f79d2781e561515610"></span><pre class="Code"><code class="language-python">import esp
+esp.osdebug(2)</code></pre><h3 id="heading-540d01f06c3982fdbff001896c2a8d20" class="Heading Heading--3 "><a class="Anchor" href="#heading-540d01f06c3982fdbff001896c2a8d20" aria-label="Anchor">#</a><span class="SemanticString"><strong>查看 ESP32 MicroPython 调试信息</strong></span></h3><p class="Paragraph " id="block-ee8d01f06c39830abd930172b5f5701b">启用 ESP32 MicroPython 调试信息后，您可以通过以下步骤查看这些信息：</p><h3 id="heading-377d01f06c398354946a81edb234fbbc" class="Heading Heading--3 "><a class="Anchor" href="#heading-377d01f06c398354946a81edb234fbbc" aria-label="Anchor">#</a><span class="SemanticString"><strong>1. 连接串口</strong>:</span></h3><p class="Paragraph " id="block-343d01f06c3982bfa3e381ec9899764c">使用 USB 线将 ESP32 连接到您的电脑。 确保您已安装所需的 USB 驱动程序。</p><h3 id="heading-8f7d01f06c39825bbb70015be1cfa848" class="Heading Heading--3 "><a class="Anchor" href="#heading-8f7d01f06c39825bbb70015be1cfa848" aria-label="Anchor">#</a><span class="SemanticString"><strong>2. 确定串口</strong></span></h3><p class="Paragraph " id="block-3b7d01f06c398358850e81a907657b1f">:您需要确定 ESP32 连接到哪个串口。 在 Windows 上，您可以使用设备管理器查看可用串口。 在 macOS 或 Linux 上，您可以使用 <code>ls /dev/tty*</code> 命令列出可用串口。</p><h3 id="heading-342d01f06c3982109d1c81ff772a9f29" class="Heading Heading--3 "><a class="Anchor" href="#heading-342d01f06c3982109d1c81ff772a9f29" aria-label="Anchor">#</a><span class="SemanticString"><strong>3. 选择串口监视器</strong>:</span></h3><p class="Paragraph " id="block-4b8d01f06c3982a3be9381c096946e95">选择并打开一个串口监视器应用程序，例如：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-5ded01f06c398313b20e81e6e0002822"><strong>PuTTY (Windows):</strong> 免费且易于使用的串口监视器。</li><li class="BulletedList " id="block-479d01f06c398318b69601f81517a088"><strong>screen (macOS/Linux):</strong> 终端应用程序，提供串口监视功能。</li><li class="BulletedList " id="block-5a3d01f06c398293932581c01784284a"><strong>Arduino IDE 串口监视器:</strong> 如果您使用 Arduino IDE 进行开发，可以直接使用内置的串口监视器。</li></ul>
+<p class="Paragraph " id="block-b59d01f06c39824db54601f37f51ddc0"></p><h3 id="heading-7a1d01f06c3982d9a771816bd08764a9" class="Heading Heading--3 "><a class="Anchor" href="#heading-7a1d01f06c3982d9a771816bd08764a9" aria-label="Anchor">#</a><span class="SemanticString">关于监视器的选择</span></h3><p class="Paragraph " id="block-fc7d01f06c398231b10e013bbcfefa30"><code><strong>pyserial</strong></code><code>-miniterm -f direct</code> 是一个Putty的替代方案</p><p class="Paragraph " id="block-b40d01f06c398265af52017ca9ab69b2"><code>pip install pyserial</code> 就可以安装，不过要设置一下相关的波特率，一般micropython也是115200</p><p class="Paragraph " id="block-f05d01f06c3983b7b40881d9d6e2c85d"></p><p class="Paragraph " id="block-71dd01f06c3982a6b3ad01b5e084ba60"></p><h3 id="heading-902d01f06c39834ba22301d89cb55bb1" class="Heading Heading--3 "><a class="Anchor" href="#heading-902d01f06c39834ba22301d89cb55bb1" aria-label="Anchor">#</a><span class="SemanticString">效果展示</span></h3><p class="Paragraph " id="block-7dad01f06c39839fadb181277da415ad">相对于原来的显示内容变多了😈 </p><div class="Image Image--Normal" id="block-580d01f06c3983569c7381dbef791ce0"><figure><img src="../../assets/images/b92405828e90531ac4b8cdf508e35c28d6d6184cfa75607291646103c4f25558.webp" srcset="../../assets/images/b92405828e90531ac4b8cdf508e35c28d6d6184cfa75607291646103c4f25558-16d158ec6410-640.webp 640w, ../../assets/images/b92405828e90531ac4b8cdf508e35c28d6d6184cfa75607291646103c4f25558-16d158ec6410-1280.webp 1280w, ../../assets/images/b92405828e90531ac4b8cdf508e35c28d6d6184cfa75607291646103c4f25558.webp 2053w" sizes="(max-width: 840px) 94vw, 780px" width="2053" height="1988" decoding="async" alt="" loading="lazy" /></figure></div><div class="Image Image--Normal" id="block-b2ed01f06c398216aa05819f356d0945"><figure><img src="../../assets/images/b187bf1ba86d04d5cf257ec428b85b2e38d343bb38e33fe73c05fad31769a566.webp" srcset="../../assets/images/b187bf1ba86d04d5cf257ec428b85b2e38d343bb38e33fe73c05fad31769a566-16d158ec6410-640.webp 640w, ../../assets/images/b187bf1ba86d04d5cf257ec428b85b2e38d343bb38e33fe73c05fad31769a566-16d158ec6410-1280.webp 1280w, ../../assets/images/b187bf1ba86d04d5cf257ec428b85b2e38d343bb38e33fe73c05fad31769a566.webp 1841w" sizes="(max-width: 840px) 94vw, 780px" width="1841" height="2216" decoding="async" alt="" loading="lazy" /></figure></div><p class="Paragraph " id="block-efcd01f06c398394904501e0974747f2"></p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
   
-    <strong>同标签文章</strong>
-    
-      <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
-    
-      <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
-    
-  
-  
-    <a class="PostNav__Tag" href="..&#x2F;../tag/单片机.html">#单片机</a>
+    <button type="button" class="PostNav__More" popovertarget="post-related" aria-label="相关文章与标签" title="相关文章与标签" hidden>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <circle cx="4" cy="9" r="1.2"/><circle cx="9" cy="9" r="1.2"/><circle cx="14" cy="9" r="1.2"/>
+      </svg>
+    </button>
+    <div class="PostNav__Links" id="post-related">
+      
+        <strong>同标签文章</strong>
+        
+          <a href="..&#x2F;../tag&#x2F;单片机&#x2F;开源工具链学习.html">开源工具链学习 </a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-no_std-应用.html">开发 Rust no_std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;开发-rust-std-应用.html">开发 Rust std 应用</a>
+        
+          <a href="..&#x2F;../tag&#x2F;rust&#x2F;安装-esp32-rust-开发工具链-esp-rs.html">安装 ESP32 Rust 开发工具链 esp-rs</a>
+        
+      
+      
+        <a class="PostNav__Tag" href="..&#x2F;../tag/单片机.html">#单片机</a>
+      
+    </div>
   
 </nav>
 <script>
@@ -553,9 +561,22 @@ esp.osdebug(2)</code></pre><h3 id="heading-540d01f06c3982fdbff001896c2a8d20" cla
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -597,9 +618,10 @@ esp.osdebug(2)</code></pre><h3 id="heading-540d01f06c3982fdbff001896c2a8d20" cla
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

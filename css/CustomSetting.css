@@ -1,12 +1,30 @@
 @font-face {
   font-family: 'LXGW Neo ZhiSong';
-  src: url('../fonts/LXGWNeoZhiSong.ttf') format('truetype');
-  font-style: normal;
-  font-weight: 400;
+  src: url('../fonts/zh-16d158ec6410-3b2cbb15bd3fa766.woff2') format('woff2');
   font-display: swap;
+  unicode-range: U+20,U+44,U+4E,U+4F,U+65,U+69,U+6E,U+6F,U+72,U+74,U+76,U+4E66,U+4E8E,U+5173,U+6742,U+6761,U+7B7E,U+7EBF,U+9875,U+9879,U+9996;
+}
+@font-face {
+  font-family: 'LXGW Neo ZhiSong';
+  src: url('../fonts/zh-16d158ec6410-b8ae76b36ae091e0.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+21,U+22,U+23,U+24,U+25,U+26,U+27,U+28,U+29,U+2A,U+2B,U+2C,U+2D,U+2E,U+2F,U+30,U+31,U+32,U+33,U+34,U+35,U+36,U+37,U+38,U+39,U+3A,U+3B,U+3C,U+3D,U+3E,U+3F,U+40,U+41,U+42,U+43,U+45,U+46,U+47,U+48,U+49,U+4A,U+4B,U+4C,U+4D,U+50,U+51,U+52,U+53,U+54,U+55,U+56,U+57,U+58,U+59,U+5A,U+5B,U+5C,U+5D,U+5E,U+5F,U+60,U+61,U+62,U+63,U+64,U+66,U+67,U+68,U+6A,U+6B,U+6C,U+6D,U+70,U+71,U+73,U+75,U+77,U+78,U+79,U+7A,U+7B,U+7C,U+7D,U+7E,U+A9,U+B7,U+2013,U+2014,U+201C,U+201D,U+2197,U+3001,U+3002,U+4E00,U+4E09,U+4E0A,U+4E0B,U+4E0D,U+4E0E,U+4E24,U+4E2A,U+4E2D,U+4E3A,U+4E3B,U+4E48,U+4E5F,U+4E60,U+4E86,U+4E8B,U+4E9B,U+4EA4,U+4EAB,U+4EC5,U+4ECB,U+4EE3,U+4EE4,U+4EE5,U+4EF6,U+4EFD,U+4F0F,U+4F18,U+4F1A,U+4F46,U+4F4D,U+4F53,U+4F55,U+4F5C,U+4F60,U+4F7F,U+4F8B,U+4F9B,U+4F9D,U+4FE1,U+5019,U+505A,U+50A8,U+5148,U+5149,U+514D,U+5165,U+5168,U+5171,U+5176,U+5177,U+5178,U+5185,U+518C,U+518D,U+5199,U+51B3,U+51C6,U+51FA,U+5206,U+521A,U+5230,U+5236,U+523B,U+524D,U+526F,U+529B,U+529F,U+52A0,U+52A8,U+52A9,U+52FE,U+534A,U+5355,U+5357,U+5361,U+538B,U+539F,U+53C2,U+53CA,U+53CC,U+53D1,U+53D6,U+53D8,U+53E3,U+53E5,U+53EF,U+53F7,U+5408,U+540C,U+540D,U+540E,U+5411,U+5426,U+542F,U+547D,U+548C,U+5492,U+54EA,U+5668,U+56DB,U+56FE,U+5728,U+5730,U+5750,U+5757,U+57FA,U+5883,U+5899,U+5904,U+590D,U+5916,U+591F,U+5929,U+592A,U+5934,U+597D,U+5982,U+59CB,U+5B50,U+5B57,U+5B58,U+5B66,U+5B83,U+5B89,U+5B9A,U+5B9E,U+5BB9,U+5BF9,U+5BFB,U+5C06,U+5C11,U+5C31,U+5C3E,U+5C42,U+5C55,U+5D4C,U+5DE5,U+5DF1,U+5E0C,U+5E2E,U+5E38,U+5E76,U+5E8F,U+5E93,U+5E94,U+5EA6,U+5EFA,U+5F00,U+5F0F,U+5F15,U+5F53,U+5F55,U+5F62,U+5F88,U+5F97,U+5FAE,U+5FC3,U+600E,U+601D,U+6027,U+606F,U+60A8,U+60C5,U+60F3,U+610F,U+611F,U+6162,U+6210,U+622A,U+6240,U+624B,U+6251,U+626B,U+627E,U+6280,U+62A5,U+62D3,U+62E9,U+6301,U+6307,U+6309,U+632F,U+6362,U+636E,U+63A5,U+63A7,U+63CF,U+63D0,U+64CD,U+652F,U+6539,U+653E,U+6548,U+6570,U+6574,U+6587,U+65A9,U+65B0,U+65B9,U+65E0,U+65F6,U+6613,U+662F,U+666F,U+66F4,U+6700,U+6709,U+670D,U+671B,U+671F,U+672C,U+672F,U+673A,U+6765,U+677F,U+6781,U+6784,U+679C,U+67E5,U+6807,U+6837,U+6838,U+6839,U+6848,U+6865,U+6881,U+68C0,U+6A21,U+6B21,U+6B63,U+6B65,U+6BB5,U+6BCF,U+6BD4,U+6C14,U+6CA1,U+6CD5,U+6CE2,U+6CE8,U+6D3B,U+6D41,U+6D4B,U+6DA6,U+6DF1,U+6E90,U+706B,U+7075,U+70B9,U+70ED,U+7136,U+7247,U+72EC,U+732E,U+7387,U+73AF,U+73B0,U+7406,U+751A,U+751F,U+7528,U+7531,U+7535,U+754C,U+7565,U+7684,U+76EE,U+76F4,U+76F8,U+770B,U+7801,U+786C,U+786E,U+793A,U+7981,U+79BB,U+79CD,U+79FB,U+7A0B,U+7A81,U+7ACB,U+7AE0,U+7B2C,U+7B56,U+7B80,U+7BC7,U+7C7B,U+7CFB,U+7D22,U+7EC4,U+7EC6,U+7ECD,U+7ECF,U+7ED1,U+7ED3,U+7ED9,U+7EDC,U+7EDF,U+7EED,U+7F16,U+7F18,U+7F51,U+7F6E,U+7F72,U+8003,U+8005,U+800C,U+80FD,U+81EA,U+81F3,U+822C,U+8272,U+884C,U+8868,U+88C5,U+8981,U+89C1,U+89E3,U+8A00,U+8BA1,U+8BB0,U+8BBA,U+8BC1,U+8BCD,U+8BD1,U+8BD5,U+8BE6,U+8BED,U+8BF4,U+8BF7,U+8BFB,U+8C03,U+8C10,U+8D28,U+8D56,U+8D85,U+8DE8,U+8DEF,U+8F6F,U+8F7B,U+8F7D,U+8F83,U+8F93,U+8FB9,U+8FBE,U+8FC7,U+8FD0,U+8FD1,U+8FD8,U+8FD9,U+8FDB,U+8FDE,U+8FF0,U+9001,U+9002,U+9006,U+9009,U+901A,U+9047,U+907F,U+90E8,U+90FD,U+914D,U+9192,U+91CD,U+91CF,U+9489,U+949F,U+94C1,U+94FE,U+9519,U+952E,U+95ED,U+95EE,U+9632,U+968F,U+9694,U+96C6,U+9700,U+9762,U+987A,U+9891,U+9898,U+9A8C,U+9AD8,U+FF08,U+FF09,U+FF0C,U+FF1A,U+FF1B,U+FF1F;
+}
+@font-face {
+  font-family: 'LXGW Neo ZhiSong';
+  src: url('../fonts/zh-16d158ec6410-185e1495d79b9318.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+A0,U+2019,U+2190,U+4EBA,U+4ED6,U+516C,U+52FF,U+5339,U+533F,U+56DE,U+586B,U+5F52,U+6211,U+6216,U+6863,U+7559,U+767B,U+79C1,U+8BC4,U+8FD4;
+}
+@font-face {
+  font-family: 'LXGW Neo ZhiSong';
+  src: url('../fonts/zh-16d158ec6410-e0961bbfc75411b8.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+B0,U+B5,U+106,U+2601,U+3000,U+4E13,U+4E32,U+4E3E,U+4E45,U+4E49,U+4E4B,U+4E8C,U+4E92,U+4EA7,U+4EC0,U+4ECD,U+4ECE,U+4EFF,U+4F20,U+4F30,U+4F38,U+4F4F,U+4FA7,U+4FDD,U+4FEE,U+503C,U+50CF,U+5143,U+51B2,U+51B5,U+51ED,U+51FD,U+520A,U+5217,U+5219,U+5224,U+5229,U+522B,U+52B1,U+5316,U+533A,U+5347,U+534F,U+535A,U+5360,U+5373,U+5374,U+53BB,U+53C8,U+53CD,U+53D7,U+53E0,U+53E6,U+53EA,U+5404,U+5417,U+5468,U+56E0,U+56ED,U+56FA,U+573A,U+578B,U+57DF,U+589E,U+58F0,U+5907,U+591A,U+5931,U+5939,U+5BA2,U+5BBD,U+5BC4,U+5BC6,U+5BFC,U+5C01,U+5C0F,U+5C5E,U+5CF0,U+5DEE,U+5E26,U+5E55,U+5E95,U+5EA7,U+5EF6,U+5F02,U+5F71,U+5F84,U+5FAA,U+5FC5,U+5FD7,U+603B,U+61C2,U+624D,U+6258,U+6267,U+628A,U+6298,U+62A4,U+62FF,U+633D,U+6392,U+63A8,U+63D2,U+641C,U+6478,U+64AD,U+6536,U+65AD,U+65E2,U+65E5,U+663E,U+6682,U+66FF,U+6743,U+6790,U+67B6,U+683C,U+6846,U+6A2A,U+6B64,U+6B7B,U+6BCD,U+6C42,U+6C60,U+6CBF,U+6DF7,U+6DFB,U+6E05,U+6FC0,U+70E7,U+7167,U+7248,U+7279,U+74E6,U+753B,U+76CA,U+76D1,U+7701,U+771F,U+7740,U+77E5,U+77ED,U+7840,U+78C1,U+79C0,U+79F0,U+7A33,U+7A7A,U+7AD9,U+7AEF,U+7B26,U+7B49,U+7B54,U+7B97,U+7BA1,U+7BAD,U+7D20,U+7EA7,U+7EB8,U+7EB9,U+7EC8,U+7ED5,U+7EF4,U+7F13,U+7F3A,U+7FFB,U+8054,U+80CC,U+8109,U+811A,U+81C2,U+8282,U+82AF,U+82F1,U+83B7,U+843D,U+8651,U+8865,U+88AB,U+89C4,U+89C6,U+89D2,U+89E6,U+8BA4,U+8BA9,U+8BAE,U+8BBE,U+8BC6,U+8BDD,U+8BEF,U+8C01,U+8C61,U+8D1F,U+8D70,U+8D77,U+8DD1,U+8DDF,U+8DF3,U+8F6C,U+8F74,U+8F85,U+8F91,U+8FA8,U+8FDC,U+903B,U+904D,U+9053,U+906E,U+91C7,U+91CC,U+9576,U+957F,U+95E8,U+95F4,U+9605,U+9636,U+963B,U+9645,U+964C,U+964D,U+9650,U+96BE,U+96F6,U+975E,U+97F3,U+9897,U+98CE,U+9971,U+9988,U+9A71,U+9AA4,U+9F50,U+FF01,U+FF5C;
 }
 
 html {
+  --font-song: 'LXGW Neo ZhiSong', 'Noto Serif CJK SC', 'Songti SC', serif;
   --surface-bg: #fbfaf7;
   --surface-elevated: rgba(255, 255, 255, 0.82);
   --surface-hover: rgba(55, 53, 47, 0.06);
@@ -147,11 +165,6 @@ body {
   font-size: 16px !important;
   background: var(--surface-bg) !important;
   color: var(--text-strong);
-  transition: background-color 0.25s ease, color 0.25s ease;
-}
-
-a {
-  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .Header__Title {
@@ -544,6 +557,10 @@ a {
   padding-bottom: 2px;
 }
 
+.BarPage, .BarPage :is(.Comments, .TableOfContents) {
+  font-family: var(--font-song);
+}
+
 /* Shared journal navigation */
 .Navbar {
   position: fixed;
@@ -552,7 +569,7 @@ a {
   color: var(--text-strong);
   background: var(--surface-bg);
   border-bottom: 1px solid var(--border-subtle);
-  font: 500 14px/1.4 system-ui, sans-serif;
+  font: 500 14px/1.4 var(--font-song);
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .Navbar {
@@ -1373,14 +1390,14 @@ html[data-theme="dark"] .Header__Cover > img {
   }
 }
 
-a.RichLink {
+.PageRoot :is(a.RichLink, a.Mention):any-link {
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 0.2em;
   overflow-wrap: anywhere;
 }
 
-a.RichLink:is(:hover, :focus-visible) {
+.PageRoot :is(a.RichLink, a.Mention):is(:hover, :focus-visible) {
   text-decoration-thickness: 2px;
 }
 
@@ -1450,10 +1467,18 @@ a.RichLink:is(:hover, :focus-visible) {
 }
 .PostHead h1 {
   color: var(--text-strong);
-  font: 750 clamp(28px, 3vw, 40px)/1.28 system-ui, sans-serif;
+  font: 500 clamp(28px, 3vw, 40px)/1.28 var(--font-song);
   letter-spacing: -.025em;
   overflow-wrap: anywhere;
   margin: 0;
+}
+.Heading .SemanticString {
+  font-family: var(--font-song);
+  font-weight: 500;
+}
+/* Neo ZhiSong ships only Regular. Add a light stroke for medium titles. */
+.HomeEntry h3, .Entry h4, .PostHead h1, .Heading .SemanticString {
+  -webkit-text-stroke: .018em currentColor;
 }
 .PostHead h1 img { width: 1em; height: 1em; object-fit: contain; vertical-align: -.12em; }
 .PostHead .PostHead__Meta { margin-top: 12px; gap: 8px; }
@@ -1544,6 +1569,8 @@ body:has(.MermaidViewer[open]) { overflow: hidden; }
 }
 
 .PageRoot .Image figure > img { cursor: zoom-in; }
+.PageRoot .Image img[width][height] { height: auto; }
+.PageRoot [id^="block-"] { scroll-margin-top: 5rem; }
 html:has(.ImageViewer[open]) { overflow: hidden; }
 .ImageViewer {
   width: 100%;
@@ -1869,70 +1896,105 @@ html[data-theme="dark"] .Circuit img,
 .PowerInfo { margin-top: 12px; color: var(--text-muted); font-size: 14px; }
 
 .PostNav {
-  box-sizing: border-box;
   width: min(87.5%, 778px);
   margin: 32px auto;
-  padding: 8px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  background: var(--surface-bg);
-  box-shadow: 0 4px 18px rgb(0 0 0 / 4%);
-  font: 14px/1.5 system-ui, sans-serif;
+  color: var(--text-muted);
+  font: 14px/1.55 var(--font-song);
   overflow-wrap: anywhere;
 }
-.PostNav a, .PostNav strong, .PostNav button {
+.PostNav a, .PostNav button:not([hidden]) {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  color: var(--text-muted);
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  color: inherit;
   text-decoration: none;
 }
-.PostNav .PostNav__Back {
-  color: var(--text-strong);
-  font-weight: 600;
-}
-.PostNav__Back::before, .PostNav__Tag::after, .PostNav button::before {
-  color: var(--accent);
-  font: 18px/1 system-ui, sans-serif;
-}
-.PostNav__Back::before { content: "←"; }
-.PostNav__Tag::after { content: "→"; margin-left: auto; }
-.PostNav strong { font-size: 12px; padding-bottom: 2px; }
-.PostNav__Jump {
-  display: flex;
-  background: var(--accent-soft);
-  border-radius: 8px;
-  margin: 4px 0;
-}
 .PostNav button {
-  flex: 1;
   justify-content: center;
-  font: inherit;
-  color: var(--accent);
+  width: 36px;
+  height: 36px;
+  border: 0;
   background: transparent;
-  border: none;
   cursor: pointer;
 }
-.PostNav [data-edge="top"]::before { content: "↑"; }
-.PostNav [data-edge="bottom"]::before { content: "↓"; }
-.PostNav :is(a, button):is(:hover, :focus-visible) {
+.PostNav .PostNav__Back { width: fit-content; font-size: 13px; }
+.PostNav__Jump { display: flex; align-items: center; }
+.PostNav__Back::before, .PostNav__Jump button::before, .PostNav__Tag::after {
+  content: "";
+  flex: 0 0 16px;
+  height: 16px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 10h14m-8-6-6 6 6 6' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.PostNav [data-edge="top"]::before { transform: rotate(90deg); }
+.PostNav [data-edge="bottom"]::before { transform: rotate(-90deg); }
+.PostNav__Links {
+  font: inherit;
+  color: inherit;
+  padding-top: 8px;
+}
+.PostNav__Links strong {
+  display: block;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: .08em;
+}
+.PostNav__Links a { color: var(--text-strong); }
+.PostNav__Links .PostNav__Tag { color: var(--accent); font-size: 13px; }
+.PostNav__Links strong ~ .PostNav__Tag {
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  margin-top: 6px;
+  padding-top: 10px;
+}
+.PostNav__Tag::after { margin-left: auto; transform: rotate(135deg); }
+.PostNav :is(a, button):is(:hover, :focus-visible),
+.PostNav__More:has(+ :popover-open) {
   color: var(--accent);
-  background: var(--surface-hover);
+  background: var(--accent-soft);
+}
+.PostNav :is(a, button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 @media (min-width: 1320px) {
   .PostNav {
     position: fixed;
-    bottom: 28px;
+    bottom: 24px;
     left: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     margin: 0;
-    width: min(204px, 100vw - 1140px);
+    width: 192px;
     max-height: calc(100dvh - 128px);
     overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .PostNav__Jump::before {
+    content: "";
+    height: 13px;
+    margin-inline: 5px;
+    border-left: 1px solid var(--border-subtle);
+  }
+  .PostNav__Links { width: 100%; }
+  .PostNav__Links[popover] {
+    inset: auto auto 68px 24px;
+    margin: 0;
+    width: min(224px, 100vw - 1120px);
+    max-height: calc(100dvh - 164px);
+    padding: 10px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    background: var(--surface-bg);
+    box-shadow: var(--shadow-soft);
   }
 }
 @media (width < 1320px) {
+  .PostNav { border-top: 1px solid var(--border-subtle); padding-top: 16px; }
   .PostNav__Jump {
     position: fixed;
     left: 8px;
@@ -1941,9 +2003,9 @@ html[data-theme="dark"] .Circuit img,
     flex-direction: column;
     background: var(--surface-bg);
     border: 1px solid var(--border-subtle);
+    border-radius: 12px;
   }
-  .PostNav button { width: 40px; height: 40px; flex: none; }
-  .PostNav__Jump span { display: none; }
+  .PostNav button { width: 40px; height: 40px; }
 }
 
 .ParentLink {

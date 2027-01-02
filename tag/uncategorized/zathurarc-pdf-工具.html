@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -510,20 +507,19 @@
 </header>
 
   <main class="PageRoot">
-    <p class="Paragraph ">Tab</p><p class="Paragraph ">F</p><p class="Paragraph ">list mark</p><p class="Paragraph ">m 标记位置</p><p class="Paragraph ">O</p><p class="Paragraph ">^m</p><p class="Paragraph ">^n </p><p class="Paragraph "></p><ul class="BulletedListWrapper">
-<li class="BulletedList "><code>t/^f/^b/y</code> 一页</li><li class="BulletedList "><code>^t/^d/^u/^y</code> 半页</li><li class="BulletedList "><code>gg/G/nG</code> 开头/结尾/n页</li><li class="BulletedList "><code>^o/^i</code> move backward/forward through the jump list</li><li class="BulletedList "><code>a/d/s</code> best-fit/dual-page/width-mode</li><li class="BulletedList "><code>o/O</code> open document</li><li class="BulletedList "><code>f</code> follow links</li><li class="BulletedList "><code>r</code> rotate</li><li class="BulletedList "><code>^r</code> 反色，护眼</li><li class="BulletedList "><code>R</code> reload</li><li class="BulletedList "><code>Tab</code> show index</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
-<li class="BulletedList "><code>l/L</code> expand entry/all</li><li class="BulletedList "><code>h/H</code> collapse entry/all</li></ul>
+    <p class="Paragraph " id="block-3e2d01f06c3982cabbe081dc3afe6b1a">Tab</p><p class="Paragraph " id="block-f6ad01f06c39832898fd8134bcdca5df">F</p><p class="Paragraph " id="block-444d01f06c398203a253018fa9206e05">list mark</p><p class="Paragraph " id="block-2f0d01f06c39824cad56013580fd1ac7">m 标记位置</p><p class="Paragraph " id="block-c10d01f06c3983a984d78140034c1720">O</p><p class="Paragraph " id="block-cc8d01f06c3982ae9473013bf416d2a8">^m</p><p class="Paragraph " id="block-c98d01f06c3983aca5e5016b5778ac06">^n </p><p class="Paragraph " id="block-c03d01f06c3983c9934401037abcba3c"></p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-093d01f06c398379857e81c550234743"><code>t/^f/^b/y</code> 一页</li><li class="BulletedList " id="block-787d01f06c398388b5b381f336767554"><code>^t/^d/^u/^y</code> 半页</li><li class="BulletedList " id="block-85cd01f06c3982b5a37081433de4fc7d"><code>gg/G/nG</code> 开头/结尾/n页</li><li class="BulletedList " id="block-180d01f06c3983a6b4c7817c3e800708"><code>^o/^i</code> move backward/forward through the jump list</li><li class="BulletedList " id="block-dc5d01f06c398269901281144629bca9"><code>a/d/s</code> best-fit/dual-page/width-mode</li><li class="BulletedList " id="block-042d01f06c3982948d8601c7baec6944"><code>o/O</code> open document</li><li class="BulletedList " id="block-608d01f06c3983dcb6b201ad03989135"><code>f</code> follow links</li><li class="BulletedList " id="block-012d01f06c39830c85ec01a1028b3f83"><code>r</code> rotate</li><li class="BulletedList " id="block-00ed01f06c3983b393748167cbe1c1db"><code>^r</code> 反色，护眼</li><li class="BulletedList " id="block-36ed01f06c398373a55581e9ca02c615"><code>R</code> reload</li><li class="BulletedList " id="block-230d01f06c3982e4a0c681e364d4f11c"><code>Tab</code> show index</li><div style="margin-left: 20px;"><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-be6d01f06c39830fa1778116344cac0d"><code>l/L</code> expand entry/all</li><li class="BulletedList " id="block-b12d01f06c3982a3a298815b08c025e5"><code>h/H</code> collapse entry/all</li></ul>
 </div>
-<li class="BulletedList "><code>ma</code> 标记a位置（用过vim的都知道的。。）</li><li class="BulletedList "><code>&#39;a</code> 跳转到标记a位置</li><li class="BulletedList "><code>:bmark</code> xxx 创建书签</li><li class="BulletedList "><code>:bdelete</code> 删除书签</li><li class="BulletedList "><code>:blist</code> 列出书签</li><li class="BulletedList ">`:info</li></ul>
+<li class="BulletedList " id="block-663d01f06c39837eb80901de7395c314"><code>ma</code> 标记a位置（用过vim的都知道的。。）</li><li class="BulletedList " id="block-9d3d01f06c3982ed96b50115e174e519"><code>&#39;a</code> 跳转到标记a位置</li><li class="BulletedList " id="block-b28d01f06c39837fbf88816fb6809b80"><code>:bmark</code> xxx 创建书签</li><li class="BulletedList " id="block-138d01f06c398322ab238133a705e043"><code>:bdelete</code> 删除书签</li><li class="BulletedList " id="block-194d01f06c3982368c8d81cf20ca0893"><code>:blist</code> 列出书签</li><li class="BulletedList " id="block-456d01f06c39836dbde001b43dc177e9">`:info</li></ul>
 
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
-  
   
 </nav>
 <script>
@@ -537,9 +533,22 @@
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -581,9 +590,10 @@
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -511,28 +508,29 @@
       <time datetime="2025-02-20T17:31:00+08:00">2025-02-20</time>
     
     
-      <a href="..&#x2F;../tag/wiki.html" class="ArticleItem__Tag tag tag-default">wiki</a>
+      
+        <span class="ArticleItem__Tag tag tag-default">wiki</span>
+      
     
   </div>
   
 </header>
 
   <main class="PageRoot">
-    <h1 id="heading-c8dd01f06c39834db83d01311c3916f8" class="Heading Heading--1 "><a class="Anchor" href="#heading-c8dd01f06c39834db83d01311c3916f8" aria-label="Anchor">#</a><span class="SemanticString">搜索文件与文件夹</span></h1><p class="Paragraph ">现已支持原生文件搜索！按 <code>Ctrl</code> 或 <code>⌘ + K</code> 来打开搜索界面，按 <code>ESC</code> 来关闭。</p><div class="Image Image--Normal"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fsearch-for-files-and-folders.d3727f17.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><h2 id="heading-40ad01f06c3982ccb91601213aba1b1d" class="Heading Heading--2 "><a class="Anchor" href="#heading-40ad01f06c3982ccb91601213aba1b1d" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/features/search-for-files-and-folders#%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A1%B9" target="_blank" rel="noopener noreferrer">注意事项</a></span></h2><ul class="BulletedListWrapper">
-<li class="BulletedList ">这个功能不太好用，因为微软的搜索 API 很烂。</li><li class="BulletedList ">对 CJK 字符的搜索极为受限。</li></ul>
-<h2 id="heading-4b3d01f06c398372adac01d9e30ea1f0" class="Heading Heading--2 "><a class="Anchor" href="#heading-4b3d01f06c398372adac01d9e30ea1f0" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/features/search-for-files-and-folders#%E5%AE%89%E5%85%A8%E8%80%83%E8%99%91" target="_blank" rel="noopener noreferrer">安全考虑</a></span></h2><p class="Paragraph ">除了上面的注意事项：</p><ul class="BulletedListWrapper">
-<li class="BulletedList "><strong>你的私密文件夹中的内容将包含在搜索结果中</strong></li><li class="BulletedList ">这意味着你的 <strong>文件名和路径</strong>（无论是否在私密文件夹中）将被展示。</li><li class="BulletedList ">其他人仍然需要输入密码以访问你的私密文件夹。</li></ul>
-<p class="Paragraph ">🗣</p><p class="Paragraph ">详情请参考 <a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/295" target="_blank" rel="noopener noreferrer">Supporting search for all versions of OneDrive #295</a></p><p class="Paragraph "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/features/hosting-images-directly" target="_blank" rel="noopener noreferrer">托管文件与图片</a></p><p class="Paragraph "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/features/load-video-subtitles" target="_blank" rel="noopener noreferrer">添加视频字幕</a></p><p class="Paragraph ">On This Page</p><ul class="BulletedListWrapper">
-<li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/features/search-for-files-and-folders#%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A1%B9" target="_blank" rel="noopener noreferrer">注意事项</a></li><li class="BulletedList "><a class="RichLink" href="https://ovi.swo.moe/zh/docs/features/search-for-files-and-folders#%E5%AE%89%E5%85%A8%E8%80%83%E8%99%91" target="_blank" rel="noopener noreferrer">安全考虑</a></li></ul>
-<p class="Paragraph "><a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index-docs/blob/main/src/pages/docs/features/search-for-files-and-folders.zh.mdx" target="_blank" rel="noopener noreferrer">前往 GitHub 编辑此页</a></p>
+    <h1 id="heading-c8dd01f06c39834db83d01311c3916f8" class="Heading Heading--1 "><a class="Anchor" href="#heading-c8dd01f06c39834db83d01311c3916f8" aria-label="Anchor">#</a><span class="SemanticString">搜索文件与文件夹</span></h1><p class="Paragraph " id="block-c0ad01f06c3982fa8b3601d31904371b">现已支持原生文件搜索！按 <code>Ctrl</code> 或 <code>⌘ + K</code> 来打开搜索界面，按 <code>ESC</code> 来关闭。</p><div class="Image Image--Normal" id="block-3d7d01f06c3982bfaaec01671c04b72b"><figure><img src="https://ovi.swo.moe/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Fsearch-for-files-and-folders.d3727f17.png&w=3840&q=75" alt="" loading="lazy" /></figure></div><h2 id="heading-40ad01f06c3982ccb91601213aba1b1d" class="Heading Heading--2 "><a class="Anchor" href="#heading-40ad01f06c3982ccb91601213aba1b1d" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/features/search-for-files-and-folders#%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A1%B9" target="_blank" rel="noopener noreferrer">注意事项</a></span></h2><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-ba4d01f06c39839b93a081f28a082b63">这个功能不太好用，因为微软的搜索 API 很烂。</li><li class="BulletedList " id="block-d7fd01f06c398253989881c494ef3495">对 CJK 字符的搜索极为受限。</li></ul>
+<h2 id="heading-4b3d01f06c398372adac01d9e30ea1f0" class="Heading Heading--2 "><a class="Anchor" href="#heading-4b3d01f06c398372adac01d9e30ea1f0" aria-label="Anchor">#</a><span class="SemanticString"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/features/search-for-files-and-folders#%E5%AE%89%E5%85%A8%E8%80%83%E8%99%91" target="_blank" rel="noopener noreferrer">安全考虑</a></span></h2><p class="Paragraph " id="block-217d01f06c3982e6a6d381ec99b5e079">除了上面的注意事项：</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-06bd01f06c3982479b668145cc006125"><strong>你的私密文件夹中的内容将包含在搜索结果中</strong></li><li class="BulletedList " id="block-48cd01f06c3982ad94ce014edf7ed39c">这意味着你的 <strong>文件名和路径</strong>（无论是否在私密文件夹中）将被展示。</li><li class="BulletedList " id="block-3ded01f06c398261a01f01c55c9d7f4a">其他人仍然需要输入密码以访问你的私密文件夹。</li></ul>
+<p class="Paragraph " id="block-38cd01f06c3982b3bb5c81ee5cb071ce">🗣</p><p class="Paragraph " id="block-e8dd01f06c3982e28c0401839be85a11">详情请参考 <a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index/discussions/295" target="_blank" rel="noopener noreferrer">Supporting search for all versions of OneDrive #295</a></p><p class="Paragraph " id="block-c2cd01f06c3982e6a08f813037005728"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/features/hosting-images-directly" target="_blank" rel="noopener noreferrer">托管文件与图片</a></p><p class="Paragraph " id="block-2ccd01f06c39827e816d8149b3afacd0"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/features/load-video-subtitles" target="_blank" rel="noopener noreferrer">添加视频字幕</a></p><p class="Paragraph " id="block-547d01f06c398308b97281a68af75e42">On This Page</p><ul class="BulletedListWrapper">
+<li class="BulletedList " id="block-2f6d01f06c3983098306015511e07b35"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/features/search-for-files-and-folders#%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A1%B9" target="_blank" rel="noopener noreferrer">注意事项</a></li><li class="BulletedList " id="block-1a1d01f06c3982f19c5a017377a40f98"><a class="RichLink" href="https://ovi.swo.moe/zh/docs/features/search-for-files-and-folders#%E5%AE%89%E5%85%A8%E8%80%83%E8%99%91" target="_blank" rel="noopener noreferrer">安全考虑</a></li></ul>
+<p class="Paragraph " id="block-d64d01f06c3982f1bbf58183ec7d9f24"><a class="RichLink" href="https://github.com/spencerwooo/onedrive-vercel-index-docs/blob/main/src/pages/docs/features/search-for-files-and-folders.zh.mdx" target="_blank" rel="noopener noreferrer">前往 GitHub 编辑此页</a></p>
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
-  
   
 </nav>
 <script>
@@ -546,9 +544,22 @@
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -590,9 +601,10 @@
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 

@@ -15,8 +15,8 @@
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
 <link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
-<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
-<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css?v=postnav4">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css?v=zhisong3">
 <link rel="stylesheet" href="..&#x2F;../assets/music.css">
 <!-- Favicon -->
 
@@ -114,24 +114,25 @@
     }
     applyStyle(style, false);
 
-    function syncThemeLinks(theme) {
-      document.querySelectorAll("a[href]").forEach(function (link) {
-        var href = link.getAttribute("href");
-        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
-          return;
+    // Carry preferences at navigation time without touching every link on every switch.
+    function prepareLink(event) {
+      const link = event.target.closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || href.startsWith("#") || link.hasAttribute("download")) return;
+      try {
+        const url = new URL(href, document.baseURI);
+        if (!url.pathname.endsWith(".html") || url.protocol !== location.protocol || url.host !== location.host) return;
+        if (location.protocol === "file:" || location.search.includes("theme=") || url.searchParams.has("theme")) {
+          url.searchParams.set("theme", root.dataset.theme);
         }
-
-        try {
-          var url = new URL(href, document.baseURI);
-          if (!url.pathname.endsWith(".html")) return;
-          if (url.protocol !== location.protocol || url.host !== location.host) return;
-          url.searchParams.set("theme", theme);
-          if (location.protocol === "file:" || location.search.includes("style=")) {
-            url.searchParams.set("style", root.dataset.style);
-          }
-          link.setAttribute("href", url.pathname + url.search + url.hash);
-        } catch (_) {}
-      });
+        if (location.protocol === "file:" || location.search.includes("style=") || url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+        }
+        if (url.href !== link.href) link.href = url.href;
+      } catch (_) {}
+    }
+    for (const type of ["click", "auxclick", "contextmenu"]) {
+      document.addEventListener(type, prepareLink, true);
     }
 
     function getResolvedTheme() {
@@ -157,13 +158,14 @@
     }
 
     function applyTheme(theme, shouldPersist) {
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.style.colorScheme = theme;
-
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      if (root.dataset.theme !== theme) {
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
       }
+      requestAnimationFrame(() => {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.content = getComputedStyle(root).getPropertyValue("--surface-bg").trim();
+      });
 
       if (shouldPersist) {
         persistTheme(theme);
@@ -176,7 +178,6 @@
       }
 
       syncThemeControls(theme);
-      syncThemeLinks(theme);
       document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
     }
 
@@ -193,11 +194,7 @@
       if (styleButton) styleButton.addEventListener("click", () => {
         applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
         applyTheme(root.dataset.theme, false);
-        window.dispatchEvent(new Event("resize"));
       });
-      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
-        syncThemeLinks(root.dataset.theme);
-      }
       document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
         button.addEventListener("click", function () {
           window.__toggleTheme();
@@ -282,7 +279,7 @@
   <link rel="stylesheet" href="..&#x2F;../css/comments.css">
 </head>
 
-<body>
+<body class="BarPage">
   <nav class="Navbar" aria-label="主导航">
   <div class="Navbar__Inner">
     <a class="Navbar__Home" href="..&#x2F;../index.html">
@@ -498,7 +495,7 @@
   
   
   <div class="PostHead__Cover">
-    <img src="../../assets/images/68464a280cb4bf5a1567f4c42a6722c5f192c3f8838c08375198b2eaa3b7d327.jpg" alt="" onerror="this.parentElement.remove()">
+    <img src="../../assets/images/68464a280cb4bf5a1567f4c42a6722c5f192c3f8838c08375198b2eaa3b7d327.jpg" srcset="../../assets/images/68464a280cb4bf5a1567f4c42a6722c5f192c3f8838c08375198b2eaa3b7d327-16d158ec6410-640.webp 640w, ../../assets/images/68464a280cb4bf5a1567f4c42a6722c5f192c3f8838c08375198b2eaa3b7d327-16d158ec6410-1280.webp 1280w, ../../assets/images/68464a280cb4bf5a1567f4c42a6722c5f192c3f8838c08375198b2eaa3b7d327.jpg 9600w" sizes="(max-width: 840px) 94vw, 780px" width="9600" height="5400" decoding="async" alt="" onerror="this.parentElement.remove()">
   </div>
   
   <h1>
@@ -520,7 +517,7 @@
 </header>
 
   <main class="PageRoot">
-    <p class="Paragraph "></p><p class="Paragraph "><span class="SemanticString__Fragment--BgRed">这个</span><strong>是我</strong>的个人booktag</p><div class="Divider"></div><p class="Paragraph "><span class="equation-inline">\TeX</span></p><h3 id="heading-d21d01f06c3982be924681c08c55e382" class="Heading Heading--3 "><a class="Anchor" href="#heading-d21d01f06c3982be924681c08c55e382" aria-label="Anchor">#</a><span class="SemanticString"><span class="SemanticString__Fragment--ColorBlue"><strong>Note</strong></span> and <span class="SemanticString__Fragment--ColorOrange"><strong>info</strong></span></span></h3><div class="ColumnList"><div class="Column" style="flex: 0.3333333333333333; width: 33.33333333333333%; min-width: 0;"><div class="Bookmark"><a href="http://playlistmachinery.com/index.html" target="_blank" rel="noopener noreferrer">
+    <p class="Paragraph " id="block-14fd01f06c398243969f81ef8784d146"></p><p class="Paragraph " id="block-0d2d01f06c3983e8997b81cc422b2ccb"><span class="SemanticString__Fragment--BgRed">这个</span><strong>是我</strong>的个人booktag</p><div class="Divider" id="block-4c8d01f06c3983af9db0816e971831c9"></div><p class="Paragraph " id="block-61ed01f06c39837ab9b701f729401535"><span class="equation-inline">\TeX</span></p><h3 id="heading-d21d01f06c3982be924681c08c55e382" class="Heading Heading--3 "><a class="Anchor" href="#heading-d21d01f06c3982be924681c08c55e382" aria-label="Anchor">#</a><span class="SemanticString"><span class="SemanticString__Fragment--ColorBlue"><strong>Note</strong></span> and <span class="SemanticString__Fragment--ColorOrange"><strong>info</strong></span></span></h3><div class="ColumnList" id="block-997d01f06c398307a13481fff7287d33"><div class="Column" style="flex: 0.3333333333333333; width: 33.33333333333333%; min-width: 0;" id="block-aafd01f06c3983019e0201c83dc9d61a"><div class="Bookmark" id="block-f38d01f06c39829e8477018ff08fe446"><a href="http://playlistmachinery.com/index.html" target="_blank" rel="noopener noreferrer">
                         <div class="Bookmark__Content">
                             <div class="Bookmark__Info">
                                 <div class="Bookmark__Title">playlistmachinery.com</div>
@@ -532,19 +529,18 @@
                             </div>
                             
                         </div>
-                    </a></div><p class="Paragraph "></p></div>
-<div class="Column" style="flex: 0.3333333333333333; width: 33.33333333333333%; min-width: 0;"><p class="Paragraph "></p></div>
-<div class="Column" style="flex: 0.3333333333333333; width: 33.33333333333333%; min-width: 0;"><p class="Paragraph "></p></div>
+                    </a></div><p class="Paragraph " id="block-c04d01f06c398310827381f26717fa70"></p></div>
+<div class="Column" style="flex: 0.3333333333333333; width: 33.33333333333333%; min-width: 0;" id="block-fcdd01f06c398221bcdf81d0351d2774"><p class="Paragraph " id="block-ad4d01f06c3982789b80816024f73c92"></p></div>
+<div class="Column" style="flex: 0.3333333333333333; width: 33.33333333333333%; min-width: 0;" id="block-974d01f06c398357be5a81c671474fa3"><p class="Paragraph " id="block-4f9d01f06c3982bc8b3b81ad1d57dacf"></p></div>
 </div>
 
   </main>
   <nav class="PostNav" aria-label="文章导航">
-  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <a class="PostNav__Back" href="..&#x2F;../index.html" aria-label="返回首页" title="返回首页">返回</a>
   <div class="PostNav__Jump">
-    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
-    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"></button>
   </div>
-  
   
 </nav>
 <script>
@@ -558,9 +554,22 @@
       });
     });
 
+    const links = document.getElementById('post-related');
+    if (links && 'popover' in links) {
+      const desktop = matchMedia('(min-width: 1320px)');
+      const more = document.querySelector('.PostNav__More');
+      function updateRelated() {
+        links.toggleAttribute('popover', desktop.matches);
+        more.hidden = !desktop.matches;
+      }
+      updateRelated();
+      desktop.addEventListener('change', updateRelated);
+    }
+
     const link = document.querySelector('.PostNav__Back');
     if (history.length <= 1) return;
-    link.textContent = '返回上一页';
+    link.title = '返回上一页';
+    link.setAttribute('aria-label', link.title);
     link.addEventListener('click', event => {
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -602,9 +611,10 @@
   </div>
 </footer>
 <script defer src="..&#x2F;../assets/music-config.js"></script>
-<script defer src="..&#x2F;../assets/music.js"></script>
+<script defer src="..&#x2F;../assets/music.js?v=theme2"></script>
 
     
+
 
 
 
