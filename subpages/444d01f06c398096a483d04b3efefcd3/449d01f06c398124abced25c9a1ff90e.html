@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- Chrome, Firefox OS and Opera Status Bar Color -->
+<meta name="theme-color" content="#FFFFFF">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../assets/katex/katex.min.css">
+<link rel="stylesheet" href="..&#x2F;../assets/equations.css">
+<link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" href="..&#x2F;../assets/music.css">
+<!-- Favicon -->
+
+<style>
+  :root {
+    font-size: 20px;
+  }
+</style>
+<script>
+  (function () {
+    var storageKey = "rsnotablog-theme";
+    var windowNamePrefix = "__rsnotablog_theme__:";
+    var darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+    function getSystemTheme() {
+      return darkQuery && darkQuery.matches ? "dark" : "light";
+    }
+
+    function getWindowNameTheme() {
+      try {
+        if (typeof window.name !== "string") return null;
+        if (!window.name.startsWith(windowNamePrefix)) return null;
+        var value = window.name.slice(windowNamePrefix.length);
+        return value === "dark" || value === "light" ? value : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function setWindowNameTheme(theme) {
+      try {
+        window.name = windowNamePrefix + theme;
+      } catch (_) {}
+    }
+
+    function getStoredTheme() {
+      try {
+        var saved = localStorage.getItem(storageKey);
+        if (saved === "dark" || saved === "light") return saved;
+      } catch (_) {
+      }
+
+      return getWindowNameTheme();
+    }
+
+    function persistTheme(theme) {
+      setWindowNameTheme(theme);
+
+      try {
+        localStorage.setItem(storageKey, theme);
+      } catch (_) {}
+    }
+
+    function clearPersistedTheme() {
+      setWindowNameTheme(getSystemTheme());
+
+      try {
+        localStorage.removeItem(storageKey);
+      } catch (_) {}
+    }
+
+    function getThemeLabel(theme) {
+      return theme === "dark" ? "暗色" : "亮色";
+    }
+
+    function getOppositeTheme(theme) {
+      return theme === "dark" ? "light" : "dark";
+    }
+
+    const styleKey = "rsnotablog-style";
+    const root = document.documentElement;
+    function applyStyle(style, persist) {
+      root.dataset.style = style === "lines" ? "lines" : "moss";
+      if (persist) {
+        try { localStorage.setItem(styleKey, root.dataset.style); } catch (_) {}
+        const url = new URL(location.href);
+        if (url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+          try { history.replaceState(null, "", url); } catch (_) {}
+        }
+      }
+      const button = document.querySelector("[data-style-toggle]");
+      if (button) {
+        const lines = root.dataset.style === "lines";
+        button.title = lines ? "切换到苔藓绿" : "切换到线条风";
+        button.setAttribute("aria-label", button.title);
+        button.setAttribute("aria-pressed", String(lines));
+        button.querySelector("span").textContent = lines ? "苔藓" : "线条";
+      }
+    }
+
+    let style = new URL(location.href).searchParams.get("style");
+    if (!style) {
+      try { style = localStorage.getItem(styleKey); } catch (_) {}
+    }
+    applyStyle(style, false);
+
+    function syncThemeLinks(theme) {
+      document.querySelectorAll("a[href]").forEach(function (link) {
+        var href = link.getAttribute("href");
+        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
+          return;
+        }
+
+        try {
+          var url = new URL(href, document.baseURI);
+          if (!url.pathname.endsWith(".html")) return;
+          if (url.protocol !== location.protocol || url.host !== location.host) return;
+          url.searchParams.set("theme", theme);
+          if (location.protocol === "file:" || location.search.includes("style=")) {
+            url.searchParams.set("style", root.dataset.style);
+          }
+          link.setAttribute("href", url.pathname + url.search + url.hash);
+        } catch (_) {}
+      });
+    }
+
+    function getResolvedTheme() {
+      try {
+        var urlTheme = new URL(window.location.href).searchParams.get("theme");
+        if (urlTheme === "dark" || urlTheme === "light") return urlTheme;
+      } catch (_) {}
+
+      return getStoredTheme() || getSystemTheme();
+    }
+
+    function syncThemeControls(theme) {
+      var buttons = document.querySelectorAll("[data-theme-toggle]");
+      buttons.forEach(function (button) {
+        var currentThemeLabel = getThemeLabel(theme);
+        var nextThemeLabel = getThemeLabel(getOppositeTheme(theme));
+
+        button.setAttribute("aria-label", "当前主题：" + currentThemeLabel + "。点击切换到" + nextThemeLabel);
+        button.setAttribute("title", "当前主题：" + currentThemeLabel + "。点击切换到" + nextThemeLabel);
+        button.setAttribute("data-theme-current", theme);
+
+      });
+    }
+
+    function applyTheme(theme, shouldPersist) {
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.style.colorScheme = theme;
+
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      }
+
+      if (shouldPersist) {
+        persistTheme(theme);
+        // A theme carried by a link must reflect the latest manual choice on reload.
+        const url = new URL(location.href);
+        if (url.searchParams.has("theme")) {
+          url.searchParams.set("theme", theme);
+          try { history.replaceState(history.state, "", url); } catch (_) {}
+        }
+      }
+
+      syncThemeControls(theme);
+      syncThemeLinks(theme);
+      document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
+    }
+
+    window.__applyTheme = applyTheme;
+    window.__toggleTheme = function () {
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
+    };
+
+    applyTheme(getResolvedTheme(), false);
+
+    document.addEventListener("DOMContentLoaded", function () {
+      applyStyle(root.dataset.style, false);
+      const styleButton = document.querySelector("[data-style-toggle]");
+      if (styleButton) styleButton.addEventListener("click", () => {
+        applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
+        applyTheme(root.dataset.theme, false);
+        window.dispatchEvent(new Event("resize"));
+      });
+      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
+        syncThemeLinks(root.dataset.theme);
+      }
+      document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          window.__toggleTheme();
+        });
+      });
+
+      syncThemeControls(getResolvedTheme());
+
+    });
+
+    if (darkQuery) {
+      var handleSystemThemeChange = function () {
+        if (!getStoredTheme()) {
+          applyTheme(getSystemTheme(), false);
+        }
+      };
+
+      if (typeof darkQuery.addEventListener === "function") {
+        darkQuery.addEventListener("change", handleSystemThemeChange);
+      } else if (typeof darkQuery.addListener === "function") {
+        darkQuery.addListener(handleSystemThemeChange);
+      }
+    }
+  })();
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const sidebar = document.querySelector(".TableOfContents details");
+    if (!sidebar) return;
+    const wide = matchMedia("(min-width: 1180px)");
+    const sections = Array.from(sidebar.querySelectorAll("a"), link => ({
+      link, heading: document.getElementById(link.hash.slice(1))
+    })).filter(section => section.heading);
+    if (!sections.length) return;
+
+    let current;
+    function updateSection() {
+      let active = sections[0];
+      for (const section of sections) {
+        if (!section.heading.getClientRects().length) continue;
+        if (section.heading.getBoundingClientRect().top > 110) break;
+        active = section;
+      }
+      if (active === current) return;
+      if (current) {
+        current.link.parentElement.classList.remove("active");
+        current.link.removeAttribute("aria-current");
+      }
+      current = active;
+      current.link.parentElement.classList.add("active");
+      current.link.setAttribute("aria-current", "location");
+      if (wide.matches && sidebar.open) {
+        const panel = sidebar.parentElement;
+        const bounds = panel.getBoundingClientRect();
+        const row = current.link.getBoundingClientRect();
+        const top = bounds.top + sidebar.firstElementChild.offsetHeight;
+        if (row.top < top) panel.scrollTop += row.top - top;
+        else if (row.bottom > bounds.bottom) panel.scrollTop += row.bottom - bounds.bottom;
+      }
+    }
+    function layout() {
+      sidebar.open = wide.matches;
+      updateSection();
+    }
+    layout();
+    wide.addEventListener("change", layout);
+    window.addEventListener("scroll", updateSection, { passive: true });
+    window.addEventListener("load", updateSection);
+  });
+</script>
+
+  <title>桥式与谐振｜从推挽、半桥、全桥读到 PSFB、DAB、LLC 与 CLLC&nbsp;|&nbsp;My Blog</title>
+  <meta property="og:type" content="blog">
+  <meta property="og:title" content="桥式与谐振｜从推挽、半桥、全桥读到 PSFB、DAB、LLC 与 CLLC">
+  
+    <meta name="description" content="一张图上写着“全桥 LLC”，它应该归到全桥，还是 LLC？两个名字分别回答两个问题。全桥说明怎样产生交流激励，LLC 说明电流经过怎样的谐振网络。再看控制器调什么量，才能把波形和电路对应起来。 1　看原边怎样换向 以 48 V 母线为例，先忽略器件压降与死区。下表比较直接驱动变压器的基本接法。若桥...">
+    <meta property="og:description" content="一张图上写着“全桥 LLC”，它应该归到全桥，还是 LLC？两个名字分别回答两个问题。全桥说明怎样产生交流激励，LLC 说明电流经过怎样的谐振网络。再看控制器调什么量，才能把波形和电路对应起来。 1　看原边怎样换向 以 48 V 母线为例，先忽略器件压降与死区。下表比较直接驱动变压器的基本接法。若桥...">
+  
+  
+  <link rel="stylesheet" href="..&#x2F;../css/comments.css">
+</head>
+
+<body>
+  <nav class="Navbar" aria-label="主导航">
+  <div class="Navbar__Inner">
+    <a class="Navbar__Home" href="..&#x2F;../index.html">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+        <path d="M3 14.7V10a3 3 0 0 1 1.5-2.6l10-5.7a3 3 0 0 1 3 0l10 5.7A3 3 0 0 1 29 10v4.7h-3.8c-2.6 0-3.6 5-5.2 5-1.2 0-1.9-2.7-2.8-5.1C16.1 11.5 15 9 12 9c-3.6 0-4.3 5.7-6.5 5.7Z"/>
+        <path transform="rotate(180 16 16)" d="M3 14.7V10a3 3 0 0 1 1.5-2.6l10-5.7a3 3 0 0 1 3 0l10 5.7A3 3 0 0 1 29 10v4.7h-3.8c-2.6 0-3.6 5-5.2 5-1.2 0-1.9-2.7-2.8-5.1C16.1 11.5 15 9 12 9c-3.6 0-4.3 5.7-6.5 5.7Z"/>
+      </svg>
+      首页
+    </a>
+    <button type="button" class="Navbar__Menu" aria-expanded="false" aria-controls="nav-links" aria-label="栏目菜单">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
+    </button>
+    <div class="Navbar__Links" id="nav-links">
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html" title="Note"><span class="Navbar__Label">Note</span></a>
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html" title="About"><span class="Navbar__Label">关于</span></a>
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html" title="杂项"><span class="Navbar__Label">杂项</span></a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html" title="OneDrive Vercel  立即上手"><span class="Navbar__Label">OneDrive</span></a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html" title="blog mark"><span class="Navbar__Label">书签</span></a>
+      
+      
+      
+      
+      
+      
+    </div>
+    <div class="Navbar__Tools">
+      <a href="..&#x2F;../archive.html#article-search" aria-label="搜索全部文章" title="搜索全部文章">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      </a>
+      <button type="button" data-style-toggle aria-label="切换到线条风">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 12 3 21 8 12 13Z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg>
+        <span>线条</span>
+      </button>
+      <button type="button" data-theme-toggle aria-label="切换明暗主题">
+        <svg class="Navbar__Moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></svg>
+        <svg class="Navbar__Sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+<script>
+  (() => {
+    const nav = document.querySelector('.Navbar');
+    const menu = nav.querySelector('.Navbar__Menu');
+    const links = nav.querySelector('.Navbar__Links');
+    const path = location.pathname.replace(/\/$/, '/index.html');
+    for (const link of nav.querySelectorAll('.Navbar__Home, .Navbar__Links a')) {
+      if (new URL(link.href).pathname === path) link.setAttribute('aria-current', 'page');
+    }
+    function close() {
+      menu.setAttribute('aria-expanded', 'false');
+    }
+    function open(focus = false, last = false) {
+      menu.setAttribute('aria-expanded', 'true');
+      if (focus) (last ? links.lastElementChild : links.firstElementChild)?.focus();
+    }
+    menu.addEventListener('click', event => {
+      if (menu.getAttribute('aria-expanded') === 'true') close();
+      else open(event.detail === 0);
+    });
+    menu.addEventListener('keydown', event => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        open(true, event.key === 'ArrowUp');
+      }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        close();
+        menu.focus();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!menu.contains(event.target) && !links.contains(event.target)) close();
+    });
+    nav.addEventListener('focusout', event => {
+      if (!nav.contains(event.relatedTarget)) close();
+    });
+    // Long Notion page names can require a menu even on a wide screen.
+    function fit() {
+      const previous = nav.classList.contains('is-compact');
+      nav.classList.remove('is-compact');
+      const compact = links.scrollWidth > links.clientWidth + 1;
+      nav.classList.toggle('is-compact', compact);
+      if (previous !== compact) close();
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    document.fonts.ready.then(fit);
+  })();
+</script>
+
+  <header class="Header PostHead">
+  
+    <a class="ParentLink" href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;直流变换器.html">← 直流变换器</a>
+  
+  
+  <h1>
+    
+    桥式与谐振｜从推挽、半桥、全桥读到 PSFB、DAB、LLC 与 CLLC
+  </h1>
+  
+  <div class="PostHead__Meta ArticleItem__Tags">
+    
+    
+      <a href="..&#x2F;../tag/电力电子拓扑.html" class="ArticleItem__Tag tag tag-red">电力电子拓扑</a>
+    
+  </div>
+  
+</header>
+
+  <main class="PageRoot">
+    <aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c3981f88d25e6637a553ed0">1　看原边怎样换向</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c39813aa7c4f95883e45154">2　看到移相，先问哪两个信号错开了</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-449d01f06c3981e08887f289ae1197c9">PSFB　同一座桥的两条桥臂</a></div><div class="TableOfContents__Item" data-level="3"><a href="#heading-449d01f06c39818d842aeeec7a21d43e">DAB　隔离两侧各有一座主动驱动的桥</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c3981b78c6ddbbac7adc758">3　看到谐振，沿电流路径找元件</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c3981dbb59fc2a016900f11">4　把波形接回主文</a></div></details></aside><p class="Paragraph ">一张图上写着“全桥 LLC”，它应该归到全桥，还是 LLC？两个名字分别回答两个问题。全桥说明怎样产生交流激励，LLC 说明电流经过怎样的谐振网络。再看控制器调什么量，才能把波形和电路对应起来。</p><h2 id="heading-449d01f06c3981f88d25e6637a553ed0" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c3981f88d25e6637a553ed0" aria-label="Anchor">#</a><span class="SemanticString">1　看原边怎样换向</span></h2><p class="Paragraph ">以 48 V 母线为例，先忽略器件压降与死区。下表比较直接驱动变压器的基本接法。若桥后还有谐振腔，表中桥输出与实际绕组电压要分开看。</p><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">结构</td><td class="Table__Cell">识别方法</td><td class="Table__Cell">典型激励</td><td class="Table__Cell">优先检查</td></tr><tr><td class="Table__Cell">推挽</td><td class="Table__Cell">原边中心抽头接输入，两只开关轮流拉低两端</td><td class="Table__Cell">每次给半个绕组加 48 V，磁通方向交替</td><td class="Table__Cell">两半绕组伏秒是否对称，关断管理想电压约 96 V</td></tr><tr><td class="Table__Cell">半桥</td><td class="Table__Cell">一个桥臂中点对分压电容中点</td><td class="Table__Cell">分压均衡时为 +24 V、−24 V</td><td class="Table__Cell">中点偏移、上下管死区</td></tr><tr><td class="Table__Cell">全桥</td><td class="Table__Cell">绕组跨两个桥臂中点</td><td class="Table__Cell">对角管导通得到 ±48 V，两端同电位得到 0 V</td><td class="Table__Cell">两中点的差分电压、换流区间</td></tr></table></div>
+<p class="Paragraph ">同样是两只功率管，推挽切换的是原边的两半，半桥切换的是同一个桥臂。比较磁通摆幅时，推挽要用实际导通的半绕组匝数。</p><h2 id="heading-449d01f06c39813aa7c4f95883e45154" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c39813aa7c4f95883e45154" aria-label="Anchor">#</a><span class="SemanticString">2　看到移相，先问哪两个信号错开了</span></h2><h3 id="heading-449d01f06c3981e08887f289ae1197c9" class="Heading Heading--3 "><a class="Anchor" href="#heading-449d01f06c3981e08887f289ae1197c9" aria-label="Anchor">#</a><span class="SemanticString">PSFB　同一座桥的两条桥臂</span></h3><p class="Paragraph ">令两个中点电压为 <span class="equation-inline">v_A,v_B</span>。原边电压 <span class="equation-inline">v_p=v_A-v_B</span>。两条桥臂都以约 50% 占空比工作，错开后每半周期出现一个有效电压脉冲，剩下的时间两端同电位。</p><p class="Paragraph ">例如 100 kHz 下周期为 10 µs，两中点方波相差 1 µs。每周期有 1 µs 的 +48 V 和 1 µs 的 −48 V。原边平均电压是 0，理想全波整流后平均值却是 <span class="equation-inline">48\times2/10=9.6</span> V（按 1∶1 匝比）。漏感换流会使副边有效脉宽进一步缩短。</p><pre class="Code"><code class="language-json">{
+  &quot;plot&quot;: &quot;waveform&quot;,
+  &quot;title&quot;: &quot;PSFB · 同一座桥的两中点相差 1 µs&quot;,
+  &quot;xlabel&quot;: &quot;时间 (µs)&quot;,
+  &quot;ylabel&quot;: &quot;电压 (V)&quot;,
+  &quot;series&quot;: [
+    {
+      &quot;name&quot;: &quot;中点 A&quot;,
+      &quot;x&quot;: [
+        0,
+        5,
+        5,
+        10
+      ],
+      &quot;y&quot;: [
+        48,
+        48,
+        0,
+        0
+      ]
+    },
+    {
+      &quot;name&quot;: &quot;中点 B&quot;,
+      &quot;x&quot;: [
+        0,
+        1,
+        1,
+        6,
+        6,
+        10
+      ],
+      &quot;y&quot;: [
+        0,
+        0,
+        48,
+        48,
+        0,
+        0
+      ]
+    },
+    {
+      &quot;name&quot;: &quot;原边 A−B&quot;,
+      &quot;x&quot;: [
+        0,
+        1,
+        1,
+        5,
+        5,
+        6,
+        6,
+        10
+      ],
+      &quot;y&quot;: [
+        48,
+        48,
+        0,
+        0,
+        -48,
+        -48,
+        0,
+        0
+      ]
+    }
+  ]
+}</code></pre><h3 id="heading-449d01f06c39818d842aeeec7a21d43e" class="Heading Heading--3 "><a class="Anchor" href="#heading-449d01f06c39818d842aeeec7a21d43e" aria-label="Anchor">#</a><span class="SemanticString">DAB　隔离两侧各有一座主动驱动的桥</span></h3><p class="Paragraph ">看原边桥输出 <span class="equation-inline">v_1</span> 和折算到原边的副边桥输出 <span class="equation-inline">v_2&#39;</span>。两者之差落在串联电感上。单移相时，两座桥各自都能输出完整方波，先后顺序决定平均功率方向。</p><p class="Paragraph ">沿用 1 µs 错位。若两侧折算幅值都是 48 V，异号时电感承受 96 V，取 <span class="equation-inline">L_s=20\,\mu\mathrm H</span>，电流变化量为 <span class="equation-inline">96\times1/20=4.8</span> A。这是该段的电流增量，求传输功率还要对端口瞬时功率取周期平均。</p><p class="Paragraph "><strong>读图要点</strong>　PSFB 先量原边非零脉宽，DAB 先画两侧电压差。看到副边使用 MOSFET 时，还要确认它是跟随电流做同步整流，还是主动合成交流电压。仅数开关管无法区分两者。</p><h2 id="heading-449d01f06c3981b78c6ddbbac7adc758" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c3981b78c6ddbbac7adc758" aria-label="Anchor">#</a><span class="SemanticString">3　看到谐振，沿电流路径找元件</span></h2><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">结构</td><td class="Table__Cell">在图上找什么</td><td class="Table__Cell">读波形时先检查什么</td></tr><tr><td class="Table__Cell">LLC</td><td class="Table__Cell">串联谐振电感、电容及并联励磁电感</td><td class="Table__Cell">开关频率、谐振电流与励磁电流之差</td></tr><tr><td class="Table__Cell">双向 CLLC</td><td class="Table__Cell">变压器两侧均有串联谐振支路</td><td class="Table__Cell">当前哪侧驱动、哪侧整流，副边电流何时过零</td></tr></table></div>
+<p class="Paragraph ">LLC 常用半桥或全桥驱动。若 <span class="equation-inline">L_r=10\,\mu\mathrm H</span>、<span class="equation-inline">C_r=100\,\mathrm{nF}</span>，串联谐振频率 <span class="equation-inline">f_r=1/(2\pi\sqrt{L_r C_r})\approx159</span> kHz。在 130 kHz 和 190 kHz 两个工作点，归一化频率分别约为 0.82 和 1.19。仅凭这两个数无法确定增益或零电压开通范围，还需要负载与励磁电感等参数。</p><p class="Paragraph ">有些资料把中间的励磁电感也写进名称，标成 CLLLC。读 TI 双向谐振参考设计 时，先逐一对应两侧电感、电容与励磁支路，再比较参数。</p><h2 id="heading-449d01f06c3981dbb59fc2a016900f11" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c3981dbb59fc2a016900f11" aria-label="Anchor">#</a><span class="SemanticString">4　把波形接回主文</span></h2><ul class="BulletedListWrapper">
+<li class="BulletedList "><strong>第 10 节</strong>　从桥输出的相位差或开关频率入手，分辨移相与调频。</li><li class="BulletedList "><strong>第 11 节</strong>　给 DAB 电流标正方向，找出电压与电流异号的回流区间。</li><li class="BulletedList "><strong>第 12 节</strong>　对照开通指令与漏源电压，检查死区内换流是否完成。再对照副边电流过零点与同步整流关断时刻。</li></ul>
+<p class="Paragraph ">原理图与时序可查 ADI · 推挽、半桥与全桥 和 TI · 移相全桥原理及与 DAB、LLC 的比较。</p>
+  </main>
+  <nav class="PostNav" aria-label="文章导航">
+  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <div class="PostNav__Jump">
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+  </div>
+  
+    <strong>同标签文章</strong>
+    
+      <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;直流变换器.html">直流变换器</a>
+    
+      <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;逆变器.html">逆变器</a>
+    
+  
+  
+    <a class="PostNav__Tag" href="..&#x2F;../tag/电力电子拓扑.html">#电力电子拓扑</a>
+  
+</nav>
+<script>
+  (() => {
+    document.querySelectorAll('.PostNav__Jump button').forEach(button => {
+      button.addEventListener('click', () => {
+        window.scrollTo({
+          top: button.dataset.edge === 'top' ? 0 : document.documentElement.scrollHeight,
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+        });
+      });
+    });
+
+    const link = document.querySelector('.PostNav__Back');
+    if (history.length <= 1) return;
+    link.textContent = '返回上一页';
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.back();
+    });
+  })();
+</script>
+
+    <section class="Comments" aria-labelledby="comments-title">
+  <header class="Comments__Head">
+    <h2 id="comments-title">评论 · 0</h2>
+    <span>匿名留言 · 无需登录</span>
+  </header>
+  
+  <form action="https://blog-comments.s413.date/" method="post">
+    <input type="hidden" name="page" value="449d01f06c398124abced25c9a1ff90e">
+    <input type="hidden" name="title" value="桥式与谐振｜从推挽、半桥、全桥读到 PSFB、DAB、LLC 与 CLLC">
+    <input hidden name="_gotcha" tabindex="-1" autocomplete="off">
+    <input name="nickname" maxlength="40" aria-label="昵称（选填）" placeholder="昵称（选填）">
+    <textarea name="message" rows="4" required maxlength="2000" aria-label="留言" placeholder="留下一些想法……"></textarea>
+    <footer>
+      <span role="status">留言将直接公开，请勿填写私人信息。</span>
+      <button type="submit" disabled>发送留言</button>
+    </footer>
+  </form>
+</section>
+<script defer src="..&#x2F;../assets/comments.js"></script>
+
+    <footer class="Footer">
+  <div>
+    &copy; My Blog 2020~2027
+  </div>
+  <div>
+    &centerdot;
+  </div>
+  <div>
+    Powered by
+    <a href="https://github.com/syx-413/rsnotablog05/" target="_blank" rel="noopener noreferrer"> notablog&rsnotablog</a>.
+  </div>
+</footer>
+<script defer src="..&#x2F;../assets/music-config.js"></script>
+<script defer src="..&#x2F;../assets/music.js"></script>
+
+    
+
+
+
+
+
+<script defer src="..&#x2F;../assets/wavedrom/json5.min.js"></script>
+
+
+<script defer src="..&#x2F;../assets/plotly/plotly-basic.min.js"></script>
+<script defer src="..&#x2F;../assets/plotly/signals.js"></script>
+
+
+
+<script defer src="..&#x2F;../assets/engineering.js"></script>
+
+
+
+
+
+
+    <script defer src="..&#x2F;../assets/code-copy.js"></script>
+    <script defer src="..&#x2F;../assets/image-viewer.js"></script>
+    <!-- Scripts for Prism.js and KaTeX -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+    <script defer src="..&#x2F;../assets/katex/katex.min.js"></script>
+    <script defer src="..&#x2F;../assets/equations.js"></script>
+  </body>
+  </html>
+

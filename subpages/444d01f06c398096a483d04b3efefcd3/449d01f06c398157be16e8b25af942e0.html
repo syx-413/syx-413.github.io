@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- iOS Safari -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- Chrome, Firefox OS and Opera Status Bar Color -->
+<meta name="theme-color" content="#FFFFFF">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../assets/katex/katex.min.css">
+<link rel="stylesheet" href="..&#x2F;../assets/equations.css">
+<link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism.min.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/SourceSansPro.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/theme.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/notablog.css">
+<link rel="stylesheet" type="text/css" href="..&#x2F;../css/CustomSetting.css">
+<link rel="stylesheet" href="..&#x2F;../css/lines.css">
+<link rel="stylesheet" href="..&#x2F;../assets/music.css">
+<!-- Favicon -->
+
+<style>
+  :root {
+    font-size: 20px;
+  }
+</style>
+<script>
+  (function () {
+    var storageKey = "rsnotablog-theme";
+    var windowNamePrefix = "__rsnotablog_theme__:";
+    var darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+    function getSystemTheme() {
+      return darkQuery && darkQuery.matches ? "dark" : "light";
+    }
+
+    function getWindowNameTheme() {
+      try {
+        if (typeof window.name !== "string") return null;
+        if (!window.name.startsWith(windowNamePrefix)) return null;
+        var value = window.name.slice(windowNamePrefix.length);
+        return value === "dark" || value === "light" ? value : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function setWindowNameTheme(theme) {
+      try {
+        window.name = windowNamePrefix + theme;
+      } catch (_) {}
+    }
+
+    function getStoredTheme() {
+      try {
+        var saved = localStorage.getItem(storageKey);
+        if (saved === "dark" || saved === "light") return saved;
+      } catch (_) {
+      }
+
+      return getWindowNameTheme();
+    }
+
+    function persistTheme(theme) {
+      setWindowNameTheme(theme);
+
+      try {
+        localStorage.setItem(storageKey, theme);
+      } catch (_) {}
+    }
+
+    function clearPersistedTheme() {
+      setWindowNameTheme(getSystemTheme());
+
+      try {
+        localStorage.removeItem(storageKey);
+      } catch (_) {}
+    }
+
+    function getThemeLabel(theme) {
+      return theme === "dark" ? "暗色" : "亮色";
+    }
+
+    function getOppositeTheme(theme) {
+      return theme === "dark" ? "light" : "dark";
+    }
+
+    const styleKey = "rsnotablog-style";
+    const root = document.documentElement;
+    function applyStyle(style, persist) {
+      root.dataset.style = style === "lines" ? "lines" : "moss";
+      if (persist) {
+        try { localStorage.setItem(styleKey, root.dataset.style); } catch (_) {}
+        const url = new URL(location.href);
+        if (url.searchParams.has("style")) {
+          url.searchParams.set("style", root.dataset.style);
+          try { history.replaceState(null, "", url); } catch (_) {}
+        }
+      }
+      const button = document.querySelector("[data-style-toggle]");
+      if (button) {
+        const lines = root.dataset.style === "lines";
+        button.title = lines ? "切换到苔藓绿" : "切换到线条风";
+        button.setAttribute("aria-label", button.title);
+        button.setAttribute("aria-pressed", String(lines));
+        button.querySelector("span").textContent = lines ? "苔藓" : "线条";
+      }
+    }
+
+    let style = new URL(location.href).searchParams.get("style");
+    if (!style) {
+      try { style = localStorage.getItem(styleKey); } catch (_) {}
+    }
+    applyStyle(style, false);
+
+    function syncThemeLinks(theme) {
+      document.querySelectorAll("a[href]").forEach(function (link) {
+        var href = link.getAttribute("href");
+        if (!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("javascript:")) {
+          return;
+        }
+
+        try {
+          var url = new URL(href, document.baseURI);
+          if (!url.pathname.endsWith(".html")) return;
+          if (url.protocol !== location.protocol || url.host !== location.host) return;
+          url.searchParams.set("theme", theme);
+          if (location.protocol === "file:" || location.search.includes("style=")) {
+            url.searchParams.set("style", root.dataset.style);
+          }
+          link.setAttribute("href", url.pathname + url.search + url.hash);
+        } catch (_) {}
+      });
+    }
+
+    function getResolvedTheme() {
+      try {
+        var urlTheme = new URL(window.location.href).searchParams.get("theme");
+        if (urlTheme === "dark" || urlTheme === "light") return urlTheme;
+      } catch (_) {}
+
+      return getStoredTheme() || getSystemTheme();
+    }
+
+    function syncThemeControls(theme) {
+      var buttons = document.querySelectorAll("[data-theme-toggle]");
+      buttons.forEach(function (button) {
+        var currentThemeLabel = getThemeLabel(theme);
+        var nextThemeLabel = getThemeLabel(getOppositeTheme(theme));
+
+        button.setAttribute("aria-label", "当前主题：" + currentThemeLabel + "。点击切换到" + nextThemeLabel);
+        button.setAttribute("title", "当前主题：" + currentThemeLabel + "。点击切换到" + nextThemeLabel);
+        button.setAttribute("data-theme-current", theme);
+
+      });
+    }
+
+    function applyTheme(theme, shouldPersist) {
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.style.colorScheme = theme;
+
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        meta.setAttribute("content", getComputedStyle(root).getPropertyValue("--surface-bg").trim());
+      }
+
+      if (shouldPersist) {
+        persistTheme(theme);
+        // A theme carried by a link must reflect the latest manual choice on reload.
+        const url = new URL(location.href);
+        if (url.searchParams.has("theme")) {
+          url.searchParams.set("theme", theme);
+          try { history.replaceState(history.state, "", url); } catch (_) {}
+        }
+      }
+
+      syncThemeControls(theme);
+      syncThemeLinks(theme);
+      document.dispatchEvent(new CustomEvent("themechange", { detail: { theme: theme } }));
+    }
+
+    window.__applyTheme = applyTheme;
+    window.__toggleTheme = function () {
+      applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true);
+    };
+
+    applyTheme(getResolvedTheme(), false);
+
+    document.addEventListener("DOMContentLoaded", function () {
+      applyStyle(root.dataset.style, false);
+      const styleButton = document.querySelector("[data-style-toggle]");
+      if (styleButton) styleButton.addEventListener("click", () => {
+        applyStyle(root.dataset.style === "lines" ? "moss" : "lines", true);
+        applyTheme(root.dataset.theme, false);
+        window.dispatchEvent(new Event("resize"));
+      });
+      if (location.search.includes("style=") || (location.protocol === "file:" && root.dataset.style === "lines")) {
+        syncThemeLinks(root.dataset.theme);
+      }
+      document.querySelectorAll("[data-theme-toggle]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          window.__toggleTheme();
+        });
+      });
+
+      syncThemeControls(getResolvedTheme());
+
+    });
+
+    if (darkQuery) {
+      var handleSystemThemeChange = function () {
+        if (!getStoredTheme()) {
+          applyTheme(getSystemTheme(), false);
+        }
+      };
+
+      if (typeof darkQuery.addEventListener === "function") {
+        darkQuery.addEventListener("change", handleSystemThemeChange);
+      } else if (typeof darkQuery.addListener === "function") {
+        darkQuery.addListener(handleSystemThemeChange);
+      }
+    }
+  })();
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const sidebar = document.querySelector(".TableOfContents details");
+    if (!sidebar) return;
+    const wide = matchMedia("(min-width: 1180px)");
+    const sections = Array.from(sidebar.querySelectorAll("a"), link => ({
+      link, heading: document.getElementById(link.hash.slice(1))
+    })).filter(section => section.heading);
+    if (!sections.length) return;
+
+    let current;
+    function updateSection() {
+      let active = sections[0];
+      for (const section of sections) {
+        if (!section.heading.getClientRects().length) continue;
+        if (section.heading.getBoundingClientRect().top > 110) break;
+        active = section;
+      }
+      if (active === current) return;
+      if (current) {
+        current.link.parentElement.classList.remove("active");
+        current.link.removeAttribute("aria-current");
+      }
+      current = active;
+      current.link.parentElement.classList.add("active");
+      current.link.setAttribute("aria-current", "location");
+      if (wide.matches && sidebar.open) {
+        const panel = sidebar.parentElement;
+        const bounds = panel.getBoundingClientRect();
+        const row = current.link.getBoundingClientRect();
+        const top = bounds.top + sidebar.firstElementChild.offsetHeight;
+        if (row.top < top) panel.scrollTop += row.top - top;
+        else if (row.bottom > bounds.bottom) panel.scrollTop += row.bottom - bounds.bottom;
+      }
+    }
+    function layout() {
+      sidebar.open = wide.matches;
+      updateSection();
+    }
+    layout();
+    wide.addEventListener("change", layout);
+    window.addEventListener("scroll", updateSection, { passive: true });
+    window.addEventListener("load", updateSection);
+  });
+</script>
+
+  <title>非隔离升降压｜反相 Buck-Boost、四开关、SEPIC、Zeta 与 Ćuk&nbsp;|&nbsp;My Blog</title>
+  <meta property="og:type" content="blog">
+  <meta property="og:title" content="非隔离升降压｜反相 Buck-Boost、四开关、SEPIC、Zeta 与 Ćuk">
+  
+    <meta name="description" content="一组电池从 16 V 放到 9 V，负载始终要 12 V。满电时要降压，快放完时要升压。如果负载还要与电池共地，先在图上标出 +12 V。这一个正号就能排除两种常见接法。 1　从电感的位置判断电流波形 以下比较理想、周期稳态、连续导通模式（CCM）下的基本电路。输入电流指输入电容之后流入功率级的电流...">
+    <meta property="og:description" content="一组电池从 16 V 放到 9 V，负载始终要 12 V。满电时要降压，快放完时要升压。如果负载还要与电池共地，先在图上标出 +12 V。这一个正号就能排除两种常见接法。 1　从电感的位置判断电流波形 以下比较理想、周期稳态、连续导通模式（CCM）下的基本电路。输入电流指输入电容之后流入功率级的电流...">
+  
+  
+  <link rel="stylesheet" href="..&#x2F;../css/comments.css">
+</head>
+
+<body>
+  <nav class="Navbar" aria-label="主导航">
+  <div class="Navbar__Inner">
+    <a class="Navbar__Home" href="..&#x2F;../index.html">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+        <path d="M3 14.7V10a3 3 0 0 1 1.5-2.6l10-5.7a3 3 0 0 1 3 0l10 5.7A3 3 0 0 1 29 10v4.7h-3.8c-2.6 0-3.6 5-5.2 5-1.2 0-1.9-2.7-2.8-5.1C16.1 11.5 15 9 12 9c-3.6 0-4.3 5.7-6.5 5.7Z"/>
+        <path transform="rotate(180 16 16)" d="M3 14.7V10a3 3 0 0 1 1.5-2.6l10-5.7a3 3 0 0 1 3 0l10 5.7A3 3 0 0 1 29 10v4.7h-3.8c-2.6 0-3.6 5-5.2 5-1.2 0-1.9-2.7-2.8-5.1C16.1 11.5 15 9 12 9c-3.6 0-4.3 5.7-6.5 5.7Z"/>
+      </svg>
+      首页
+    </a>
+    <button type="button" class="Navbar__Menu" aria-expanded="false" aria-controls="nav-links" aria-label="栏目菜单">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg>
+    </button>
+    <div class="Navbar__Links" id="nav-links">
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;note.html" title="Note"><span class="Navbar__Label">Note</span></a>
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;about.html" title="About"><span class="Navbar__Label">关于</span></a>
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;uncategorized&#x2F;杂项.html" title="杂项"><span class="Navbar__Label">杂项</span></a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;wiki&#x2F;onedrive-vercel--立即上手.html" title="OneDrive Vercel  立即上手"><span class="Navbar__Label">OneDrive</span></a>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      <a href="..&#x2F;../tag&#x2F;blog&#x2F;blog-mark.html" title="blog mark"><span class="Navbar__Label">书签</span></a>
+      
+      
+      
+      
+      
+      
+    </div>
+    <div class="Navbar__Tools">
+      <a href="..&#x2F;../archive.html#article-search" aria-label="搜索全部文章" title="搜索全部文章">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+      </a>
+      <button type="button" data-style-toggle aria-label="切换到线条风">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 12 3 21 8 12 13Z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg>
+        <span>线条</span>
+      </button>
+      <button type="button" data-theme-toggle aria-label="切换明暗主题">
+        <svg class="Navbar__Moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 0 1 11 3a9.1 9.1 0 1 0 10 10Z"/></svg>
+        <svg class="Navbar__Sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
+<script>
+  (() => {
+    const nav = document.querySelector('.Navbar');
+    const menu = nav.querySelector('.Navbar__Menu');
+    const links = nav.querySelector('.Navbar__Links');
+    const path = location.pathname.replace(/\/$/, '/index.html');
+    for (const link of nav.querySelectorAll('.Navbar__Home, .Navbar__Links a')) {
+      if (new URL(link.href).pathname === path) link.setAttribute('aria-current', 'page');
+    }
+    function close() {
+      menu.setAttribute('aria-expanded', 'false');
+    }
+    function open(focus = false, last = false) {
+      menu.setAttribute('aria-expanded', 'true');
+      if (focus) (last ? links.lastElementChild : links.firstElementChild)?.focus();
+    }
+    menu.addEventListener('click', event => {
+      if (menu.getAttribute('aria-expanded') === 'true') close();
+      else open(event.detail === 0);
+    });
+    menu.addEventListener('keydown', event => {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        open(true, event.key === 'ArrowUp');
+      }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+        close();
+        menu.focus();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!menu.contains(event.target) && !links.contains(event.target)) close();
+    });
+    nav.addEventListener('focusout', event => {
+      if (!nav.contains(event.relatedTarget)) close();
+    });
+    // Long Notion page names can require a menu even on a wide screen.
+    function fit() {
+      const previous = nav.classList.contains('is-compact');
+      nav.classList.remove('is-compact');
+      const compact = links.scrollWidth > links.clientWidth + 1;
+      nav.classList.toggle('is-compact', compact);
+      if (previous !== compact) close();
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    document.fonts.ready.then(fit);
+  })();
+</script>
+
+  <header class="Header PostHead">
+  
+    <a class="ParentLink" href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;直流变换器.html">← 直流变换器</a>
+  
+  
+  <h1>
+    
+    非隔离升降压｜反相 Buck-Boost、四开关、SEPIC、Zeta 与 Ćuk
+  </h1>
+  
+  <div class="PostHead__Meta ArticleItem__Tags">
+    
+    
+      <a href="..&#x2F;../tag/电力电子拓扑.html" class="ArticleItem__Tag tag tag-red">电力电子拓扑</a>
+    
+  </div>
+  
+</header>
+
+  <main class="PageRoot">
+    <aside class="TableOfContents"><details open><summary class="TableOfContents__Header">本文目录</summary><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c398102b22cdb3b0d7006aa">1　从电感的位置判断电流波形</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c398190b61ee898358c0046">2　反相 Buck-Boost 为什么带负号？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c39814794f2c9adf36d51fb">3　四开关为什么不能只写一个占空比？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c3981149e85ce3653119619">4　同样的增益，为什么还要分三种电路？</a></div><div class="TableOfContents__Item" data-level="2"><a href="#heading-449d01f06c398102bfa9e08c4a7efdc1">对照原理图</a></div></details></aside><p class="Paragraph ">一组电池从 16 V 放到 9 V，负载始终要 12 V。满电时要降压，快放完时要升压。如果负载还要与电池共地，先在图上标出 <strong>+12 V</strong>。这一个正号就能排除两种常见接法。</p><h2 id="heading-449d01f06c398102b22cdb3b0d7006aa" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c398102b22cdb3b0d7006aa" aria-label="Anchor">#</a><span class="SemanticString">1　从电感的位置判断电流波形</span></h2><p class="Paragraph ">以下比较理想、周期稳态、连续导通模式（CCM）下的基本电路。输入电流指输入电容之后流入功率级的电流，输出电流指功率级送到输出电容与负载的总电流。脉冲型表示每周期有一段时间通路断开，负载仍可由电容供电。</p><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">拓扑</td><td class="Table__Cell">输出相对输入地</td><td class="Table__Cell">输入电流</td><td class="Table__Cell">输出电流</td></tr><tr><td class="Table__Cell">Buck</td><td class="Table__Cell">正，降压</td><td class="Table__Cell">脉冲</td><td class="Table__Cell">连续</td></tr><tr><td class="Table__Cell">Boost</td><td class="Table__Cell">正，升压</td><td class="Table__Cell">连续</td><td class="Table__Cell">脉冲</td></tr><tr><td class="Table__Cell">反相 Buck-Boost</td><td class="Table__Cell">负，可升降幅值</td><td class="Table__Cell">脉冲</td><td class="Table__Cell">脉冲</td></tr><tr><td class="Table__Cell">四开关非反相</td><td class="Table__Cell">正，可升降</td><td class="Table__Cell">降压时脉冲，升压时连续</td><td class="Table__Cell">降压时连续，升压时脉冲</td></tr><tr><td class="Table__Cell">SEPIC</td><td class="Table__Cell">正，可升降</td><td class="Table__Cell">连续</td><td class="Table__Cell">脉冲</td></tr><tr><td class="Table__Cell">Zeta</td><td class="Table__Cell">正，可升降</td><td class="Table__Cell">脉冲</td><td class="Table__Cell">连续</td></tr><tr><td class="Table__Cell">Ćuk</td><td class="Table__Cell">负，可升降幅值</td><td class="Table__Cell">连续</td><td class="Table__Cell">连续</td></tr></table></div>
+<p class="Paragraph ">读图时从端口往里走。若端口直接串着一只独立电感，端口电流就跟随电感电流。若中间的二极管会截止，先找这段时间谁在给负载供电。连续电流仍然有纹波。</p><h2 id="heading-449d01f06c398190b61ee898358c0046" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c398190b61ee898358c0046" aria-label="Anchor">#</a><span class="SemanticString">2　反相 Buck-Boost 为什么带负号？</span></h2><p class="Paragraph ">开关导通时，输入给电感储能，二极管截止，输出电容供电。开关关断后，电感维持原方向的电流，开关节点被拉到地电位以下，二极管导通。输出电容的正端接地，另一端就是负电源轨。</p><p class="Paragraph ">沿电感电流方向取电压降，两段电压分别为 <span class="equation-inline">V_{\mathrm{in}}</span> 和 <span class="equation-inline">V_o</span>。用带符号的输出电压写伏秒平衡：</p><div class="Equation"><div class="equation-block">D V_{\mathrm{in}}+(1-D)V_o=0,\qquad \frac{V_o}{V_{\mathrm{in}}}=-\frac{D}{1-D}</div></div><p class="Paragraph ">从 12 V 得到 −5 V，理想占空比为 <span class="equation-inline">5/17\approx29.4\%</span>。若负载取 1 A，二极管只在关断段传送电流，所以电感平均电流为 <span class="equation-inline">1/(1-D)\approx1.42</span> A。理想开关的关断电压已经达到 17 V，实际还要考虑尖峰。</p><h2 id="heading-449d01f06c39814794f2c9adf36d51fb" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c39814794f2c9adf36d51fb" aria-label="Anchor">#</a><span class="SemanticString">3　四开关为什么不能只写一个占空比？</span></h2><p class="Paragraph ">电感跨在两个半桥中点 A、B 之间。左桥接输入，右桥接输出。令 <span class="equation-inline">d_A</span>、<span class="equation-inline">d_B</span> 分别为左右上管的导通比例，忽略死区。电感平均电压为零，意味着两个中点的平均电位相等。</p><div class="Equation"><div class="equation-block">\overline{v_L}=d_A V_{\mathrm{in}}-d_B V_o=0,\qquad \frac{V_o}{V_{\mathrm{in}}}=\frac{d_A}{d_B}</div></div><div class="Table"><table class="Table__Simple" style="width: 100%"><tr><td class="Table__Cell">输入 → 输出</td><td class="Table__Cell">左上管</td><td class="Table__Cell">右上管</td><td class="Table__Cell">电感两端发生了什么</td></tr><tr><td class="Table__Cell">16 → 12 V</td><td class="Table__Cell">75%</td><td class="Table__Cell">常通</td><td class="Table__Cell">左端在 0 与 16 V 之间切换，右端固定 12 V</td></tr><tr><td class="Table__Cell">12 → 12 V</td><td class="Table__Cell">两者占比相同</td><td class="Table__Cell">两者占比相同</td><td class="Table__Cell">只确定平均电位，瞬时电压还取决于相位</td></tr><tr><td class="Table__Cell">9 → 12 V</td><td class="Table__Cell">常通</td><td class="Table__Cell">75%</td><td class="Table__Cell">左端固定 9 V，右端在 0 与 12 V 之间切换</td></tr></table></div>
+<p class="Paragraph ">最后一行的 Boost 占空比通常指右侧<strong>下管</strong>的 25%。实际控制器在交界区可能让两桥都开关，也可能采用直通模式，要结合最小脉宽和驱动方式判断。可对照 TI 四开关参考设计 阅读。</p><h2 id="heading-449d01f06c3981149e85ce3653119619" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c3981149e85ce3653119619" aria-label="Anchor">#</a><span class="SemanticString">4　同样的增益，为什么还要分三种电路？</span></h2><p class="Paragraph ">经典 SEPIC 与 Zeta 的理想增益均为 <span class="equation-inline">D/(1-D)</span>，Ćuk 为 <span class="equation-inline">-D/(1-D)</span>。三者都用串联电容传递能量，区别可以从电感放在哪一端看出来。</p><ul class="BulletedListWrapper">
+<li class="BulletedList "><strong>SEPIC</strong> 的输入端串电感。若电源线较长、希望减小输入脉动，可先看它，再核算输出电容的纹波电流。</li><li class="BulletedList "><strong>Zeta</strong> 的输出端串电感。若负载端纹波要求更严，可先看它，再检查输入旁路和高侧驱动。</li><li class="BulletedList "><strong>Ćuk</strong> 两端各串电感。需要共地负电源且希望两端电流都连续时，可与反相 Buck-Boost 比较。串联电容的平均电压约为输入电压与输出电压幅值之和，还要核算其有效值电流。</li></ul>
+<p class="Paragraph ">回到开头的电池。若选 SEPIC，9 V 输入时 <span class="equation-inline">D=12/(9+12)\approx57.1\%</span>，16 V 时 <span class="equation-inline">D\approx42.9\%</span>。若输出为 12 V、2 A，假设效率 90%，低压端平均输入电流约为 <span class="equation-inline">24/(0.9\times9)=2.96</span> A。选电感前先分清这是输入支路的平均值，开关峰值还可能包含另一条支路的电流。</p><h2 id="heading-449d01f06c398102bfa9e08c4a7efdc1" class="Heading Heading--2 "><a class="Anchor" href="#heading-449d01f06c398102bfa9e08c4a7efdc1" aria-label="Anchor">#</a><span class="SemanticString">对照原理图</span></h2><ul class="BulletedListWrapper">
+<li class="BulletedList ">TI · SEPIC 与 Zeta 的开关状态</li><li class="BulletedList ">TI · 反相 Buck-Boost</li><li class="BulletedList ">ADI · Ćuk 的电流路径与串联电容</li></ul>
+<p class="Paragraph "><strong>读图练习</strong>　把 12 V 改成 −12 V，并要求两端电流都连续。表中哪一种满足？答案是 Ćuk。沿输入和输出各找一只串联电感，再核对输出电容的正端是否接地。</p>
+  </main>
+  <nav class="PostNav" aria-label="文章导航">
+  <a class="PostNav__Back" href="..&#x2F;../index.html">返回首页</a>
+  <div class="PostNav__Jump">
+    <button type="button" data-edge="top" aria-label="回到顶部" title="回到顶部"><span>顶部</span></button>
+    <button type="button" data-edge="bottom" aria-label="直达底部" title="直达底部"><span>底部</span></button>
+  </div>
+  
+    <strong>同标签文章</strong>
+    
+      <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;直流变换器.html">直流变换器</a>
+    
+      <a href="..&#x2F;../tag&#x2F;电力电子拓扑&#x2F;逆变器.html">逆变器</a>
+    
+  
+  
+    <a class="PostNav__Tag" href="..&#x2F;../tag/电力电子拓扑.html">#电力电子拓扑</a>
+  
+</nav>
+<script>
+  (() => {
+    document.querySelectorAll('.PostNav__Jump button').forEach(button => {
+      button.addEventListener('click', () => {
+        window.scrollTo({
+          top: button.dataset.edge === 'top' ? 0 : document.documentElement.scrollHeight,
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+        });
+      });
+    });
+
+    const link = document.querySelector('.PostNav__Back');
+    if (history.length <= 1) return;
+    link.textContent = '返回上一页';
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.back();
+    });
+  })();
+</script>
+
+    <section class="Comments" aria-labelledby="comments-title">
+  <header class="Comments__Head">
+    <h2 id="comments-title">评论 · 0</h2>
+    <span>匿名留言 · 无需登录</span>
+  </header>
+  
+  <form action="https://blog-comments.s413.date/" method="post">
+    <input type="hidden" name="page" value="449d01f06c398157be16e8b25af942e0">
+    <input type="hidden" name="title" value="非隔离升降压｜反相 Buck-Boost、四开关、SEPIC、Zeta 与 Ćuk">
+    <input hidden name="_gotcha" tabindex="-1" autocomplete="off">
+    <input name="nickname" maxlength="40" aria-label="昵称（选填）" placeholder="昵称（选填）">
+    <textarea name="message" rows="4" required maxlength="2000" aria-label="留言" placeholder="留下一些想法……"></textarea>
+    <footer>
+      <span role="status">留言将直接公开，请勿填写私人信息。</span>
+      <button type="submit" disabled>发送留言</button>
+    </footer>
+  </form>
+</section>
+<script defer src="..&#x2F;../assets/comments.js"></script>
+
+    <footer class="Footer">
+  <div>
+    &copy; My Blog 2020~2027
+  </div>
+  <div>
+    &centerdot;
+  </div>
+  <div>
+    Powered by
+    <a href="https://github.com/syx-413/rsnotablog05/" target="_blank" rel="noopener noreferrer"> notablog&rsnotablog</a>.
+  </div>
+</footer>
+<script defer src="..&#x2F;../assets/music-config.js"></script>
+<script defer src="..&#x2F;../assets/music.js"></script>
+
+    
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <script defer src="..&#x2F;../assets/code-copy.js"></script>
+    <script defer src="..&#x2F;../assets/image-viewer.js"></script>
+    <!-- Scripts for Prism.js and KaTeX -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+    <script defer src="..&#x2F;../assets/katex/katex.min.js"></script>
+    <script defer src="..&#x2F;../assets/equations.js"></script>
+  </body>
+  </html>
+
